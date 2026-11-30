@@ -199,7 +199,22 @@
     '.cvz-pf-compare { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cvz-text); cursor: pointer; }',
     '.cvz-pf-compare input { accent-color: var(--cvz-teal); }',
     '.cvz-pf-message { display: block; margin-top: 8px; font-size: 12px; color: var(--cvz-red); }',
-    '@media (max-width: 600px) { .cvz-pf-anchor { flex: 1 1 100%; } .cvz-pf-trigger { width: 100%; } .cvz-pf-panel { width: 100%; max-width: none; } }',
+    '.cvz-pf-btn { white-space: nowrap; }',
+    '.cvz-pf-field input { min-height: 40px; text-align: left; }',
+    // Smartphone: Zeile über die ganze Breite, linksbündig. Die Auswahl ist so breit wie der Knopf, die Datumsfelder stehen
+    // untereinander (Schrift 16 px, damit iOS nicht hineinzoomt) und der Zeitraum ist sofort lesbar.
+    '@media (max-width: 600px) {',
+    '  .cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; align-items: flex-start; text-align: left; }',
+    '  .cvz-pf-anchor { flex: 1 1 100%; width: 100%; }',
+    '  .cvz-pf-trigger { width: 100%; font-size: 15px; padding: 10px 12px; }',
+    '  .cvz-pf-panel { width: 100%; max-width: none; }',
+    '  .cvz-pf-item { font-size: 15px; padding: 11px 14px; }',
+    '  .cvz-pf-dates { grid-template-columns: 1fr; gap: 10px; }',
+    '  .cvz-pf-field { font-size: 12px; }',
+    '  .cvz-pf-field input { font-size: 16px; padding: 8px 10px; }',
+    '  .cvz-pf-row .cvz-pf-btn { flex: 1 1 auto; font-size: 13px; padding: 9px 10px; }',
+    '  .cvz-pf-apply { flex-basis: 100%; }',
+    '}',
   ].join('\n');
 
   function injectStyles() {
