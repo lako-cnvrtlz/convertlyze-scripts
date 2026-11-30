@@ -46,6 +46,7 @@
     quickLastMonth: 'Letzter Kalendermonat',
     quickLast14: 'Letzte 14 Tage',
     tooLittleData: 'Zu wenig Daten für diesen Zeitraum.',
+    tooLittleShort: 'zu wenig Daten',
     needBoth: 'Bitte wähle Start und Ende des Zeitraums aus.',
     badDay: 'Bitte wähle gültige Tage aus.',
     endBeforeStart: 'Das Ende liegt vor dem Start des Zeitraums.',
@@ -56,6 +57,7 @@
   };
 
   var ui = { open: false, from: '', to: '', message: '' };
+  var current = null;   // zuletzt gezeichnetes Menü (für Klick daneben und Escape)
 
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function isoOf(ms) { var d = new Date(ms); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
@@ -165,6 +167,49 @@
     return comparePeriod && comparePeriod.from ? text + ' vs. ' + rangeLabel(comparePeriod.from, comparePeriod.to) : text;
   }
 
+  // Aussehen: eingeklapptes Menü wie bei Analytics, die Auswahl öffnet sich als Fläche unter dem Knopf. Nur Variablen
+  // des Trackers (#cvz-visibility-app), keine neuen Farben und keine runden Ecken.
+  var STYLE_ID = 'cvz-period-filter-styles';
+  var CSS = [
+    '.cvz-pf-anchor { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }',
+    '.cvz-pf-trigger { display: flex; align-items: center; gap: 10px; max-width: 100%; box-sizing: border-box; text-align: left; font-family: "Geist", sans-serif; font-size: 13px; padding: 7px 12px; background: transparent; color: var(--cvz-text); border: 1px solid var(--cvz-border); cursor: pointer; }',
+    '.cvz-pf-trigger:hover { border-color: var(--cvz-teal); }',
+    '.cvz-pf-trigger:disabled { opacity: .5; cursor: default; }',
+    '.cvz-pf-trigger::after { content: ""; flex: none; margin-left: auto; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }',
+    '.cvz-pf-trigger[aria-expanded="true"]::after { transform: rotate(180deg); }',
+    '.cvz-pf-panel { position: absolute; z-index: 60; top: 100%; left: 0; margin-top: 4px; box-sizing: border-box; width: 320px; max-width: calc(100vw - 32px); padding: 8px 0 12px; background: var(--cvz-navy-raised); border: 1px solid var(--cvz-border); }',
+    '.cvz-pf-panel[hidden] { display: none; }',
+    '.cvz-pf-item { display: flex; justify-content: space-between; gap: 8px; width: 100%; box-sizing: border-box; text-align: left; font-family: "Geist", sans-serif; font-size: 13px; padding: 8px 14px; background: transparent; color: var(--cvz-text-muted); border: none; cursor: pointer; }',
+    '.cvz-pf-item:hover:not(:disabled) { color: var(--cvz-text); background: var(--cvz-navy); }',
+    '.cvz-pf-item[aria-checked="true"] { color: var(--cvz-navy); background: var(--cvz-teal); font-weight: 600; }',
+    '.cvz-pf-item:disabled { opacity: .5; cursor: default; }',
+    '.cvz-pf-item:focus-visible, .cvz-pf-trigger:focus-visible, .cvz-pf-btn:focus-visible { outline: 1px solid var(--cvz-teal); outline-offset: -1px; }',
+    '.cvz-pf-section { margin: 8px 0 0; padding: 10px 14px 0; border-top: 1px solid var(--cvz-border); }',
+    '.cvz-pf-heading { margin: 0 0 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--cvz-text-muted); }',
+    '.cvz-pf-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }',
+    '.cvz-pf-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--cvz-text-muted); }',
+    '.cvz-pf-field input { width: 100%; min-width: 0; box-sizing: border-box; font-family: "Geist", sans-serif; font-size: 13px; padding: 6px 8px; color: var(--cvz-text); background: var(--cvz-navy); border: 1px solid var(--cvz-border); color-scheme: dark; }',
+    '.cvz-pf-field input:focus-visible { outline: 1px solid var(--cvz-teal); outline-offset: 0; }',
+    '.cvz-pf-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }',
+    '.cvz-pf-btn { font-family: "Geist", sans-serif; font-size: 12px; padding: 6px 10px; background: transparent; color: var(--cvz-text-muted); border: 1px solid var(--cvz-border); cursor: pointer; }',
+    '.cvz-pf-btn:hover:not(:disabled) { color: var(--cvz-text); border-color: var(--cvz-teal); }',
+    '.cvz-pf-btn:disabled { opacity: .5; cursor: default; }',
+    '.cvz-pf-apply { color: var(--cvz-navy); background: var(--cvz-teal); border-color: var(--cvz-teal); font-weight: 600; }',
+    '.cvz-pf-apply:hover:not(:disabled) { color: var(--cvz-navy); }',
+    '.cvz-pf-compare { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cvz-text); cursor: pointer; }',
+    '.cvz-pf-compare input { accent-color: var(--cvz-teal); }',
+    '.cvz-pf-message { display: block; margin-top: 8px; font-size: 12px; color: var(--cvz-red); }',
+    '@media (max-width: 600px) { .cvz-pf-anchor { flex: 1 1 100%; } .cvz-pf-trigger { width: 100%; } .cvz-pf-panel { width: 100%; max-width: none; } }',
+  ].join('\n');
+
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
   function el(tag, className, text) {
     var e = document.createElement(tag);
     if (className) e.className = className;
@@ -174,6 +219,11 @@
 
   function isActivePreset(sel, days) {
     return days === 0 ? sel.mode === 'since_start' : (sel.mode === 'preset' && sel.days === days);
+  }
+
+  function selectionLabel(sel) {
+    if (sel.mode === 'custom') return rangeLabel(sel.from, sel.to);
+    return sel.mode === 'since_start' ? TEXT.since : sel.days + TEXT.daysSuffix;
   }
 
   function quickRange(kind, today) {
@@ -187,145 +237,170 @@
 
   function setMessage(text) { ui.message = text || ''; }
 
+  // Klick daneben und Escape schließen die Auswahl. Ein Handler für alle Zeichnungen, er gilt dem zuletzt gebauten Menü.
+  document.addEventListener('click', function (e) {
+    if (current && ui.open && !current.root.contains(e.target)) { ui.open = false; current.sync(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && current && ui.open) { ui.open = false; current.sync(); current.trigger.focus(); }
+  });
+
   // opts: selection, firstDay, today, loading, loaded ({ period, compare_period, compare_notice } aus der Antwort),
   //       tip (fertiges Element mit Erklärtext, optional), onApply(selection)
   function build(opts) {
+    injectStyles();
     var sel = Object.assign({ mode: 'preset', days: DEFAULT_DAYS, compare: true }, opts.selection || {});
     var today = opts.today || berlinToday();
     var firstDay = opts.firstDay || (opts.loaded && opts.loaded.first_day) || null;
     var loading = !!opts.loading;
-    var root = el('div', 'cvz-channel-switch');
-    root.setAttribute('data-cvz-period-filter', '');
-
+    var loaded = opts.loaded;
+    var period = loaded && loaded.period && loaded.period.from && loaded.period.to ? loaded.period : null;
     function apply(next) { if (typeof opts.onApply === 'function') opts.onApply(next); }
 
+    var root = el('div', 'cvz-channel-switch cvz-pf');
+    root.setAttribute('data-cvz-period-filter', '');
+    root.appendChild(el('span', 'cvz-channel-switch-label', TEXT.label));
+
+    var anchor = el('div', 'cvz-pf-anchor');
+    var trigger = el('button', 'cvz-pf-trigger');
+    trigger.type = 'button';
+    trigger.setAttribute('data-cvz-period-trigger', '');
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.disabled = loading;
+    var value = el('span', '', period ? describe(period, loaded.compare_period) : selectionLabel(sel));
+    if (period) value.setAttribute('data-cvz-period-line', '');
+    trigger.appendChild(value);
+    anchor.appendChild(trigger);
+
+    var panel = el('div', 'cvz-pf-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', TEXT.groupLabel);
+    panel.id = 'cvz-pf-panel';
+    trigger.setAttribute('aria-controls', panel.id);
+
+    var group = el('div');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', TEXT.groupLabel);
+    PRESETS.forEach(function (days) {
+      var active = isActivePreset(sel, days);
+      var ok = presetAvailable(days, firstDay, today);
+      var b = el('button', 'cvz-pf-item');
+      b.type = 'button';
+      b.appendChild(el('span', '', days === 0 ? TEXT.since : days + TEXT.daysSuffix));
+      if (!ok) { b.appendChild(el('span', '', TEXT.tooLittleShort)); b.title = TEXT.tooLittleData; b.setAttribute('aria-disabled', 'true'); }
+      b.setAttribute('data-cvz-period-preset', String(days));
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', active ? 'true' : 'false');
+      b.disabled = loading || !ok;
+      b.addEventListener('click', function () {
+        if (active) { ui.open = false; sync(); return; }
+        ui.message = '';
+        ui.open = false;
+        sync();
+        apply({ mode: days === 0 ? 'since_start' : 'preset', days: days, compare: sel.compare !== false });
+      });
+      group.appendChild(b);
+    });
+    panel.appendChild(group);
+
+    var custom = el('div', 'cvz-pf-section');
+    custom.appendChild(el('p', 'cvz-pf-heading', TEXT.custom));
+    var dates = el('div', 'cvz-pf-dates');
+    function field(text, attr, val) {
+      var label = el('label', 'cvz-pf-field', text);
+      var input = document.createElement('input');
+      input.type = 'date';
+      input.value = val || '';
+      input.max = today;
+      if (firstDay) input.min = firstDay;
+      input.disabled = loading;
+      input.setAttribute(attr, '');
+      label.appendChild(input);
+      dates.appendChild(label);
+      return input;
+    }
+    var fromIn = field(TEXT.from, 'data-cvz-period-from', ui.from || (sel.mode === 'custom' ? sel.from : ''));
+    var toIn = field(TEXT.to, 'data-cvz-period-to', ui.to || (sel.mode === 'custom' ? sel.to : ''));
+    custom.appendChild(dates);
+    var row = el('div', 'cvz-pf-row');
+    [['last-month', TEXT.quickLastMonth], ['last-14', TEXT.quickLast14]].forEach(function (q) {
+      var b = el('button', 'cvz-pf-btn', q[1]);
+      b.type = 'button';
+      b.setAttribute('data-cvz-period-quick', q[0]);
+      b.disabled = loading;
+      b.addEventListener('click', function () {
+        var r = quickRange(q[0], today);
+        fromIn.value = ui.from = r.from;
+        toIn.value = ui.to = r.to;
+      });
+      row.appendChild(b);
+    });
+    var ok = el('button', 'cvz-pf-btn cvz-pf-apply', TEXT.apply);
+    ok.type = 'button';
+    ok.setAttribute('data-cvz-period-apply', '');
+    ok.disabled = loading;
+    ok.addEventListener('click', function () {
+      ui.from = fromIn.value;
+      ui.to = toIn.value;
+      var next = { mode: 'custom', from: ui.from, to: ui.to, compare: sel.compare !== false };
+      var check = validate(next, firstDay, today);
+      if (!check.ok) { showMessage(check.message); return; }
+      ui.open = false;
+      sync();
+      apply(next);
+    });
+    row.appendChild(ok);
+    custom.appendChild(row);
+    panel.appendChild(custom);
+
+    var cmpSection = el('div', 'cvz-pf-section');
+    var cmpLabel = el('label', 'cvz-pf-compare');
+    var cmp = document.createElement('input');
+    cmp.type = 'checkbox';
+    cmp.checked = sel.compare !== false;
+    cmp.disabled = loading;
+    cmp.setAttribute('data-cvz-period-compare', '');
+    cmp.addEventListener('change', function () {
+      ui.message = '';
+      apply(Object.assign({}, sel, { compare: cmp.checked }));
+    });
+    cmpLabel.appendChild(cmp);
+    cmpLabel.appendChild(document.createTextNode(TEXT.compare));
+    cmpSection.appendChild(cmpLabel);
+    panel.appendChild(cmpSection);
+    anchor.appendChild(panel);
+    root.appendChild(anchor);
+    if (opts.tip) root.appendChild(opts.tip);
+
+    // Hinweise unter dem Knopf: warum es keinen Vergleich gibt, und ob der Server den Zeitraum übernommen hat.
+    if (period) {
+      if (loaded.compare_notice) root.appendChild(el('span', 'cvz-window-note', loaded.compare_notice));
+      var mismatch = sel.mode === 'custom' ? (period.from !== sel.from || period.to !== sel.to)
+        : (sel.mode === 'preset' && period.days !== sel.days);
+      if (!loading && mismatch) root.appendChild(el('span', 'cvz-window-note', TEXT.notAccepted));
+    }
+
+    // Eine Meldung steht in der geöffneten Auswahl, sonst unter dem Knopf, damit die Fläche sie nicht verdeckt.
     function showMessage(text) {
       ui.message = text || '';
       var old = root.querySelector('[data-cvz-period-message]');
-      if (!ui.message) { if (old) old.remove(); return; }
-      if (!old) {
-        old = el('span', 'cvz-window-note');
-        old.setAttribute('data-cvz-period-message', '');
-        old.setAttribute('role', 'alert');
-        root.appendChild(old);
-      }
-      old.textContent = ui.message;
+      if (old) old.remove();
+      if (!ui.message) return;
+      var m = el('span', 'cvz-pf-message', ui.message);
+      m.setAttribute('data-cvz-period-message', '');
+      m.setAttribute('role', 'alert');
+      (ui.open ? panel : root).appendChild(m);
     }
 
-    function paint() {
-      while (root.firstChild) root.removeChild(root.firstChild);
-      root.appendChild(el('span', 'cvz-channel-switch-label', TEXT.label));
-
-      var group = el('div', 'cvz-channel-switch-group');
-      group.setAttribute('role', 'radiogroup');
-      group.setAttribute('aria-label', TEXT.groupLabel);
-      PRESETS.forEach(function (days) {
-        var active = isActivePreset(sel, days);
-        var ok = presetAvailable(days, firstDay, today);
-        var b = el('button', 'cvz-channel-btn' + (active ? ' cvz-channel-btn-active' : ''),
-          days === 0 ? TEXT.since : days + TEXT.daysSuffix);
-        b.type = 'button';
-        b.setAttribute('data-cvz-period-preset', String(days));
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', active ? 'true' : 'false');
-        if (!ok) { b.setAttribute('aria-disabled', 'true'); b.title = TEXT.tooLittleData; }
-        b.disabled = loading || !ok;
-        b.addEventListener('click', function () {
-          if (active) return;
-          ui.message = '';
-          apply({ mode: days === 0 ? 'since_start' : 'preset', days: days, compare: sel.compare !== false });
-        });
-        group.appendChild(b);
-      });
-      var toggle = el('button', 'cvz-channel-btn' + (sel.mode === 'custom' ? ' cvz-channel-btn-active' : ''), TEXT.custom);
-      toggle.type = 'button';
-      toggle.setAttribute('data-cvz-period-custom-toggle', '');
-      toggle.setAttribute('aria-expanded', ui.open ? 'true' : 'false');
-      toggle.disabled = loading;
-      toggle.addEventListener('click', function () { ui.open = !ui.open; paint(); });
-      group.appendChild(toggle);
-      root.appendChild(group);
-      if (opts.tip) root.appendChild(opts.tip);
-
-      var cmpLabel = el('label', 'cvz-window-note');
-      var cmp = document.createElement('input');
-      cmp.type = 'checkbox';
-      cmp.checked = sel.compare !== false;
-      cmp.disabled = loading;
-      cmp.setAttribute('data-cvz-period-compare', '');
-      cmp.addEventListener('change', function () {
-        ui.message = '';
-        apply(Object.assign({}, sel, { compare: cmp.checked }));
-      });
-      cmpLabel.appendChild(cmp);
-      cmpLabel.appendChild(document.createTextNode(' ' + TEXT.compare));
-      root.appendChild(cmpLabel);
-
-      if (ui.open) paintCalendar();
-
-      var loaded = opts.loaded;
-      var period = loaded && loaded.period;
-      if (period && period.from && period.to) {
-        var line = el('span', 'cvz-window-note', describe(period, loaded.compare_period));
-        line.setAttribute('data-cvz-period-line', '');
-        root.appendChild(line);
-        if (loaded.compare_notice) root.appendChild(el('span', 'cvz-window-note', loaded.compare_notice));
-        var mismatch = sel.mode === 'custom' ? (period.from !== sel.from || period.to !== sel.to)
-          : (sel.mode === 'preset' && period.days !== sel.days);
-        if (!loading && mismatch) root.appendChild(el('span', 'cvz-window-note', TEXT.notAccepted));
-      }
+    function sync() {
+      panel.hidden = !ui.open;
+      trigger.setAttribute('aria-expanded', ui.open ? 'true' : 'false');
       showMessage(ui.message);
     }
 
-    function paintCalendar() {
-      var panel = el('div', 'cvz-channel-switch-group');
-      panel.setAttribute('data-cvz-period-calendar', '');
-      function field(text, attr, value) {
-        var label = el('label', 'cvz-window-note', text + ' ');
-        var input = document.createElement('input');
-        input.type = 'date';
-        input.value = value || '';
-        input.max = today;
-        if (firstDay) input.min = firstDay;
-        input.disabled = loading;
-        input.setAttribute(attr, '');
-        label.appendChild(input);
-        panel.appendChild(label);
-        return input;
-      }
-      var fromIn = field(TEXT.from, 'data-cvz-period-from', ui.from || (sel.mode === 'custom' ? sel.from : ''));
-      var toIn = field(TEXT.to, 'data-cvz-period-to', ui.to || (sel.mode === 'custom' ? sel.to : ''));
-      [['last-month', TEXT.quickLastMonth], ['last-14', TEXT.quickLast14]].forEach(function (q) {
-        var b = el('button', 'cvz-channel-btn', q[1]);
-        b.type = 'button';
-        b.setAttribute('data-cvz-period-quick', q[0]);
-        b.disabled = loading;
-        b.addEventListener('click', function () {
-          var r = quickRange(q[0], today);
-          fromIn.value = ui.from = r.from;
-          toIn.value = ui.to = r.to;
-        });
-        panel.appendChild(b);
-      });
-      var ok = el('button', 'cvz-channel-btn', TEXT.apply);
-      ok.type = 'button';
-      ok.setAttribute('data-cvz-period-apply', '');
-      ok.disabled = loading;
-      ok.addEventListener('click', function () {
-        ui.from = fromIn.value;
-        ui.to = toIn.value;
-        var next = { mode: 'custom', from: ui.from, to: ui.to, compare: sel.compare !== false };
-        var check = validate(next, firstDay, today);
-        if (!check.ok) { showMessage(check.message); return; }
-        showMessage('');
-        ui.open = false;
-        apply(next);
-      });
-      panel.appendChild(ok);
-      root.appendChild(panel);
-    }
-
-    paint();
+    trigger.addEventListener('click', function () { ui.open = !ui.open; sync(); });
+    current = { root: root, trigger: trigger, sync: sync };
+    sync();
     return root;
   }
 
