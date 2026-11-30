@@ -876,6 +876,9 @@
       ai_knowledge: data.ai_knowledge || null,
       change_assessment: data.change_assessment || { summary: { anzahl: 0 }, items: [] },
       step_status: data.step_status || [],
+      // Stand und nächste Aktualisierung von Maßnahmenplan und KI-Wissens-Check (refresh-notice.js).
+      // Älteres Backend liefert das Feld nicht, dann bleibt es null und es erscheint keine Zeile.
+      refresh: data.refresh || null,
       outreach_targets: data.outreach_targets || null,
       // NEU (23.09.2026): freie Prompt-Plätze (gemeinsamer Topf von 20)
       prompt_budget: data.prompt_budget || null,
@@ -13439,12 +13442,16 @@
     ));
     section.appendChild(headRow);
 
+    // Mit der Stand-Zeile (refresh-notice.js) steht das Prüfdatum dort. Ohne das Skript bleibt "Geprüft am".
+    var knowledgeRefreshLine = window.CVZRefreshNotice ? window.CVZRefreshNotice.renderLine(detail.refresh && detail.refresh.ai_knowledge) : null;
+    if (knowledgeRefreshLine) section.appendChild(knowledgeRefreshLine);
+
     var sub = document.createElement('p');
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '12px';
     var dimCount = (k.dimensions || []).length;
-    sub.textContent = 'Geprüft am ' + (formatShortDate(k.checked_at) || '') + '. Abdeckung: Wie vollständig kennen die Modelle die ' +
-      (dimCount || 'wichtigsten') + ' Wissensbereiche.';
+    sub.textContent = (knowledgeRefreshLine ? '' : 'Geprüft am ' + (formatShortDate(k.checked_at) || '') + '. ') +
+      'Abdeckung: Wie vollständig kennen die Modelle die ' + (dimCount || 'wichtigsten') + ' Wissensbereiche.';
     section.appendChild(sub);
 
     var card = document.createElement('div');
@@ -19626,6 +19633,9 @@
     // fehlgeschlagen ist oder noch fehlt.
     var apStepNotice = renderStepNotice(detail, ['action_plan']);
     if (apStepNotice) wrap.appendChild(apStepNotice);
+    // Der Plan folgt nicht dem Zeitraum. Die Zeile sagt, wie aktuell er ist (refresh-notice.js, optional).
+    var apRefreshLine = window.CVZRefreshNotice ? window.CVZRefreshNotice.renderLine(detail.refresh && detail.refresh.action_plan) : null;
+    if (apRefreshLine) wrap.appendChild(apRefreshLine);
     // NEU (15.11.2026): Stati der Maßnahmen. Verworfene gehen nicht in den Aufgaben-Export.
     var apActivity = actionActivity(state.activeTopicId);
     if (detail.action_plan && Array.isArray(detail.action_plan.items)) {
