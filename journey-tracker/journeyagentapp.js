@@ -19,14 +19,9 @@
     // Einstellungsseite, direkt mit Sprungmarke auf die Section "integrationen".
     // Steht hier null, erscheint kein Button.
     gscSetupUrl: 'https://www.convertlyze.com/member/einstellungen#integrationen',
-    // NEU (19.11.2026): Ziel des Buttons "Tracker-Plan ansehen", wenn die GSC im
-    // 7-Tage-Test gesperrt ist (siehe isGscLockedByPlan). Gleicher Anker wie
-    // TRACKER_PRICING_URL in dashboard.js. Steht hier null, erscheint kein Button.
+    // Ziel des Buttons "Tracker-Plan ansehen" bei gesperrter GSC (isGscLockedByPlan). Null: kein Button.
     trackerPricingUrl: '/preise#tracker',
-    // NEU (19.11.2026): Fragt im Node-Backend ab, ob die GSC gerade verbunden werden
-    // darf (Feld can_connect, gleiche Regel wie GET /connect, siehe
-    // routes/googleIntegration.ts: canConnectGsc). Steht hier null, gilt die GSC
-    // nie als gesperrt und es erscheint wie bisher "Search Console verbinden".
+    // Fragt ab, ob die GSC verbunden werden darf (Feld can_connect). Null: nie gesperrt, "Search Console verbinden".
     gscStatusUrl: 'https://convertlyze-agent-api-production.up.railway.app/api/integrations/google/status',
     // NEU (30.09.2026): Ziel des Buttons "Content-Strategie erstellen" in der
     // Themen-Tabelle. Das Strategie-Tool liest tracker_topic_id, topic und domain
@@ -64,12 +59,8 @@
 
   var MOCK_CITATION_TREND = {};
 
-  // NEU (09.11.2026): Zeitraum der KI-Auswertung (Dashboard-Daten). Standard 28 Tage, verglichen
-  // mit den 28 Tagen davor. Das Backend (dashboard.py, Parameter window_days) rechnet damit
-  // Phasen, Quellen, Wettbewerber und Verläufe. Dasselbe gilt für "Sichtbarkeit je Rolle"
-  // (main.py/window_api.py: GET /topics/{id}/prompt-stats) und die Domain-Übersicht (eigener Umschalter,
-  // GET /projects/{id}/dashboard?window_days=). Nicht betroffen (feste 28 Tage): Prompt-Zahlen im
-  // Daten-Tab, Fan-out und Search Console.
+  // Zeitraum der KI-Auswertung: Standard 28 Tage, verglichen mit den 28 Tagen davor (Backend: window_days, date_from,
+  // date_to, compare). Fest bei 28 Tagen bleiben Prompt-Zahlen im Daten-Tab, Fan-out und Search Console.
   var DEFAULT_WINDOW_DAYS = 28;
   // 0 = "Seit Start" (Backend: window_days=0, vom ersten Lauf bis heute, ohne Vorperiode)
   var WINDOW_PRESETS = [28, 90, 180, 0];
@@ -120,15 +111,8 @@
     isSubmittingManualKeyword: false,
     citationTrendCache: {},
     isLoadingCitationTrend: false,
-    // NEU (25.09.2026, Kundenwunsch): Zeitraum-Presets (4/12/26 Wochen) für
-    // "Sichtbarkeits-Verlauf pro Phase". Nur für die Sitzung (kein
-    // localStorage, geht beim Neuladen verloren -- analog zum Domain-
-    // Toggle in den Grafiken). 12 Wochen ist der bisherige Default und
-    // nutzt weiterhin den bereits vorhandenen dashboardDataCache, siehe
-    // renderVerlaufTab -- phaseTrendCache wird nur für abweichende
-    // Presets (4/26) befüllt, damit ein Preset-Wechsel hier NICHT den
-    // von Journey-Map/Opportunities mitgenutzten dashboardDataCache
-    // überschreibt.
+    // Zeitraum-Presets (4/26 Wochen) für "Sichtbarkeits-Verlauf pro Phase", nur für die Sitzung. 12 Wochen nutzt den
+    // dashboardDataCache, phaseTrendCache nur die Presets 4 und 26, damit der gemeinsame Cache nicht überschrieben wird.
     phaseTrendWeeksByTopic: {},
     phaseTrendCache: {},
     phaseTrendChannelByTopic: {},
@@ -137,7 +121,7 @@
     activeChannel: 'all',
     // NEU (09.11.2026): gewählter Zeitraum je Thema (Tage, nur Sitzung + URL cvz_window)
     // und ein Zähler je Thema, damit nur die zuletzt angeforderte Antwort gespeichert wird.
-    windowDaysByTopic: {},
+    windowDaysByTopic: {}, periodByTopic: {}, periodPrevByTopic: {}, firstDayByTopic: {},
     dashboardLoadToken: {},
     // NEU (09.11.2026): Prompt-Zahlen für einen anderen Zeitraum als 28 Tage (Schlüssel topicId|Tage),
     // gewählter Zeitraum der Domain-Übersicht je Projekt, Zähler gegen späte alte Antworten.
@@ -635,9 +619,9 @@
     var _urlParams = new URLSearchParams(window.location.search);
     var paramWindow = parseInt(_urlParams.get('cvz_window'), 10);
     var paramWindowTopic = _urlParams.get('cvz_topic');
-    if (paramWindowTopic && WINDOW_PRESETS.indexOf(paramWindow) !== -1) {
-      state.windowDaysByTopic[paramWindowTopic] = paramWindow;
-    }
+    var paramPeriod = window.CvzPeriodFilter ? CvzPeriodFilter.fromQuery(window.location.search) : null;
+    if (paramWindowTopic && paramPeriod) state.periodByTopic[paramWindowTopic] = paramPeriod;
+    else if (paramWindowTopic && WINDOW_PRESETS.indexOf(paramWindow) !== -1) state.windowDaysByTopic[paramWindowTopic] = paramWindow;
     var paramView = new URLSearchParams(window.location.search).get('cvz_view');
     if (paramView && isValidDataView(paramView)) state.activeDataView = paramView;
     // GEÄNDERT (14.11.2026): "Eure Seiten" steht jetzt in der Übersicht. Alte Links dorthin umleiten.
@@ -1054,19 +1038,14 @@
         content_changes: [],
       };
     }
-    // GEÄNDERT (09.11.2026): gewählter Zeitraum als window_days. Der Standard (28) wird nicht
-    // mitgeschickt, damit ein Backend ohne diesen Parameter genauso antwortet wie bisher.
-    var wd = requestedWindowDays(topicId);
-    var data = await apiFetch('/topics/' + topicId + '/dashboard-data' +
-      (wd !== DEFAULT_WINDOW_DAYS ? '?window_days=' + wd : ''));
-    return data;
+    // Der Standard (28 Tage mit Vergleich) schickt keinen Parameter, damit ein altes Backend wie bisher antwortet.
+    var q = periodQuery(topicId);
+    return await apiFetch('/topics/' + topicId + '/dashboard-data' + (q ? '?' + q : ''));
   }
 
   async function maybeLoadDashboardData(topicId) {
     if (!topicId || state.dashboardDataCache[topicId]) return;
-    // NEU (09.11.2026): Wechselt jemand schnell den Zeitraum, laufen mehrere Anfragen. Nur die
-    // zuletzt gestartete darf ihr Ergebnis speichern, sonst überschreibt eine späte alte Antwort
-    // (anderer Zeitraum) die neue.
+    // Nur die zuletzt gestartete Anfrage darf speichern, sonst überschreibt eine späte alte Antwort die neue.
     var token = (state.dashboardLoadToken[topicId] || 0) + 1;
     state.dashboardLoadToken[topicId] = token;
     state.isLoadingDashboard = true;
@@ -1076,6 +1055,14 @@
       result = await loadDashboardData(topicId);
     } catch (e) {
       console.error('[CVZ Visibility] Journey-Map-Daten konnten nicht geladen werden:', e);
+      // Der Server lehnt den Zeitraum ab (400): Meldung zeigen, vorherigen Zeitraum wieder laden.
+      var prevSel = state.periodPrevByTopic[topicId];
+      if (e && e.status === 400 && prevSel && window.CvzPeriodFilter && token === state.dashboardLoadToken[topicId]) {
+        CvzPeriodFilter.setMessage(e.message);
+        state.periodPrevByTopic[topicId] = null;
+        applyPeriod(topicId, prevSel, true);
+        return;
+      }
       // Sentinel-Objekt statt null: truthy, damit maybeLoadDashboardData nicht bei
       // jedem Render einen neuen Request startet (null wäre falsy -> Endlosschleife).
       result = { _error: true };
@@ -1090,16 +1077,16 @@
   // Zeitraum. Bei 28 Tagen nicht nötig, die stehen schon im Themen-Detail.
   async function maybeLoadPromptStats(topicId) {
     if (!topicId || CONFIG.useMockData) return;
-    var wd = requestedWindowDays(topicId);
-    if (wd === DEFAULT_WINDOW_DAYS) return;
+    var wd = periodQuery(topicId);
+    if (!wd) return;
     var key = topicId + '|' + wd;
     if (state.promptStatsCache[key] || state.promptStatsLoading[key]) return;
     state.promptStatsLoading[key] = true;
     render();
     try {
-      state.promptStatsCache[key] = await apiFetch('/topics/' + topicId + '/prompt-stats?window_days=' + wd);
+      state.promptStatsCache[key] = await apiFetch('/topics/' + topicId + '/prompt-stats?' + wd);
     } catch (e) {
-      console.error('[CVZ Visibility] Prompt-Zahlen (window_days=' + wd + ') konnten nicht geladen werden:', e);
+      console.error('[CVZ Visibility] Prompt-Zahlen (' + wd + ') konnten nicht geladen werden:', e);
       state.promptStatsCache[key] = { _error: true };
     }
     state.promptStatsLoading[key] = false;
@@ -3093,14 +3080,7 @@
     return wrapEl;
   }
 
-  // NEU (25.09.2026, Kundenwunsch): Zeitraum-Preset-Auswahl ("wie bei GA4",
-  // aber als feste Presets statt freiem Datumsbereich) für Trend-Charts.
-  // Aktuell nur an der "Sichtbarkeits-Verlauf pro Phase"-Grafik verdrahtet
-  // (renderVerlaufTab); die Funktion selbst ist aber generisch gehalten
-  // (topicId + aktueller Wert rein, data-Attribute raus), falls sie später
-  // auch an anderen Trend-Charts (z.B. Wettbewerbsvergleich) wiederverwendet
-  // werden soll -- dieselben Presets (4/12/26) sind serverseitig für
-  // /competitor-citations und /visibility-trend bereits vorbereitet.
+  // Preset-Auswahl (4/12/26 Wochen) für Trend-Charts, aktuell nur an "Sichtbarkeits-Verlauf pro Phase" (renderVerlaufTab).
   function renderWeeksPresetPicker(topicId, selectedWeeks) {
     var wrap = document.createElement('div');
     wrap.className = 'cvz-weeks-preset-picker';
@@ -4875,8 +4855,7 @@
   }
 
   // =========================================================================
-  // NEU (23.09.2026): Sichtbarkeit je Rolle (Rolle × Journey-Phase)
-  // =========================================================================
+  // Sichtbarkeit je Rolle (Rolle × Journey-Phase)
   // Basis: dieselben Zahlen wie in der Prompt-Liste (cited_count/total_runs
   // pro Prompt), summiert je Rolle und Phase. Bewusst als Tabelle mit
   // Klartext-Zahlen statt nur Farben: Eine Zelle beruht oft auf 1-2 Prompts.
@@ -5042,12 +5021,11 @@
 
   function renderRoleVisibilitySection(topicId, detail) {
     var bc = state.buyingCenterCache[topicId];
-    // NEU (09.11.2026): Zeitraum. Bei 28 Tagen kommen die Zahlen aus dem Themen-Detail, bei einem anderen
-    // Zeitraum aus GET /topics/{id}/prompt-stats (state.promptStatsCache). Schlägt das fehl, bleiben die
-    // 28-Tage-Zahlen stehen, mit Hinweis.
+    // Standardzeitraum: Zahlen aus dem Themen-Detail, sonst aus prompt-stats. Schlägt das fehl, bleiben die 28 Tage mit Hinweis.
     var winReq = requestedWindowDays(topicId);
-    var statsOverlay = winReq !== DEFAULT_WINDOW_DAYS ? state.promptStatsCache[topicId + '|' + winReq] : null;
-    var overlayWaiting = winReq !== DEFAULT_WINDOW_DAYS && !statsOverlay;
+    var winQ = periodQuery(topicId);
+    var statsOverlay = winQ ? state.promptStatsCache[topicId + '|' + winQ] : null;
+    var overlayWaiting = !!winQ && !statsOverlay;
     var overlayFailed = !!(statsOverlay && statsOverlay._error);
     var overlayOk = !!(statsOverlay && !statsOverlay._error);
     var roleWinDays = overlayOk ? (statsOverlay.window_days || winReq) : DEFAULT_WINDOW_DAYS;
@@ -12275,11 +12253,8 @@
         }
         row.appendChild(num);
 
-        // NEU (18.09.2026): prozentuale Entwicklung ggue. dem vorherigen
-        // Zeitraum gleicher Laenge (dashboard.py: _add_phase_score_deltas).
-        // null heisst "kein Vergleich moeglich" (z.B. Topic juenger als
-        // 2x der Fenstergroesse) und wird bewusst nicht angezeigt statt
-        // einer irrefuehrenden 0%-Aenderung.
+        // Entwicklung gegenüber dem Zeitraum davor (dashboard.py: _add_phase_score_deltas). null heißt "kein Vergleich
+        // möglich" und wird nicht angezeigt, statt einer irreführenden 0 %.
         if (ch.delta_pct != null) {
           var deltaEl = document.createElement('span');
           var deltaUp = ch.delta_pct > 0;
@@ -15711,12 +15686,33 @@
     return p && p.citation_window_days ? 'letzte ' + p.citation_window_days + ' Tage' : 'seit Start';
   }
 
-  // NEU (09.11.2026): Zeitraum der KI-Auswertung.
-  // Gewählt (Anfrage) und tatsächlich gerechnet (Antwort des Backends) können abweichen, falls der
-  // Server den Parameter nicht kennt. Für alle Beschriftungen gilt deshalb die Antwort, nicht die Wahl.
+  // Für Beschriftungen gilt der gerechnete Zeitraum (Antwort), nicht die Wahl: Ein alter Server kennt Parameter nicht.
   function requestedWindowDays(topicId) {
     var n = state.windowDaysByTopic[topicId];
     return WINDOW_PRESETS.indexOf(n) !== -1 ? n : DEFAULT_WINDOW_DAYS;
+  }
+
+  // Gewählter Zeitraum als Auswahl-Objekt (period-filter.js), ohne dieses Skript die Tage-Wahl.
+  function periodSelection(topicId) {
+    var d = requestedWindowDays(topicId);
+    return state.periodByTopic[topicId] || { mode: d === 0 ? 'since_start' : 'preset', days: d, compare: true };
+  }
+
+  function periodQuery(topicId) {
+    var sel = periodSelection(topicId);
+    return window.CvzPeriodFilter ? CvzPeriodFilter.queryParams(sel) : (sel.days === DEFAULT_WINDOW_DAYS ? '' : 'window_days=' + sel.days);
+  }
+
+  // Neue Wahl aus dem Zeitraum-Menü (restore: Rückfall nach Ablehnung): merken, Adresse setzen, neu laden.
+  function applyPeriod(topicId, sel, restore) {
+    if (!restore) state.periodPrevByTopic[topicId] = periodSelection(topicId);
+    state.periodByTopic[topicId] = sel;
+    updateUrlParams(CvzPeriodFilter.urlParams(sel));
+    delete state.dashboardDataCache[topicId];
+    var psKey = topicId + '|' + periodQuery(topicId);
+    if (state.promptStatsCache[psKey] && state.promptStatsCache[psKey]._error) delete state.promptStatsCache[psKey];
+    maybeLoadDashboardData(topicId);
+    if (state.activeSubTab === 'journey') maybeLoadPromptStats(topicId);
   }
 
   function dashWindowDays(dashData) {
@@ -15784,20 +15780,29 @@
     return bar;
   }
 
+  var WINDOW_TIP = 'Gilt für die KI-Auswertung: Phasen, Quellen, Wettbewerber, Verlauf und Sichtbarkeit je Rolle. ' +
+    'Verglichen wird mit dem gleich langen Zeitraum davor. „Seit Start“ reicht bis zur ersten Messung (höchstens 365 Tage) ' +
+    'und hat keinen Vergleich. Fest bei 28 Tagen bleiben Fan-out und die Search Console.';
+
   function renderWindowSwitch(topicId) {
     var data = state.dashboardDataCache[topicId];
     var ok = !!(data && !data._error);
+    if (ok && data.first_day) state.firstDayByTopic[topicId] = data.first_day;
+    if (window.CvzPeriodFilter) {
+      return CvzPeriodFilter.build({
+        selection: periodSelection(topicId), firstDay: state.firstDayByTopic[topicId] || null,
+        loading: !!state.isLoadingDashboard, loaded: ok ? data : null,
+        tip: makeTip(WINDOW_TIP),
+        onApply: function (sel) { applyPeriod(topicId, sel); },
+      });
+    }
     return buildWindowSwitchBar({
       daysAttr: 'data-cvz-window', idAttr: 'data-cvz-window-topic', id: topicId,
       requested: requestedWindowDays(topicId),
       loaded: ok ? (data.window_mode === 'since_start' ? 0 : dashWindowDays(data)) : null,
       days: dashWindowDays(data), capped: ok && !!data.window_capped,
       loading: !!state.isLoadingDashboard, noun: 'das Thema',
-      tip: 'Gilt für die KI-Auswertung: Phasen, Quellen, Wettbewerber, Verlauf und Sichtbarkeit je Rolle. ' +
-        'Gezeigt werden die letzten Tage, verglichen mit dem gleich langen Zeitraum davor. Ein längerer Zeitraum ' +
-        'glättet Schwankungen, zeigt echte Veränderungen aber später. „Seit Start“ reicht bis zur ersten Messung ' +
-        '(höchstens 365 Tage), davor gibt es keine Daten, deshalb zeigt dieser Zeitraum keine Pfeile. ' +
-        'Fest bei 28 Tagen bleiben die Zahlen der einzelnen Prompts im Tab Daten, Fan-out und die Search Console.',
+      tip: WINDOW_TIP,
     });
   }
 
@@ -20738,13 +20743,8 @@
   }
 
   // =========================================================================
-  // NEU (21.10.2026): Gleitender 28-Tage-Verlauf
-  // =========================================================================
-  // Datenbasis: dashData.rolling_trend (dashboard.py: _compute_rolling_trend).
-  // Jeder Punkt fasst die 28 Tage bis zu seinem Datum zusammen, ein Punkt pro
-  // Woche. Einzelne Wochen schwanken bei ~10 Antworten pro Phase und Kanal zu
-  // stark, um daraus etwas abzulesen. Der letzte Punkt ist genau der Wert aus
-  // den Journey-Karten (gleiches 28-Tage-Fenster).
+  // Gleitender 28-Tage-Verlauf. Datenbasis: dashData.rolling_trend (dashboard.py: _compute_rolling_trend). Jeder Punkt
+  // fasst die 28 Tage bis zu seinem Datum zusammen, ein Punkt pro Woche. Der letzte Punkt ist der Wert der Journey-Karten.
   //
   // Das schattierte Band ist ein Schwankungsbereich (Wilson-Intervall, 90 %):
   // So weit kann die Rate allein durch Zufall schwanken. Liegen zwei Punkte
