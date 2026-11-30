@@ -237,6 +237,18 @@
 
   function setMessage(text) { ui.message = text || ''; }
 
+  // Beschriftung für einen frei gewählten Zeitraum, passend zu den Formen im Tracker (SPAN_FORMS in journeyagentapp.js):
+  // Statt "letzte 28 Tage" steht der Datumsbereich. Bei Presets null, dann gelten die Tage.
+  function span(period, form) {
+    if (!period || period.mode !== 'custom' || !period.from || !period.to) return null;
+    var range = rangeLabel(period.from, period.to);
+    var forms = {
+      last: range, Last: range, plain: range, inLast: 'im Zeitraum ' + range, InLast: 'Im Zeitraum ' + range,
+      ofLast: 'des Zeitraums ' + range, prev: 'dem Zeitraum davor',
+    };
+    return forms[form] || null;
+  }
+
   // Klick daneben und Escape schließen die Auswahl. Ein Handler für alle Zeichnungen, er gilt dem zuletzt gebauten Menü.
   document.addEventListener('click', function (e) {
     if (current && ui.open && !current.root.contains(e.target)) { ui.open = false; current.sync(); }
@@ -407,6 +419,6 @@
   window.CvzPeriodFilter = {
     PRESETS: PRESETS, build: build, validate: validate, presetAvailable: presetAvailable, dataDays: dataDays,
     queryParams: queryParams, urlParams: urlParams, fromQuery: fromQuery, key: key, describe: describe,
-    setMessage: setMessage, today: berlinToday,
+    setMessage: setMessage, today: berlinToday, span: span,
   };
 })();
