@@ -13149,13 +13149,18 @@
 
   // Hinweis mit Button für Schritte, die fehlgeschlagen sind, fehlen oder gerade laufen.
   // stepKeys: welche Schritte an dieser Stelle der Oberfläche relevant sind.
+  // Maßnahmenplan und KI-Wissens-Check bekommen mit refresh-notice.js den Text mit beiden Daten und den
+  // gesperrten Button "Aktualisierung läuft". Ohne das Modul gilt der allgemeine Text, ebenfalls ohne Emoji.
+  var REFRESH_AREAS = { action_plan: true, ai_knowledge: true };
   function renderStepNotice(detail, stepKeys) {
     var entries = (detail.step_status || []).filter(function (s) { return stepKeys.indexOf(s.step) !== -1; });
     if (entries.length === 0) return null;
     var topicId = detail.topic.id;
+    var notice = window.CVZRefreshNotice || null;
     var wrap = document.createElement('div');
     entries.forEach(function (entry) {
       var busy = entry.state === 'running' || !!state.retryingSteps[topicId + '|' + entry.step];
+      var area = !!(notice && REFRESH_AREAS[entry.step]);
       var box = document.createElement('div');
       box.className = 'cvz-card cvz-collecting-banner' + (entry.state === 'failed' && !busy ? ' cvz-error-banner' : '');
       var text = document.createElement('p');
@@ -13164,16 +13169,36 @@
         text.innerHTML = '<span class="cvz-spinner"></span>' + escapeHtml(entry.label) +
           ' wird gerade erstellt. Diese Seite aktualisiert sich automatisch.';
         box.appendChild(text);
+        if (area) {
+          // Gesperrt, damit kein zweiter Lauf startet (SPEC-006 AK-21).
+          var busyBtn = document.createElement('button');
+          busyBtn.type = 'button';
+          busyBtn.className = 'cvz-retry-btn';
+          busyBtn.disabled = true;
+          busyBtn.textContent = notice.runningLabel;
+          box.appendChild(busyBtn);
+        }
       } else {
-        text.textContent = entry.state === 'failed'
-          ? '\u26a0\ufe0f ' + entry.label + ' konnte nicht erstellt werden. ' + (entry.message || '')
-          : (entry.message || (entry.label + ' fehlt noch.'));
+        var failedText = null;
+        if (entry.state === 'failed' && area) {
+          var areaInfo = detail.refresh && detail.refresh[entry.step];
+          failedText = notice.failureText(entry.last_attempt_at, areaInfo && areaInfo.stand);
+        }
+        if (failedText) {
+          text.textContent = failedText;
+        } else {
+          text.textContent = entry.state === 'failed'
+            ? entry.label + ' konnte nicht erstellt werden. ' + (entry.message || '')
+            : (entry.message || (entry.label + ' fehlt noch.'));
+        }
         box.appendChild(text);
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cvz-retry-btn';
         btn.setAttribute('data-cvz-retry-step', entry.step);
-        btn.textContent = entry.state === 'failed' ? 'Erneut erstellen' : 'Jetzt erstellen';
+        btn.textContent = entry.state === 'failed'
+          ? (area ? notice.retryLabel : 'Erneut erstellen')
+          : 'Jetzt erstellen';
         box.appendChild(btn);
       }
       wrap.appendChild(box);
