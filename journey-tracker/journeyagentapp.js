@@ -12,27 +12,17 @@
     // GEFIXT (20.09.2026): Platzhalter durch die echte Supabase-Projekt-URL ersetzt.
     stripeCheckoutUrl: 'https://zpkifipmyeunorhtepzq.supabase.co/functions/v1/stripe-topic-slot-checkout',
     useMockData: false,  // TODO: für den echten Test
-    // NEU (28.09.2026): Ziel des Buttons "Search Console verbinden" in der
-    // GSC-Warnung beim Anlegen eines Themas. Das Verbinden selbst passiert im
-    // Content-Strategie-Tool (OAuth-Flow liegt dort, siehe Kopf von
-    // google_search_console.py), deshalb verlinken wir auf dessen
-    // Einstellungsseite, direkt mit Sprungmarke auf die Section "integrationen".
+    // Ziel des Buttons "Search Console verbinden" in der GSC-Warnung beim Anlegen eines Themas. Der OAuth-Flow
+    // liegt im Content-Strategie-Tool, deshalb die Einstellungsseite mit Sprungmarke auf "integrationen".
     // Steht hier null, erscheint kein Button.
     gscSetupUrl: 'https://www.convertlyze.com/member/einstellungen#integrationen',
     // Ziel des Buttons "Tracker-Plan ansehen" bei gesperrter GSC (isGscLockedByPlan). Null: kein Button.
     trackerPricingUrl: '/preise#tracker',
     // Fragt ab, ob die GSC verbunden werden darf (Feld can_connect). Null: nie gesperrt, "Search Console verbinden".
     gscStatusUrl: 'https://convertlyze-agent-api-production.up.railway.app/api/integrations/google/status',
-    // NEU (30.09.2026): Ziel des Buttons "Content-Strategie erstellen" in der
-    // Themen-Tabelle. Das Strategie-Tool liest tracker_topic_id, topic und domain
-    // aus der URL und füllt das Formular damit vor. Steht hier null, erscheint
-    // kein Button.
+    // Ziel des Buttons "Content-Strategie erstellen" in der Themen-Tabelle (füllt das Formular über die URL vor). Null: kein Button.
     contentStrategyUrl: 'https://www.convertlyze.com/member/content-strategie',
-    // NEU (02.10.2026): PDF-Export (White-Label) im Node-Backend, Route
-    // POST /api/content-strategy/tracker-topics/{id}/export (siehe
-    // routes/contentStrategyAgent.ts und services/trackerExportBuilder.ts).
-    // Wert = Domain des Node-Backends + "/api/content-strategy".
-    // Steht hier null, erscheint kein Export-Button.
+    // PDF-Export (White-Label) im Node-Backend: Domain + "/api/content-strategy". Null: kein Export-Button.
     exportApiUrl: 'https://convertlyze-agent-api-production.up.railway.app/api/content-strategy',
   };
 
@@ -64,6 +54,14 @@
   var DEFAULT_WINDOW_DAYS = 28;
   // 0 = "Seit Start" (Backend: window_days=0, vom ersten Lauf bis heute, ohne Vorperiode)
   var WINDOW_PRESETS = [28, 90, 180, 0];
+  // Beschriftung des Zeitraums: Tage bei Presets, Datumsbereich bei einem freien Zeitraum (Formen siehe period-filter.js).
+  var SPAN_FORMS = { last: 'letzte N Tage', Last: 'Letzte N Tage', inLast: 'in den letzten N Tagen', InLast: 'In den letzten N Tagen',
+    ofLast: 'der letzten N Tage', prev: 'den N Tagen davor', plain: 'N Tage' };
+  function winp(form, n) {
+    var d = state.dashboardDataCache[state.activeTopicId];
+    var custom = window.CvzPeriodFilter && d && d.period && d.period.mode === 'custom' ? CvzPeriodFilter.span(d.period, form) : null;
+    return custom || SPAN_FORMS[form].replace('N', n);
+  }
   var WINDOW_SWITCH_TABS = ['situation', 'journey', 'wettbewerb', 'massnahmen'];
 
   // NEU (13.11.2026): Takt für das automatische Aktualisieren während laufender Analysen.
@@ -119,8 +117,7 @@
     // NEU (21.10.2026): Kanal-Umschalter oben im Thema ('all' | 'chat_gpt' | 'gemini').
     // Gilt für Situation, Journey, Wettbewerb und Verlauf gleichzeitig.
     activeChannel: 'all',
-    // NEU (09.11.2026): gewählter Zeitraum je Thema (Tage, nur Sitzung + URL cvz_window)
-    // und ein Zähler je Thema, damit nur die zuletzt angeforderte Antwort gespeichert wird.
+    // Zeitraum je Thema (nur Sitzung und URL), Merker für den vorherigen und den ersten Messtag, Zähler gegen späte Antworten.
     windowDaysByTopic: {}, periodByTopic: {}, periodPrevByTopic: {}, firstDayByTopic: {},
     dashboardLoadToken: {},
     // NEU (09.11.2026): Prompt-Zahlen für einen anderen Zeitraum als 28 Tage (Schlüssel topicId|Tage),
@@ -1959,9 +1956,9 @@
   var TAB_QUESTIONS = {
     'situation':     { eyebrow: 'Übersicht', q: 'Wie sichtbar seid ihr gerade in KI-Antworten?',
                        lead: function () {
-                         return 'Wie oft ChatGPT und Gemini eure Domain in den letzten ' +
-                           dashWindowDays(state.dashboardDataCache[state.activeTopicId]) +
-                           ' Tagen verlinken, und wo die größten Chancen liegen.';
+                         return 'Wie oft ChatGPT und Gemini eure Domain ' +
+                           winp('inLast', dashWindowDays(state.dashboardDataCache[state.activeTopicId])) +
+                           ' verlinken, und wo die größten Chancen liegen.';
                        } },
     'journey':       { eyebrow: 'Journey', q: 'In welcher Phase der Kaufentscheidung fehlt ihr?',
                        lead: 'Eure Zielgruppe fragt in jeder Phase anders. Hier seht ihr, wo ihr in den Antworten vorkommt und wo andere den Platz haben.' },
@@ -4986,7 +4983,7 @@
         status.textContent = 'vor der Einstiegsphase, nicht gewertet';
       } else if (!ps.total) {
         status.style.color = 'var(--cvz-text-muted,#8b98a5)';
-        status.textContent = 'noch keine Antworten (' + winDays + ' Tage)';
+        status.textContent = 'noch keine Antworten (' + winp('plain', winDays) + ')';
       } else if (ps.cited > 0) {
         status.style.color = 'var(--cvz-teal,#4fd1c5)';
         status.textContent = 'verlinkt in ' + ps.cited + ' von ' + ps.total + (ps.total === 1 ? ' Antwort' : ' Antworten');
@@ -5013,7 +5010,7 @@
     var note = document.createElement('p');
     note.className = 'cvz-chart-caption';
     note.style.marginTop = '10px';
-    note.textContent = 'Verlinkt = eure Domain stand in den letzten ' + winDays + ' Tagen in mindestens einer Antwort (' + activeChannelLabel() +
+    note.textContent = 'Verlinkt = eure Domain stand ' + winp('inLast', winDays) + ' in mindestens einer Antwort (' + activeChannelLabel() +
       ') unter den Quellen. Nennungen der Marke ohne Quelle zählen hier nicht, die zeigt der Block „Präsenz“ im Wettbewerb-Tab. Die Prozentzahl in der Tabelle ist der Durchschnitt von "verlinkt in x von y Antworten" über diese Fragen. Fragen ohne Antworten im Zeitraum zählen nicht mit. Rolle einer Frage ändern: im Daten-Tab den Prompt aufklappen.';
     panel.appendChild(note);
     return panel;
@@ -5045,7 +5042,7 @@
       // Die kleine Fragenzahl je Zelle bleibt über die Zählweise "x von y"
       // sichtbar, wird aber nicht mehr als Schwäche benannt.
       // GEÄNDERT (13.11.2026): Prozent = Zitierrate statt Anteil der Fragen mit mindestens einem Treffer.
-      'Die Prozentzahl ist eure Verlinkungsrate: in welchem Anteil der KI-Antworten der letzten ' + roleWinDays + ' Tage eure Domain als Quelle verlinkt wurde, ' +
+      'Die Prozentzahl ist eure Verlinkungsrate: in welchem Anteil der KI-Antworten ' + winp('ofLast', roleWinDays) + ' eure Domain als Quelle verlinkt wurde, ' +
       'als Durchschnitt über die Fragen dieser Rolle in dieser Phase (jede Frage zählt gleich). ' +
       'Darunter steht, bei wie vielen Fragen ihr überhaupt mindestens einmal verlinkt wurdet. ' +
       'Beispiel: 2 von 2 Fragen, aber nur 9 %: Ihr kommt bei beiden Fragen vor, aber nur in jeder elften Antwort. ' +
@@ -5254,8 +5251,8 @@
     var caption = document.createElement('p');
     caption.className = 'cvz-chart-caption';
     // GEÄNDERT (13.11.2026): beschreibt die Zitierrate statt des Anteils zitierter Fragen.
-    caption.textContent = 'Verlinkungsrate je Rolle und Journey-Phase: In welchem Anteil der KI-Antworten (' + activeChannelLabel() + ') der letzten ' + roleWinDays +
-      ' Tage eure Domain als Quelle verlinkt wurde (Nennungen ohne Quelle zählen nicht), Durchschnitt über die Fragen der Zelle. Darunter: bei wie vielen Fragen mindestens einmal. ' +
+    caption.textContent = 'Verlinkungsrate je Rolle und Journey-Phase: In welchem Anteil der KI-Antworten (' + activeChannelLabel() + ') ' + winp('ofLast', roleWinDays) +
+      ' eure Domain als Quelle verlinkt wurde (Nennungen ohne Quelle zählen nicht), Durchschnitt über die Fragen der Zelle. Darunter: bei wie vielen Fragen mindestens einmal. ' +
       'Teal: ab 30 %, gelb: 10 bis 29 %, rot: unter 10 %. „Steigt später ein“: Die Rolle recherchiert erst ab ihrer Einstiegsphase mit, änderbar unter „Rollen bearbeiten“. ' +
       '„Nicht gemessen“: Der Prompt für diese Zelle fehlt noch (z. B. keine freien Plätze), über „+ Prompt“ legt ihr ihn selbst an. ' +
       'Ein Klick auf eine Zelle zeigt die Fragen dahinter.' +
@@ -12549,7 +12546,7 @@
     heading.textContent = 'Quellen nach Frage, Phase und Rolle';   // GEÄNDERT (24.11.2026), vorher "Wer wird verlinkt?"
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      'Zeigt, welche Domains in den KI-Antworten der letzten ' + dashWindowDays(dashData) + ' Tage als Quelle auftauchen, und bei welchen Fragen und Rollen. ' +
+      'Zeigt, welche Domains in den KI-Antworten ' + winp('ofLast', dashWindowDays(dashData)) + ' als Quelle auftauchen, und bei welchen Fragen und Rollen. ' +
       'Die Hauptzahl ist der Anteil aller Antworten, in denen die Domain verlinkt wurde. ' +
       'Darunter steht, bei wie vielen Fragen das mindestens einmal passiert ist. Eine Frage zählt dort schon bei einer einzigen Verlinkung. ' +
       'Zeile anklicken, um die Fragen dahinter zu sehen. Fragen mit "Ihr: nicht verlinkt" sind die konkreten Content-Lücken.'
@@ -12683,7 +12680,7 @@
     if (!agg.length) {
       html += '<p class="cvz-card-placeholder-text" style="margin-top:10px;">In dieser Auswahl wurden keine fremden Domains verlinkt.</p>';
     }
-    html += '<p class="cvz-sm-foot">Zeitraum: letzte ' + ((dashData && dashData.prompt_source_matrix_window_days) || 28) + ' Tage, Kanal: ' + escapeHtml(activeChannelLabel()) + '. Typ, Zusammenfassung und Differenzierung ' +
+    html += '<p class="cvz-sm-foot">Zeitraum: ' + escapeHtml(winp('last', (dashData && dashData.prompt_source_matrix_window_days) || 28)) + ', Kanal: ' + escapeHtml(activeChannelLabel()) + '. Typ, Zusammenfassung und Differenzierung ' +
       'liegen nur für die meistverlinkten Domains je Phase vor.</p>';
 
     var box = document.createElement('div');
@@ -12707,7 +12704,7 @@
     heading.textContent = 'Wer wird stattdessen verlinkt?';
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      'Pro Rolle und Journey-Phase die zwei Domains, die in den KI-Antworten der letzten ' + dashWindowDays(dashData) + ' Tage bei den meisten Fragen als Quelle verlinkt wurden. ' +
+      'Pro Rolle und Journey-Phase die zwei Domains, die in den KI-Antworten ' + winp('ofLast', dashWindowDays(dashData)) + ' bei den meisten Fragen als Quelle verlinkt wurden. ' +
       '"2/3" heißt: bei 2 von 3 Fragen. Die vollständige Liste mit den Fragen dahinter steht im Tab Wettbewerb.'
     ));
     var link = document.createElement('button');
@@ -15401,8 +15398,8 @@
     var note = document.createElement('p');
     note.className = 'cvz-card-placeholder-text';
     note.style.cssText = 'font-size:11px;margin-top:4px;';
-    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche, letzte ' + (bp.window_days || 28) +
-      ' Tage. Als Anbieter zählen Unternehmen und Produkte aus dem Thema, keine Behörden, Medien oder Verzeichnisse.';
+    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche, ' + winp('last', bp.window_days || 28) +
+      '. Als Anbieter zählen Unternehmen und Produkte aus dem Thema, keine Behörden, Medien oder Verzeichnisse.';
     section.appendChild(note);
     return section;
   }
@@ -15683,7 +15680,7 @@
   }
 
   function promptWindowLabel(p) {
-    return p && p.citation_window_days ? 'letzte ' + p.citation_window_days + ' Tage' : 'seit Start';
+    return p && p.citation_window_days ? winp('last', p.citation_window_days) : 'seit Start';
   }
 
   // Für Beschriftungen gilt der gerechnete Zeitraum (Antwort), nicht die Wahl: Ein alter Server kennt Parameter nicht.
@@ -15903,7 +15900,7 @@
     head.appendChild(heading);
     head.appendChild(makeTip(
       'Anteil der Antworten von ' + activeChannelLabel() + ', die eure Domain verlinken, je Kaufphase' +
-      (jc ? ', letzte ' + cfg.windowDays + ' Tage. Ein Pfeil erscheint erst bei einer Veränderung, die größer ist als die normale Schwankung von KI-Antworten.' : '.') +
+      (jc ? ', ' + winp('last', cfg.windowDays) + '. Ein Pfeil erscheint erst bei einer Veränderung, die größer ist als die normale Schwankung von KI-Antworten.' : '.') +
       ' Die Aufschlüsselung nach Kanal und Rolle steht im Tab Journey.'
     ));
     var link = document.createElement('button');
@@ -16030,7 +16027,7 @@
     // Karte unterschiedliche Prozentwerte. Fallback auf 12 Wochen nur, wenn
     // das Backend den Vergleichsblock nicht liefert (Fehler, alte API).
     var _cjc = dashData.journey_comparison || null;
-    var windowLabel = 'letzte ' + (_cjc ? _cjc.window_days : dashWindowDays(dashData)) + ' Tage';
+    var windowLabel = winp('last', _cjc ? _cjc.window_days : dashWindowDays(dashData));
     // GEÄNDERT (21.10.2026): Quellen und eigene Werte für den gewählten Kanal.
     var sov = journeySourcesForChannel(dashData);
     var ownPhaseScores = _cjc ? (_cjc.phase_scores || {}) : dashData.phase_scores;
@@ -16536,7 +16533,7 @@
     var sub = document.createElement('p');
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '12px';
-    sub.textContent = 'Letzte ' + bp.window_days + ' Tage, ' + activeChannelLabel() + ', ' + presenceCountText(total.runs, total.runs).replace(/^\d+ von /, '') + ' ausgewertet.';
+    sub.textContent = winp('Last', bp.window_days) + ', ' + activeChannelLabel() + ', ' + presenceCountText(total.runs, total.runs).replace(/^\d+ von /, '') + ' ausgewertet.';
     section.appendChild(sub);
 
     if (bp.recompute_pending > 0) {
@@ -16696,11 +16693,11 @@
       var dp = Math.round(ct.deltaPp);
       dHtml = ovDelta((dp > 0 ? '+' : dp < 0 ? '−' : '±') + Math.abs(dp) + ' Pkt.', dp === 0 ? null : dp > 0,
         sig ? (dp > 0 ? 'good' : 'bad') : 'neutral',
-        'Vergleich mit den ' + winDays + ' Tagen davor (' + fmtPct(ct.prevRate) + '). Grün oder rot erst, wenn der Unterschied ' +
+        'Vergleich mit ' + winp('prev', winDays) + ' (' + fmtPct(ct.prevRate) + '). Grün oder rot erst, wenn der Unterschied ' +
         'größer ist als die normale Schwankung von KI-Antworten, nach derselben Regel wie die Pfeile bei den Phasen.');
     }
     grid.appendChild(ovCard('Verlinkungsrate', fmtPct(ct.rate), dHtml,
-      ct.total ? 'In ' + ct.cited + ' von ' + ct.total + ' Antworten mit Link auf eure Domain (' + activeChannelLabel() + ', ' + winDays + ' Tage)'
+      ct.total ? 'In ' + ct.cited + ' von ' + ct.total + ' Antworten mit Link auf eure Domain (' + activeChannelLabel() + ', ' + winp('plain', winDays) + ')'
                : 'Noch keine Antworten im Zeitraum'));
 
     // 2) Markennennung (Marke im Antworttext, mit oder ohne Link)
@@ -16731,7 +16728,7 @@
       if (isNew) bits.push(isNew + ' neu');
       if (lost) bits.push(lost + ' nicht mehr verlinkt');
       grid.appendChild(ovCard('Verlinkte Seiten', String(linked), '',
-        'Eure Seiten, die ChatGPT oder Gemini in den letzten ' + winDays + ' Tagen verlinkt haben' + (bits.length ? '. ' + bits.join(', ') : ''),
+        'Eure Seiten, die ChatGPT oder Gemini ' + winp('inLast', winDays) + ' verlinkt haben' + (bits.length ? '. ' + bits.join(', ') : ''),
         '<button type="button" class="cvz-ov-kpi-link" data-cvz-scroll-to="cvz-ov-pages">Welche Seiten? ↓</button>'));
     } else {
       grid.appendChild(ovCard('Verlinkte Seiten', 'k. A.', '', state.ownPagesErrors[topicId] ? 'Konnte nicht geladen werden' : 'Noch keine Daten'));
@@ -16804,7 +16801,7 @@
       var prev = t.previous_total ? Math.round(t.previous_cited / t.previous_total * 100) : null;
       items.push({ up: t.trend === 'up', good: t.trend === 'up', kind: 'Phase ' + (PHASE_LABELS[phase] || phase),
         text: (prev != null ? prev + ' % → ' : '') + fmtPct(t.score),
-        meta: activeChannelLabel() + ' · ' + winDays + ' Tage im Vergleich zu den ' + winDays + ' Tagen davor', sort: 2 });
+        meta: activeChannelLabel() + ' · ' + winp('plain', winDays) + ' im Vergleich zu ' + winp('prev', winDays), sort: 2 });
     });
     items.sort(function (a, b) { return a.sort - b.sort; });
 
@@ -16826,7 +16823,7 @@
       none.className = 'cvz-card-placeholder-text';
       none.textContent = state.loadingOwnPages[topicId] && !op
         ? 'Wird geladen …'
-        : 'Keine nennenswerten Veränderungen in den letzten ' + winDays + ' Tagen.';
+        : 'Keine nennenswerten Veränderungen ' + winp('inLast', winDays) + '.';
       section.appendChild(none);
       return section;
     }
@@ -17354,7 +17351,7 @@
       el.className += !isOwn ? ' cvz-delta-neutral' : (up ? ' cvz-delta-up' : ' cvz-delta-down');
       el.textContent = (up ? '▲ ' : '▼ ') + delta + ' Pp';
       if (isOwn) {
-        tip = (up ? 'Plus ' : 'Minus ') + delta + ' Prozentpunkte gegenüber den ' + days + ' Tagen davor ' +
+        tip = (up ? 'Plus ' : 'Minus ') + delta + ' Prozentpunkte gegenüber ' + winp('prev', days) + ' ' +
           '(jetzt ' + entry.cited + ' von ' + curN + ' Antworten, davor ' + entry.previous_cited + ' von ' + prevN + '). ' +
           'Die Veränderung ist größer als die normale Schwankung von KI-Antworten. ' +
           (up
@@ -17362,7 +17359,7 @@
             : 'Schaut bei den meistverlinkten Quellen darunter, wer stattdessen genannt wird, und prüft, ob sich eure verlinkte Seite geändert hat.');
       } else {
         tip = label + ' wird ' + (up ? 'häufiger' : 'seltener') + ' verlinkt: ' + (up ? 'plus ' : 'minus ') + delta +
-          ' Prozentpunkte gegenüber den ' + days + ' Tagen davor (davor ' + prev + ' %). ' +
+          ' Prozentpunkte gegenüber ' + winp('prev', days) + ' (davor ' + prev + ' %). ' +
           (up
             ? 'Lohnt ein Blick auf die verlinkte Seite: Welche Frage beantwortet sie, die eure Seiten nicht beantworten?'
             : 'Hier wird gerade Platz frei, den eine passende Seite von euch füllen kann.');
@@ -17370,7 +17367,7 @@
     } else if (trend === 'stable') {
       el.className += ' cvz-delta-flat cvz-delta-quiet';
       el.textContent = '→';
-      tip = 'Stabil gegenüber den ' + days + ' Tagen davor' + (prev != null ? ' (davor ' + prev + ' %)' : '') + '. ' +
+      tip = 'Stabil gegenüber ' + winp('prev', days) + '' + (prev != null ? ' (davor ' + prev + ' %)' : '') + '. ' +
         'Der Tracker zeigt einen Pfeil erst ab ' + Math.round(cfg.minDeltaPp) + ' Prozentpunkten echter Veränderung. ' +
         'So reagiert ihr nur auf Entwicklungen, die wirklich zählen, und nicht auf einzelne Ausreißer.';
     } else {
@@ -17748,9 +17745,9 @@
       ? 'Wie oft eure Domain in KI-Antworten verlinkt wird: seit Start (' + cfg.windowDays +
         ' Tage). Einen Vergleich mit einem Zeitraum davor gibt es nicht, deshalb keine Pfeile.'
       : jc
-      ? 'Wie oft eure Domain in KI-Antworten verlinkt wird: letzte ' + cfg.windowDays +
-        ' Tage, verglichen mit den ' + cfg.windowDays + ' Tagen davor. Pfeile markieren echte Veränderungen.'
-      : 'Wie oft eure Domain in KI-Antworten verlinkt wird (letzte ' + dashWindowDays(data) + ' Tage).';
+      ? 'Wie oft eure Domain in KI-Antworten verlinkt wird: ' + winp('last', cfg.windowDays) +
+        ', verglichen mit ' + winp('prev', cfg.windowDays) + '. Pfeile markieren echte Veränderungen.'
+      : 'Wie oft eure Domain in KI-Antworten verlinkt wird (' + winp('last', dashWindowDays(data)) + ').';
     section.appendChild(sub);
 
     var grid = document.createElement('div');
@@ -17829,7 +17826,7 @@
         if (hasData) {
           num.textContent = pct + '%';
           num.title = ch.cited + ' von ' + ch.total + ' KI-Antworten' +
-            (cfg.windowDays ? ' der letzten ' + cfg.windowDays + ' Tage' : '') +
+            (cfg.windowDays ? ' ' + winp('ofLast', cfg.windowDays) : '') +
             ' nennen eure Domain als Quelle' +
             (ch.cited_with_url != null ? ', ' + ch.cited_with_url + ' davon mit Link' : '') + '.';
         } else {
@@ -18198,7 +18195,7 @@
     if (!total) {
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
-      none.textContent = 'In den letzten ' + vf.window_days + ' Tagen liegen für ' + activeChannelLabel() + ' noch keine Antworten vor.';
+      none.textContent = winp('InLast', vf.window_days) + ' liegen für ' + activeChannelLabel() + ' noch keine Antworten vor.';
       section.appendChild(none);
       return section;
     }
@@ -18207,9 +18204,9 @@
     sub.style.marginBottom = '14px';
     var boxes = Math.min(total, VF_MAX_BOXES);
     sub.textContent = (boxes === total ? 'Ein Kästchen je Antwort' : 'Jedes Kästchen steht für etwa ' + fmtNum1(total / boxes) + ' Antworten') +
-      ' (' + total + ' Antworten, letzte ' + vf.window_days + ' Tage, ' + activeChannelLabel() + '). Alle Domains, die als Quelle verlinkt werden, auch Ratgeber und Medien. Ausgefüllt heißt: in dieser Antwort als Quelle verlinkt. ' +
+      ' (' + total + ' Antworten, ' + winp('last', vf.window_days) + ', ' + activeChannelLabel() + '). Alle Domains, die als Quelle verlinkt werden, auch Ratgeber und Medien. Ausgefüllt heißt: in dieser Antwort als Quelle verlinkt. ' +
       'Gelb: von euch beobachtete Wettbewerber.' +
-      (vf.own_trend ? ' Pfeile vergleichen mit den ' + vf.window_days + ' Tagen davor und erscheinen nur bei einer Veränderung, die größer ist als die normale Schwankung.' : '');
+      (vf.own_trend ? ' Pfeile vergleichen mit ' + winp('prev', vf.window_days) + ' und erscheinen nur bei einer Veränderung, die größer ist als die normale Schwankung.' : '');
     section.appendChild(sub);
 
     function bar(n, isComp) {
@@ -18366,7 +18363,7 @@
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '4px';
     sub.textContent = 'Wie oft kommt ihr in den Antworten vor, verglichen mit euren beobachteten Wettbewerbern? ' +
-      'Letzte ' + bp.window_days + ' Tage, ' + activeChannelLabel() + '.';
+      winp('Last', bp.window_days) + ', ' + activeChannelLabel() + '.';
     section.appendChild(sub);
 
     if (bp.recompute_pending > 0) {
@@ -18473,7 +18470,7 @@
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '12px';
     sub.textContent = 'Eine KI kann eine Marke im Antworttext nennen, eine Seite der Marke als Quelle verlinken oder beides. ' +
-      'Das sind verschiedene Signale. Gezählt wird je Antwort der letzten ' + bp.window_days + ' Tage (' + activeChannelLabel() + ').';
+      'Das sind verschiedene Signale. Gezählt wird je Antwort ' + winp('ofLast', bp.window_days) + ' (' + activeChannelLabel() + ').';
     section.appendChild(sub);
 
     var evaluated = d.runs_evaluated || 0;
@@ -18592,7 +18589,7 @@
     heading.textContent = 'Welche Seiten der Wettbewerber werden verlinkt?';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Gezählt wird je Antwort der letzten ' + cp.window_days + ' Tage: In wie vielen Antworten hat die KI die Seite als Quelle verlinkt. ' +
+      'Gezählt wird je Antwort ' + winp('ofLast', cp.window_days) + ': In wie vielen Antworten hat die KI die Seite als Quelle verlinkt. ' +
       'Über die Phase seht ihr, mit welchen Inhalten eure Wettbewerber in einer Kaufphase sichtbar sind. ' +
       'Das zeigt, welche Seitentypen und Themen bei euch noch fehlen könnten.'
     ));
@@ -18601,7 +18598,7 @@
     var sub = document.createElement('p');
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '8px';
-    sub.textContent = 'Beobachtete Wettbewerber, letzte ' + cp.window_days + ' Tage (' + activeChannelLabel() + ').';
+    sub.textContent = 'Beobachtete Wettbewerber, ' + winp('last', cp.window_days) + ' (' + activeChannelLabel() + ').';
     section.appendChild(sub);
 
     var chips = document.createElement('div');
