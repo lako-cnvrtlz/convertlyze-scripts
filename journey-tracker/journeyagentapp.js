@@ -3459,6 +3459,10 @@
     try {
       await apiFetch('/topics/' + topicId + '/retry', { method: 'POST' });
       await loadTopics();
+      // Bei einem hängenden Lauf bleibt der Status "collecting", das Polling merkt also keine Änderung.
+      // Ohne neues Laden zeigt die Themenseite sonst weiter den alten Start und den Hänger-Hinweis.
+      purgeTopicCaches(topicId);
+      if (state.activeView === 'topic-detail' && state.activeTopicId === topicId) await openTopicDetail(topicId, false);
       maybeStartPolling();
     } catch (e) {
       console.error('[CVZ Visibility] Retry fehlgeschlagen f\u00fcr Topic ' + topicId + ':', e);
