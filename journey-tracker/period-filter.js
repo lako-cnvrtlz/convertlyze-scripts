@@ -365,7 +365,7 @@
   });
 
   // opts: selection, firstDay, today, loading, loaded ({ period, compare_period, compare_notice } aus der Antwort),
-  //       tip (fertiges Element mit Erklärtext, optional), onApply(selection)
+  //       tip (fertiges Element mit Erklärtext, optional), note (Hinweis der Seite als Text, optional), onApply(selection)
   function build(opts) {
     injectStyles();
     var sel = Object.assign({ mode: 'preset', days: DEFAULT_DAYS, compare: false }, opts.selection || {});
@@ -535,6 +535,8 @@
         : (sel.mode === 'preset' && period.days !== sel.days);
       if (!loading && mismatch) root.appendChild(el('span', 'cvz-window-note', TEXT.notAccepted));
     }
+    // Hinweis der Seite, zum Beispiel: Das Thema begann später als der gewählte Zeitraum.
+    if (opts.note) root.appendChild(el('span', 'cvz-window-note', opts.note));
 
     // Eine Meldung steht in der geöffneten Auswahl, sonst unter dem Knopf, damit die Fläche sie nicht verdeckt.
     function showMessage(text) {

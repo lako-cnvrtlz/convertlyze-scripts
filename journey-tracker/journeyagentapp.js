@@ -55,11 +55,12 @@
   // 0 = "Seit Start" (Backend: window_days=0, vom ersten Lauf bis heute, ohne Vorperiode)
   var WINDOW_PRESETS = [28, 90, 180, 0];
   // Beschriftung des Zeitraums: Tage bei Presets, Datumsbereich bei einem freien Zeitraum (Formen siehe period-filter.js).
+  // winp nimmt den Zeitraum aus der Antwort (Domain-Übersicht), ohne Angabe den des offenen Themas.
   var SPAN_FORMS = { last: 'letzte N Tage', Last: 'Letzte N Tage', inLast: 'in den letzten N Tagen', InLast: 'In den letzten N Tagen',
     ofLast: 'der letzten N Tage', prev: 'den N Tagen davor', plain: 'N Tage' };
-  function winp(form, n) {
-    var d = state.dashboardDataCache[state.activeTopicId];
-    var custom = window.CvzPeriodFilter && d && d.period && d.period.mode === 'custom' ? CvzPeriodFilter.span(d.period, form) : null;
+  function winp(form, n, period) {
+    var d = period || (state.dashboardDataCache[state.activeTopicId] || {}).period;
+    var custom = window.CvzPeriodFilter && d && d.mode === 'custom' ? window.CvzPeriodFilter.span(d, form) : null;
     return custom || SPAN_FORMS[form].replace('N', n);
   }
   // Hinweis für Blöcke mit festem Zeitraum (period-filter.js). Ohne das Skript steht keiner da.
@@ -123,14 +124,12 @@
     // NEU (21.10.2026): Kanal-Umschalter oben im Thema ('all' | 'chat_gpt' | 'gemini').
     // Gilt für Situation, Journey, Wettbewerb und Verlauf gleichzeitig.
     activeChannel: 'all',
-    // Zeitraum je Thema (nur Sitzung und URL), Merker für den vorherigen und den ersten Messtag, Zähler gegen späte Antworten.
-    windowDaysByTopic: {}, periodByTopic: {}, periodPrevByTopic: {}, firstDayByTopic: {},
+    // Zeitraum der ganzen Seite (nur Sitzung und Adresse): period = Wahl, periodPrev = Merker für den Rückfall bei Ablehnung,
+    // periodOverride = Ausnahme für ein Thema, das später begann. Dazu erster Messtag je Thema und Domain, Zähler gegen späte Antworten.
+    period: null, periodPrev: null, periodOverride: {}, firstDayByTopic: {}, firstDayByProject: {},
     dashboardLoadToken: {},
-    // NEU (09.11.2026): Prompt-Zahlen für einen anderen Zeitraum als 28 Tage (Schlüssel topicId|Tage),
-    // gewählter Zeitraum der Domain-Übersicht je Projekt, Zähler gegen späte alte Antworten.
-    promptStatsCache: {},
+    promptStatsCache: {},   // Prompt-Zahlen für einen anderen Zeitraum als 28 Tage (Schlüssel topicId|Anfrage)
     promptStatsLoading: {},
-    windowDaysByProject: {},
     domainLoadToken: {},
     openGooglePhases: {},   // NEU (08.11.2026): aufgeklappte Keyword-Listen je Thema und Phase
     rcPhaseByTopic: {},     // NEU (08.11.2026): gewählte Phase im Wettbewerber-Liniendiagramm
@@ -612,20 +611,17 @@
 
     var paramTab = new URLSearchParams(window.location.search).get('cvz_tab');
     if (paramTab) state.activeSubTab = normalizeTabId(paramTab);
-    // NEU (06.10.2026): Unterbereich im Tab "Daten" aus der URL (cvz_view).
-    // NEU (21.10.2026): Deep-Link auf die Antwort-Ansicht eines Prompts
+    // Deep-Link auf die Antwort-Ansicht eines Prompts und auf ein Keyword
     state.pendingPromptViewerId = new URLSearchParams(window.location.search).get('cvz_prompt');
     state.pendingKeywordViewerId = new URLSearchParams(window.location.search).get('cvz_keyword');
     // NEU (21.10.2026): Kanal aus der URL (cvz_channel).
     var paramChannel = new URLSearchParams(window.location.search).get('cvz_channel');
     if (paramChannel === 'chat_gpt' || paramChannel === 'gemini') state.activeChannel = paramChannel;
-    // NEU (09.11.2026): Zeitraum aus der URL (cvz_window), gilt für das Thema aus cvz_topic.
+    // Zeitraum aus der Adresse (cvz_from, cvz_to, cvz_compare, oder der alte cvz_window), gilt für Domain und Themen.
     var _urlParams = new URLSearchParams(window.location.search);
     var paramWindow = parseInt(_urlParams.get('cvz_window'), 10);
-    var paramWindowTopic = _urlParams.get('cvz_topic');
-    var paramPeriod = window.CvzPeriodFilter ? CvzPeriodFilter.fromQuery(window.location.search) : null;
-    if (paramWindowTopic && paramPeriod) state.periodByTopic[paramWindowTopic] = paramPeriod;
-    else if (paramWindowTopic && WINDOW_PRESETS.indexOf(paramWindow) !== -1) state.windowDaysByTopic[paramWindowTopic] = paramWindow;
+    state.period = window.CvzPeriodFilter ? window.CvzPeriodFilter.fromQuery(window.location.search) : null;
+    if (!state.period && WINDOW_PRESETS.indexOf(paramWindow) !== -1) state.period = { mode: paramWindow === 0 ? 'since_start' : 'preset', days: paramWindow, compare: false };
     var paramView = new URLSearchParams(window.location.search).get('cvz_view');
     if (paramView && isValidDataView(paramView)) state.activeDataView = paramView;
     // GEÄNDERT (14.11.2026): "Eure Seiten" steht jetzt in der Übersicht. Alte Links dorthin umleiten.
@@ -913,16 +909,17 @@
   }
 
   async function loadDomainDashboardData(projectId) {
-    // NEU (09.11.2026): gewählter Zeitraum der Domain-Übersicht. Der Standard (28) wird nicht mitgeschickt.
-    var wd = requestedDomainWindowDays(projectId);
-    var data = await apiFetch('/projects/' + projectId + '/dashboard' +
-      (wd !== DEFAULT_WINDOW_DAYS ? '?window_days=' + wd : ''));
+    var q = domainPeriodQuery();
+    var data = await apiFetch('/projects/' + projectId + '/dashboard' + (q ? '?' + q : ''));
+    var rolling = data.rolling || null;
+    if (rolling) rolling.period = data.period || null;   // für die Beschriftung des Verlaufs und der Tabelle
     return {
       trend: data.trend || [],
-      // NEU (21.10.2026): gleitender Verlauf und Tabelle pro Thema (main.py: _get_domain_rolling)
-      rolling: data.rolling || null,
+      rolling: rolling,
       opportunities: data.opportunities || [],
       contentIdeas: data.content_ideas || [],
+      period: data.period || null, compare_period: data.compare_period || null,
+      first_day: data.first_day || null, compare_notice: data.compare_notice || null,
     };
   }
 
@@ -941,11 +938,18 @@
       result = await loadDomainDashboardData(projectId);
     } catch (e) {
       console.error('[CVZ Visibility] Domain-Dashboard konnte nicht geladen werden:', e);
+      // Der Server lehnt den eben gewählten Zeitraum ab (400): Meldung zeigen, vorherige Wahl wieder laden.
+      if (e && e.status === 400 && state.periodPrev && window.CvzPeriodFilter && token === state.domainLoadToken[projectId]) {
+        var prevSel = state.periodPrev;
+        window.CvzPeriodFilter.setMessage(e.message);
+        state.periodPrev = null;
+        applyPeriod(prevSel, true);
+        return;
+      }
       result = { trend: [], opportunities: [], contentIdeas: [] };
-      // Zeitraum zurücksetzen, sonst bliebe die Ansicht ohne Umschalter auf dem fehlgeschlagenen Zeitraum hängen.
-      state.windowDaysByProject[projectId] = DEFAULT_WINDOW_DAYS;
     }
     if (token !== state.domainLoadToken[projectId]) return;
+    state.periodPrev = null;
     state.domainDashboardCache[projectId] = result;
     state.isLoadingDomainDashboard = false;
     render();
@@ -1059,19 +1063,29 @@
       result = await loadDashboardData(topicId);
     } catch (e) {
       console.error('[CVZ Visibility] Journey-Map-Daten konnten nicht geladen werden:', e);
-      // Der Server lehnt den Zeitraum ab (400): Meldung zeigen, vorherigen Zeitraum wieder laden.
-      var prevSel = state.periodPrevByTopic[topicId];
-      if (e && e.status === 400 && prevSel && window.CvzPeriodFilter && token === state.dashboardLoadToken[topicId]) {
-        CvzPeriodFilter.setMessage(e.message);
-        state.periodPrevByTopic[topicId] = null;
-        applyPeriod(topicId, prevSel, true);
-        return;
+      // Der Server lehnt den Zeitraum ab (400). Eben gewählt: Meldung zeigen, vorherige Wahl wieder laden. Sonst kam die Wahl
+      // von einer anderen Seite und dieses Thema begann später: Es gilt Seit Start ohne Vergleich, ein Hinweis nennt es.
+      if (e && e.status === 400 && window.CvzPeriodFilter && token === state.dashboardLoadToken[topicId]) {
+        var prevSel = state.periodPrev;
+        if (prevSel) {
+          window.CvzPeriodFilter.setMessage(e.message);
+          state.periodPrev = null;
+          applyPeriod(prevSel, true);
+          return;
+        }
+        if (periodSelection(topicId).mode === 'custom') {
+          state.periodOverride[topicId] = { sel: { mode: 'since_start', days: 0, compare: false },
+            note: 'Dieses Thema hat später begonnen als der gewählte Zeitraum. Hier gilt Seit Start, ohne Vergleich.' };
+          maybeLoadDashboardData(topicId);
+          return;
+        }
       }
       // Sentinel-Objekt statt null: truthy, damit maybeLoadDashboardData nicht bei
       // jedem Render einen neuen Request startet (null wäre falsy -> Endlosschleife).
       result = { _error: true };
     }
     if (token !== state.dashboardLoadToken[topicId]) return;
+    state.periodPrev = null;
     state.dashboardDataCache[topicId] = result;
     state.isLoadingDashboard = false;
     render();
@@ -2769,37 +2783,12 @@
       return;
     }
 
-    // NEU (25.09.2026, Kundenwunsch): Zeitraum-Presets (4/12/26 Wochen) für
-    // "Sichtbarkeits-Verlauf pro Phase".
-    // NEU (09.11.2026): Zeitraum-Umschalter der Domain-Übersicht. Lädt Verlauf und Themen-Tabelle neu.
-    var domWinBtn = event.target.closest('[data-cvz-dwindow]');
-    if (domWinBtn) {
-      var domProject = domWinBtn.getAttribute('data-cvz-dwindow-project');
-      var domDays = parseInt(domWinBtn.getAttribute('data-cvz-dwindow'), 10);
-      if (!domProject || WINDOW_PRESETS.indexOf(domDays) === -1) return;
-      if (domDays === requestedDomainWindowDays(domProject)) return;
-      state.windowDaysByProject[domProject] = domDays;
-      delete state.domainDashboardCache[domProject];
-      loadDomainDashboard(domProject, true);
-      return;
-    }
-
-    // NEU (09.11.2026): Zeitraum-Umschalter (28 / 90 / 180 Tage / Seit Start). Verwirft die geladenen
-    // Dashboard-Daten des Themas und lädt sie für den neuen Zeitraum neu.
+    // Bisherige Umschaltung (28 / 90 / 180 Tage / Seit Start), nur wenn period-filter.js fehlt. Gilt für Domain und Themen.
     var windowBtn = event.target.closest('[data-cvz-window]');
     if (windowBtn) {
-      var winTopic = windowBtn.getAttribute('data-cvz-window-topic');
       var winDays = parseInt(windowBtn.getAttribute('data-cvz-window'), 10);
-      if (!winTopic || WINDOW_PRESETS.indexOf(winDays) === -1) return;
-      if (winDays === requestedWindowDays(winTopic)) return;
-      state.windowDaysByTopic[winTopic] = winDays;
-      updateUrlParams({ cvz_window: winDays === DEFAULT_WINDOW_DAYS ? null : winDays });
-      delete state.dashboardDataCache[winTopic];
-      // Ein früher fehlgeschlagener Abruf der Prompt-Zahlen soll bei erneuter Wahl neu versucht werden.
-      var _psKey = winTopic + '|' + winDays;
-      if (state.promptStatsCache[_psKey] && state.promptStatsCache[_psKey]._error) delete state.promptStatsCache[_psKey];
-      maybeLoadDashboardData(winTopic);
-      if (state.activeSubTab === 'journey') maybeLoadPromptStats(winTopic);
+      if (WINDOW_PRESETS.indexOf(winDays) === -1 || winDays === requestedWindowDays(state.activeTopicId)) return;
+      applyPeriod({ mode: winDays === 0 ? 'since_start' : 'preset', days: winDays, compare: false });
       return;
     }
 
@@ -5370,11 +5359,10 @@
         if (CONFIG.useMockData) {
           tabContent.appendChild(renderTrendChart(MOCK_DOMAIN_TREND[project.id]));
         } else if (data.rolling || state.isLoadingDomainDashboard) {
-          // NEU (21.10.2026): gleitender 28-Tage-Verlauf mit Kanal-Umschalter und Tabelle pro Thema
           var domainSwitchRow = document.createElement('div');
           domainSwitchRow.className = 'cvz-switch-row';
           domainSwitchRow.appendChild(renderChannelSwitch());
-          domainSwitchRow.appendChild(renderDomainWindowSwitch(projectId));
+          domainSwitchRow.appendChild(renderDomainWindowSwitch(project.id));
           tabContent.appendChild(domainSwitchRow);
           tabContent.appendChild(renderDomainRollingSection(data.rolling, state.isLoadingDomainDashboard));
         } else {
@@ -5410,7 +5398,7 @@
     head.appendChild(heading);
     head.appendChild(makeTip(
       'Durchschnitt der Verlinkungsraten aller aktiven Themen dieser Domain, jedes Thema zählt gleich viel. ' +
-      'Jeder Punkt fasst die letzten ' + domWin + ' Tage zusammen, ein Punkt pro Woche. ' +
+      'Jeder Punkt fasst ' + domWin + ' Tage zusammen, ein Punkt pro Woche. ' +
       'Ein Thema fließt in einen Punkt nur ein, wenn es dort genug Antworten hat. ' +
       'Das schattierte Band zeigt, wie weit der Wert allein durch Zufall schwanken kann.'
     ));
@@ -5465,9 +5453,9 @@
     var meta = document.createElement('p');
     meta.className = 'cvz-sit-tile-meta';
     meta.textContent = last && last.rate != null
-      ? 'Durchschnitt über ' + last.topics + (last.topics === 1 ? ' Thema' : ' Themen') + ', letzte ' + rolling.window_days +
-        ' Tage (' + activeChannelLabel() + '). Schwankungsbereich ' + fmtPct(last.low) + ' bis ' + fmtPct(last.high) + '.'
-      : 'Für die letzten ' + rolling.window_days + ' Tage liegen noch zu wenige Antworten vor.';
+      ? 'Durchschnitt über ' + last.topics + (last.topics === 1 ? ' Thema' : ' Themen') + ', ' + winp('last', rolling.window_days, rolling.period) +
+        ' (' + activeChannelLabel() + '). Schwankungsbereich ' + fmtPct(last.low) + ' bis ' + fmtPct(last.high) + '.'
+      : 'Für ' + winp('plain', rolling.window_days, rolling.period) + ' liegen noch zu wenige Antworten vor.';
     summary.appendChild(meta);
     section.appendChild(summary);
 
@@ -5502,7 +5490,7 @@
     wrap.style.marginTop = '18px';
     var label = document.createElement('p');
     label.className = 'cvz-changelog-guided-label';
-    label.textContent = 'Themen im Vergleich (letzte ' + rolling.window_days + ' Tage)';
+    label.textContent = 'Themen im Vergleich (' + winp('last', rolling.window_days, rolling.period) + ')';
     wrap.appendChild(label);
 
     var topics = rolling.topics || [];
@@ -15686,31 +15674,43 @@
     return p && p.citation_window_days ? winp('last', p.citation_window_days) : 'seit Start';
   }
 
-  // Für Beschriftungen gilt der gerechnete Zeitraum (Antwort), nicht die Wahl: Ein alter Server kennt Parameter nicht.
-  function requestedWindowDays(topicId) {
-    var n = state.windowDaysByTopic[topicId];
-    return WINDOW_PRESETS.indexOf(n) !== -1 ? n : DEFAULT_WINDOW_DAYS;
+  // Gewählter Zeitraum als Auswahl-Objekt (period-filter.js): die Wahl der ganzen Seite, bei einem Thema mit Ausnahme (es begann
+  // später als ein freier Zeitraum) dessen Zeitraum. topicId null: Domain-Übersicht.
+  function periodSelection(topicId) {
+    var o = state.periodOverride[topicId];
+    return (o && o.sel) || state.period || { mode: 'preset', days: DEFAULT_WINDOW_DAYS, compare: false };
   }
 
-  // Gewählter Zeitraum als Auswahl-Objekt (period-filter.js), ohne dieses Skript die Tage-Wahl.
-  function periodSelection(topicId) {
-    var d = requestedWindowDays(topicId);
-    return state.periodByTopic[topicId] || { mode: d === 0 ? 'since_start' : 'preset', days: d, compare: false };
+  // Wunsch in Tagen (0 = Seit Start). Für Beschriftungen gilt der gerechnete Zeitraum (Antwort), nicht die Wahl: Ein alter Server kennt Parameter nicht.
+  function requestedWindowDays(topicId) {
+    var sel = periodSelection(topicId);
+    return sel.mode === 'since_start' ? 0 : (WINDOW_PRESETS.indexOf(sel.days) !== -1 ? sel.days : DEFAULT_WINDOW_DAYS);
   }
 
   function periodQuery(topicId) {
     var sel = periodSelection(topicId);
-    return window.CvzPeriodFilter ? CvzPeriodFilter.queryParams(sel) : (sel.days === DEFAULT_WINDOW_DAYS ? '' : 'window_days=' + sel.days);
+    return window.CvzPeriodFilter ? window.CvzPeriodFilter.queryParams(sel) : (sel.days === DEFAULT_WINDOW_DAYS ? '' : 'window_days=' + sel.days);
   }
 
-  // Neue Wahl aus dem Zeitraum-Menü (restore: Rückfall nach Ablehnung): merken, Adresse setzen, neu laden.
-  function applyPeriod(topicId, sel, restore) {
-    if (!restore) state.periodPrevByTopic[topicId] = periodSelection(topicId);
-    state.periodByTopic[topicId] = sel;
-    updateUrlParams(CvzPeriodFilter.urlParams(sel));
-    delete state.dashboardDataCache[topicId];
+  // Die Domain-Anfrage nennt den Vergleich ausdrücklich: Dann rechnet das Backend in Kalendertagen und liefert die Zeitraumfelder
+  // (window_api.resolve_domain_or_400). Ohne period-filter.js bleibt es bei window_days wie bisher.
+  function domainPeriodQuery() {
+    var q = periodQuery(null);
+    return window.CvzPeriodFilter && periodSelection(null).compare === true ? q + (q ? '&' : '') + 'compare=previous' : q;
+  }
+
+  // Neue Wahl (restore: Rückfall nach Ablehnung durch den Server): merken, Adresse setzen, alles Geladene verwerfen und neu laden,
+  // was gerade sichtbar ist, das offene Thema oder die Domain-Übersicht.
+  function applyPeriod(sel, restore) {
+    var topicId = state.activeTopicId;
+    if (!restore) state.periodPrev = periodSelection(topicId);
+    state.period = sel;
+    state.periodOverride = {};
+    updateUrlParams(window.CvzPeriodFilter ? window.CvzPeriodFilter.urlParams(sel) : { cvz_window: sel.days === DEFAULT_WINDOW_DAYS ? null : sel.days });
+    state.dashboardDataCache = {}; state.domainDashboardCache = {};
     var psKey = topicId + '|' + periodQuery(topicId);
     if (state.promptStatsCache[psKey] && state.promptStatsCache[psKey]._error) delete state.promptStatsCache[psKey];
+    if (!topicId) { loadDomainDashboard(state.activeProjectId, true); return; }
     maybeLoadDashboardData(topicId);
     if (state.activeSubTab === 'journey') maybeLoadPromptStats(topicId);
   }
@@ -15724,13 +15724,8 @@
     return DEFAULT_WINDOW_DAYS;
   }
 
-  function requestedDomainWindowDays(projectId) {
-    var n = state.windowDaysByProject[projectId];
-    return WINDOW_PRESETS.indexOf(n) !== -1 ? n : DEFAULT_WINDOW_DAYS;
-  }
-
-  // Baut den Zeitraum-Umschalter. opts: daysAttr und idAttr (Namen der data-Attribute für den Klick-Handler),
-  // id, requested (Wunsch), loaded (was der Server gerechnet hat: 0 = seit Start, sonst Tage, null = noch nichts),
+  // Baut die bisherige Umschaltung (nur ohne period-filter.js). Der Klick-Handler liest data-cvz-window.
+  // opts: requested (Wunsch), loaded (was der Server gerechnet hat: 0 = seit Start, sonst Tage, null = noch nichts),
   // days (gerechnete Tage), capped, loading, noun ("das Thema" oder "die Domain"), tip (Erklärtext).
   function buildWindowSwitchBar(opts) {
     var bar = document.createElement('div');
@@ -15751,8 +15746,7 @@
       btn.type = 'button';
       var isActive = active === days;
       btn.className = 'cvz-channel-btn' + (isActive ? ' cvz-channel-btn-active' : '');
-      btn.setAttribute(opts.daysAttr, String(days));
-      btn.setAttribute(opts.idAttr, opts.id);
+      btn.setAttribute('data-cvz-window', String(days));
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
       if (opts.loading) btn.disabled = true;
@@ -15792,12 +15786,11 @@
       return CvzPeriodFilter.build({
         selection: periodSelection(topicId), firstDay: state.firstDayByTopic[topicId] || null,
         loading: !!state.isLoadingDashboard, loaded: ok ? data : null,
-        tip: makeTip(WINDOW_TIP),
-        onApply: function (sel) { applyPeriod(topicId, sel); },
+        tip: makeTip(WINDOW_TIP), note: (state.periodOverride[topicId] || {}).note,
+        onApply: function (sel) { applyPeriod(sel); },
       });
     }
     return buildWindowSwitchBar({
-      daysAttr: 'data-cvz-window', idAttr: 'data-cvz-window-topic', id: topicId,
       requested: requestedWindowDays(topicId),
       loaded: ok ? (data.window_mode === 'since_start' ? 0 : dashWindowDays(data)) : null,
       days: dashWindowDays(data), capped: ok && !!data.window_capped,
@@ -15806,19 +15799,26 @@
     });
   }
 
-  // NEU (09.11.2026): Zeitraum der Domain-Übersicht (Verlauf und Themen-Tabelle).
+  // Zeitraum der Domain-Übersicht (Verlauf und Themen-Tabelle): dieselbe Leiste und dieselbe Wahl wie im Thema.
   function renderDomainWindowSwitch(projectId) {
     var live = state.domainDashboardCache[projectId];
     var rolling = live && live.rolling;
+    var tip = 'Gilt für den Verlauf und die Themen-Tabelle dieser Domain und bleibt beim Wechsel in ein Thema erhalten. ' +
+      'Verglichen wird mit dem gleich langen Zeitraum davor, wenn der Vergleich an ist. „Seit Start“ reicht bis zur ersten ' +
+      'Messung des ältesten aktiven Themas (höchstens 365 Tage) und hat keinen Vergleich.';
+    if (live && live.first_day) state.firstDayByProject[projectId] = live.first_day;
+    if (window.CvzPeriodFilter) {
+      return window.CvzPeriodFilter.build({
+        selection: periodSelection(null), firstDay: state.firstDayByProject[projectId] || null,
+        loading: !!state.isLoadingDomainDashboard, loaded: live || null, tip: makeTip(tip),
+        onApply: function (sel) { applyPeriod(sel); },
+      });
+    }
     return buildWindowSwitchBar({
-      daysAttr: 'data-cvz-dwindow', idAttr: 'data-cvz-dwindow-project', id: projectId,
-      requested: requestedDomainWindowDays(projectId),
+      requested: requestedWindowDays(null),
       loaded: rolling ? (rolling.window_mode === 'since_start' ? 0 : (rolling.window_days || DEFAULT_WINDOW_DAYS)) : null,
       days: (rolling && rolling.window_days) || DEFAULT_WINDOW_DAYS, capped: !!(rolling && rolling.window_capped),
-      loading: !!state.isLoadingDomainDashboard, noun: 'die Domain',
-      tip: 'Gilt für den Verlauf und die Themen-Tabelle dieser Domain. Gezeigt werden die letzten Tage, verglichen ' +
-        'mit dem gleich langen Zeitraum davor. „Seit Start“ reicht bis zur ersten Messung des ältesten aktiven Themas ' +
-        '(höchstens 365 Tage), davor gibt es keine Daten, deshalb zeigt dieser Zeitraum keine Pfeile.',
+      loading: !!state.isLoadingDomainDashboard, noun: 'die Domain', tip: tip,
     });
   }
 
