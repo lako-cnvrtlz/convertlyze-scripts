@@ -5882,6 +5882,8 @@
       return wrap;
     }
 
+    var summaryStepNotice = renderStepNotice(detail, ['summary']);
+    if (summaryStepNotice) wrap.appendChild(summaryStepNotice);
     wrap.appendChild(renderSummaryCard(detail.topic));
 
     // GEAENDERT (21.09.2026): ein gemeinsamer Banner fuer "wartet", "sammelt Daten" und
@@ -6083,11 +6085,6 @@
   function renderDatenTab(detail) {
     var wrap = document.createElement('div');
 
-    // Retry-Hinweis bei fehlenden GSC-Daten bleibt in allen Unterbereichen sichtbar,
-    // damit ein Fehler nicht nur in einem versteckten Unterbereich auffällt.
-    var stepNotice = renderStepNotice(detail, ['gsc']);
-    if (stepNotice) wrap.appendChild(stepNotice);
-
     // Content-Änderungen (mit verlinkten Keywords/Prompts) als Marker aufbereiten
     var ccMarkers = doneContentChanges(state.activeTopicId).map(function (ch) {
       return {
@@ -6161,6 +6158,8 @@
       wrap.appendChild(renderRetrievedView(state.activeTopicId, detail));
     } else if (view === 'gsc') {
       monthlyNotes('GSC zuletzt aktualisiert');
+      var gscDataNotice = renderStepNotice(detail, ['gsc']);
+      if (gscDataNotice) wrap.appendChild(gscDataNotice);
       wrap.appendChild(renderGscBlock(gscFiltered, state.activeTopicId, allEntries));
     } else {
       monthlyNotes('Keywords zuletzt aktualisiert');
@@ -16853,8 +16852,8 @@
   function renderSituationTab(topicId, detail) {
     var wrap = document.createElement('div');
 
-    // Hinweis mit Button für Zusammenfassung und Handlungsfelder. Der Hinweis zum KI-Wissens-Check steht beim Check selbst.
-    var situationStepNotice = renderStepNotice(detail, ['summary', 'opportunities']);
+    // Hinweis zu den Handlungsfeldern (die Zusammenfassung und der KI-Wissens-Check haben ihren Hinweis bei sich).
+    var situationStepNotice = renderStepNotice(detail, ['opportunities']);
     if (situationStepNotice) wrap.appendChild(situationStepNotice);
 
     // Phase-Score-Übersicht (Dashboard-Daten, falls geladen)
@@ -18009,11 +18008,7 @@
   function renderJourneyMapTab(topicId, detail) {
     var wrap = document.createElement('div');
 
-    // NEU (20.09.2026): Retry-Hinweis für die Schritte, die in diesem Tab
-    // dargestellt werden (Content-Lücken, Quellen-Analyse, SERP-Check,
-    // Wettbewerber-Vorschläge).
-    // GEÄNDERT (16.10.2026): source_analysis und competitor_suggestions
-    // gehören jetzt zum Tab Wettbewerb.
+    // Content-Lücken und SERP-Check haben keinen eigenen Abschnitt, ihr Hinweis steht oben im Tab.
     var journeyStepNotice = renderStepNotice(detail, ['gap_analysis', 'serp_check']);
     if (journeyStepNotice) wrap.appendChild(journeyStepNotice);
 
@@ -18080,9 +18075,6 @@
   // Wettbewerber-Verwaltung).
   function renderWettbewerbTab(topicId, detail) {
     var wrap = document.createElement('div');
-
-    var stepNotice = renderStepNotice(detail, ['source_analysis', 'competitor_suggestions']);
-    if (stepNotice) wrap.appendChild(stepNotice);
 
     if (state.isLoadingDashboard) {
       var loadEl = document.createElement('p');
@@ -18153,6 +18145,8 @@
     // GEÄNDERT (14.10.2026): neue Ansicht "Wer wird zitiert?" (Phase x Rolle x Frage),
     // ersetzt die Quellen-Analyse-Tabelle. Alte Tabelle bleibt als Fallback, solange
     // das Backend keine prompt_source_matrix liefert.
+    var sourceStepNotice = renderStepNotice(detail, ['source_analysis']);
+    if (sourceStepNotice) wrap.appendChild(sourceStepNotice);
     var _smFull = renderSourceMatrixSection(topicId, data, detail);
     if (_smFull) {
       wrap.appendChild(_smFull);
@@ -18893,6 +18887,8 @@
       'und werden in den Quellen oben als Wettbewerber markiert. ' +
       'Der Wettbewerbsvergleich oben zeigt davon unabhängig alle KI-verlinkten Domains.';
     compManageWrap.appendChild(compManageSub);
+    var suggestionStepNotice = renderStepNotice(detail, ['competitor_suggestions']);
+    if (suggestionStepNotice) compManageWrap.appendChild(suggestionStepNotice);
     compManageWrap.appendChild(renderCompetitorManageSection(detail, topicId));
     return compManageWrap;
   }
@@ -19658,8 +19654,6 @@
     // NEU (06.11.2026): Inhalt darf die Seite nie breiter als den Bildschirm machen.
     wrap.style.cssText = 'min-width:0;max-width:100%;';
 
-    // NEU (20.09.2026): Retry-Hinweis, falls die Aktionsplan-Generierung
-    // fehlgeschlagen ist oder noch fehlt.
     var apStepNotice = renderStepNotice(detail, ['action_plan']);
     if (apStepNotice) wrap.appendChild(apStepNotice);
     // Der Plan folgt nicht dem Zeitraum. Die Zeile sagt, wie aktuell er ist (refresh-notice.js, optional).
@@ -20725,6 +20719,8 @@
     if (!opts.embedded) wrap.appendChild(renderRollingTrendSection(topicId, state.dashboardDataCache[topicId], state.isLoadingDashboard));
 
     // NEU (21.10.2026): Google-Suche (Search Console) im selben Raster
+    var gscStepNotice = renderStepNotice(detail, ['gsc']);
+    if (gscStepNotice) wrap.appendChild(gscStepNotice);
     wrap.appendChild(renderGscTopicSection(topicId, detail));
 
     // ENTFERNT (27.11.2026): Änderungs-Chronik. Alle Änderungen stehen jetzt in der Tabelle "Alle Änderungen"
