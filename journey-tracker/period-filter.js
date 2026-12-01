@@ -71,6 +71,7 @@
     fanout: 'die dort gewählten Wochen',
     quellen_uebersicht: 'die letzten 30 Tage',
     prompt_tabelle: 'die letzten 28 Tage',
+    ai_overview: 'die letzte Google-Prüfung der Keywords',
   };
 
   // Blöcke ohne Zeitbezug: Sie zeigen den Stand des letzten Monatslaufs. Der Tooltip an der Überschrift sagt, wie und wann
