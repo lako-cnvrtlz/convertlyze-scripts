@@ -13120,8 +13120,8 @@
     }
   }
 
-  // Hinweis mit Button für Schritte, die fehlgeschlagen sind, fehlen oder gerade laufen.
-  // stepKeys: welche Schritte an dieser Stelle der Oberfläche relevant sind.
+  // Hinweis mit Button für Schritte, die fehlgeschlagen sind, fehlen oder gerade laufen. Schritte ohne Knopf
+  // (retryable false) zeigen nur den Text mit Datum der nächsten Wiederholung. stepKeys: welche Schritte hier relevant sind.
   // Maßnahmenplan und KI-Wissens-Check bekommen mit refresh-notice.js den Text mit beiden Daten und den
   // gesperrten Button "Aktualisierung läuft". Ohne das Modul gilt der allgemeine Text, ebenfalls ohne Emoji.
   var REFRESH_AREAS = { action_plan: true, ai_knowledge: true };
@@ -13153,7 +13153,8 @@
         }
       } else {
         var failedText = null;
-        if (entry.state === 'failed' && area) {
+        if (entry.retryable === false) failedText = notice ? notice.silentText(entry) : entry.label + ': Das hat diesmal nicht geklappt.';
+        else if (entry.state === 'failed' && area) {
           var areaInfo = detail.refresh && detail.refresh[entry.step];
           failedText = notice.failureText(entry.last_attempt_at, areaInfo && areaInfo.stand);
           if (failedText) failedText = entry.label + ': ' + failedText;
@@ -13173,7 +13174,7 @@
         btn.textContent = entry.state === 'failed'
           ? (area ? notice.retryLabel : 'Erneut erstellen')
           : 'Jetzt erstellen';
-        box.appendChild(btn);
+        if (entry.retryable !== false) box.appendChild(btn);
       }
       wrap.appendChild(box);
     });
@@ -16850,8 +16851,8 @@
   function renderSituationTab(topicId, detail) {
     var wrap = document.createElement('div');
 
-    // Hinweis zu den Handlungsfeldern (die Zusammenfassung und der KI-Wissens-Check haben ihren Hinweis bei sich).
-    var situationStepNotice = renderStepNotice(detail, ['opportunities']);
+    // Hinweis zur Datenerhebung und zu den Handlungsfeldern (Zusammenfassung und KI-Wissens-Check haben ihren Hinweis bei sich).
+    var situationStepNotice = renderStepNotice(detail, ['collect', 'opportunities']);
     if (situationStepNotice) wrap.appendChild(situationStepNotice);
 
     // Phase-Score-Übersicht (Dashboard-Daten, falls geladen)
@@ -16886,14 +16887,11 @@
     // zweite Version bleibt dort (inkl. Kanal-Aufschlüsselung), hier reicht
     // der Chart als einzige Quelle für "Zitierrate pro Phase".
 
-    // GEÄNDERT (16.10.2026): Situation ist der 30-Sekunden-Check. Hier stehen
-    // nur noch Kennzahlen mit Link zur Stelle, wo die Details stehen. Jede
-    // Auswertung gibt es genau einmal:
-    //   Wettbewerbs-Chart, Quellen ("Wer wird stattdessen zitiert?") → Tab Wettbewerb
-    //   KI-Wissens-Check vollständig (eingeklappt)                    → Tab Situation
-    //   Sichtbarkeit je Rolle, Content-Typen pro Phase → Tab Journey
-    // GEÄNDERT (14.11.2026): Kennzahlen oben, darunter Bewegungen neben den wichtigsten Maßnahmen.
+    // Situation ist der 30-Sekunden-Check: Kennzahlen mit Link zur Stelle, wo die Details stehen, jede Auswertung genau einmal
+    // (Wettbewerb und Quellen im Tab Wettbewerb, Rollen und Content-Typen im Tab Journey). Darunter Bewegungen und Maßnahmen.
     if (dashData && !dashError && !state.isLoadingDashboard) {
+      var brandStepNotice = renderStepNotice(detail, ['brand_extraction']);
+      if (brandStepNotice) wrap.appendChild(brandStepNotice);
       wrap.appendChild(renderOverviewKpis(topicId, detail, dashData));
       var ovRow = document.createElement('div');
       ovRow.className = 'cvz-ov-row';
@@ -19652,7 +19650,7 @@
     // NEU (06.11.2026): Inhalt darf die Seite nie breiter als den Bildschirm machen.
     wrap.style.cssText = 'min-width:0;max-width:100%;';
 
-    var apStepNotice = renderStepNotice(detail, ['action_plan']);
+    var apStepNotice = renderStepNotice(detail, ['action_plan', 'content_recommendations']);
     if (apStepNotice) wrap.appendChild(apStepNotice);
     // Der Plan folgt nicht dem Zeitraum. Die Zeile sagt, wie aktuell er ist (refresh-notice.js, optional).
     var apRefreshLine = window.CVZRefreshNotice ? window.CVZRefreshNotice.renderLine(detail.refresh && detail.refresh.action_plan) : null;
