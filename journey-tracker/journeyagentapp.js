@@ -10106,7 +10106,6 @@
         (totalCited ? 'Verlinkt in ' + totalCited + ' von ' + totalRuns + ' Antworten' : 'In keiner von ' + totalRuns + ' Antworten verlinkt') +
       '</span><span class="cvz-pv-summary-sub">' + winp('last', pvWindow().days) + ', ChatGPT und Gemini</span>';
     box.appendChild(summary);
-    var pnPr = periodNote('prompts'); if (pnPr) box.appendChild(pnPr);
 
     var grid = document.createElement('div');
     grid.className = 'cvz-pv-grid';

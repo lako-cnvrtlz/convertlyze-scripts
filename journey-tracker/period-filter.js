@@ -68,7 +68,6 @@
   var FIXED_BLOCKS = {
     gsc_verlauf: 'je 28 Tage bis zu jedem Punkt',
     gsc_daten: 'die letzten 90 Tage',
-    prompts: 'die letzten 28 Tage',
     fanout: 'die dort gewählten Wochen',
     quellen_uebersicht: 'die letzten 30 Tage',
   };
