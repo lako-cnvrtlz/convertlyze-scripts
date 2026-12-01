@@ -6163,6 +6163,8 @@
       wrap.appendChild(renderGscBlock(gscFiltered, state.activeTopicId, allEntries));
     } else {
       monthlyNotes('Keywords zuletzt aktualisiert');
+      var serpStepNotice = renderStepNotice(detail, ['serp_check']);
+      if (serpStepNotice) wrap.appendChild(serpStepNotice);
       wrap.appendChild(renderKeywordsTable(thematicKws, true, allEntries));
       var posInsight = renderPositioningInsight(detail.positioning_insight);
       if (posInsight) wrap.appendChild(posInsight);
@@ -18008,8 +18010,8 @@
   function renderJourneyMapTab(topicId, detail) {
     var wrap = document.createElement('div');
 
-    // Content-Lücken und SERP-Check haben keinen eigenen Abschnitt, ihr Hinweis steht oben im Tab.
-    var journeyStepNotice = renderStepNotice(detail, ['gap_analysis', 'serp_check']);
+    // Content-Lücken haben keinen eigenen Abschnitt, ihr Hinweis steht oben im Tab.
+    var journeyStepNotice = renderStepNotice(detail, ['gap_analysis']);
     if (journeyStepNotice) wrap.appendChild(journeyStepNotice);
 
     if (state.isLoadingDashboard) {
