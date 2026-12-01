@@ -11174,6 +11174,7 @@
       section.appendChild(renderManualPromptForm(prompts, state.activeTopicId));
     }
 
+    var pnPt = periodNote('prompt_tabelle'); if (pnPt) section.appendChild(pnPt);
     var personaChips = renderPersonaFilterChips(prompts);
     if (personaChips) section.appendChild(personaChips);
 
