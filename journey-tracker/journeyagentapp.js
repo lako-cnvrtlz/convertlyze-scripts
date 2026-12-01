@@ -17905,10 +17905,10 @@
       moreSum.textContent = 'Quellen, Keywords und KI-Übersicht';
       more.appendChild(moreSum);
 
-      // NEU (02.10.2026): AI Overview als eigene Monatszeile (nur wenn das
-      // Backend den Block liefert, sonst wäre "noch nicht geprüft" falsch).
+      // AI Overview als eigene Zeile, nur wenn das Backend den Block liefert (sonst wäre "noch nicht geprüft" falsch).
       if (data.ai_overview_by_phase) {
         more.appendChild(_renderAiOverviewLine(data.ai_overview_by_phase[phase]));
+        var pnAo = periodNote('ai_overview'); if (pnAo) more.appendChild(pnAo);
       }
 
       var gpBlock = renderGooglePhaseBlock(data, phase, cfg);
