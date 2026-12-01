@@ -9960,6 +9960,9 @@
     return runs;
   }
 
+  // Nummer und Gesamtzahl zählen nur Antworten im Zeitraum, die übrigen geladenen Antworten sind nur markiert.
+  function pvPos(eng, run) { return run._old ? 'außerhalb des Zeitraums' : (eng.windowRuns.indexOf(run) + 1) + ' von ' + eng.windowRuns.length; }
+
   function pvStep(delta) {
     var pv = state.promptViewer;
     var data = pv && state.promptCitationsCache[pv.promptId];
@@ -10122,13 +10125,12 @@
       var when = new Date(run.collected_at);
       var runIdx = eng.runs.indexOf(run);
       var isNewest = runIdx === eng.runs.length - 1;
-      // GEÄNDERT (21.10.2026): Datum prominent, mit Position in der Reihe
       stage.innerHTML =
         '<div class="cvz-pv-stage-bar">' +
           '<span class="cvz-pv-when cvz-pv-when-first"><span class="cvz-pv-when-date">Antwort vom ' +
             when.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + '</span>' +
             '<span class="cvz-pv-when-sub">' + when.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr \u00b7 ' +
-              (isNewest ? 'neueste' : (runIdx + 1) + ' von ' + eng.runs.length) + (run._old ? ' \u00b7 außerhalb des Zeitraums' : '') + '</span></span>' +
+              (isNewest && !run._old ? 'neueste' : pvPos(eng, run)) + '</span></span>' +
           '<span class="cvz-pv-status cvz-pv-status-' + st.key + '" title="' + escapeHtml(st.key === 'cited' ? GLOSSARY.quelle : st.key === 'mentioned' ? GLOSSARY.genannt + ' Hier ohne Quelle.' : GLOSSARY.praesent) + '">' + escapeHtml(st.label) +
             (run.own_domain_recommended ? ' · empfohlen' : '') + '</span>' +
         '</div>' +
@@ -10159,14 +10161,12 @@
       // Punktleiste
       var strip = document.createElement('div');
       strip.className = 'cvz-pv-strip';
-      // GEÄNDERT (22.10.2026): nur noch Ältere / Datum / Neuere. Die Punktleiste
-      // mit einem Kästchen je Antwort entfällt (wurde bei vielen Antworten unruhig).
       var whenShort = when.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
       strip.innerHTML =
         '<div class="cvz-pv-stripnav">' +
           '<button type="button" class="cvz-pv-stepbtn" data-cvz-pv-step="-1"' + (runIdx <= 0 ? ' disabled' : '') + ' aria-label="Ältere Antwort">\u2039 Ältere<span class="cvz-pv-step-long"> Antwort</span></button>' +
           '<span class="cvz-pv-stripnav-pos"><strong>' + escapeHtml(whenShort) + '</strong>' +
-            '<small>Antwort ' + (runIdx + 1) + ' von ' + eng.runs.length + (run._old ? ' \u00b7 außerhalb des Zeitraums' : '') + '</small></span>' +
+            '<small>' + (run._old ? '' : 'Antwort ') + pvPos(eng, run) + '</small></span>' +
           '<button type="button" class="cvz-pv-stepbtn" data-cvz-pv-step="1"' + (isNewest ? ' disabled' : '') + ' aria-label="Neuere Antwort">Neuere<span class="cvz-pv-step-long"> Antwort</span> \u203a</button>' +
         '</div>';
       stage.appendChild(strip);
