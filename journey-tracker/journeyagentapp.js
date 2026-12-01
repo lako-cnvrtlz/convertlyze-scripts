@@ -1780,6 +1780,8 @@
   var KEYWORD_STATUS_COLORS = {
     rankt_bereits:          '#35a86b',
     knapp_seite_1:          '#c98e2a',
+    weit_hinten:            '#8b98a5',
+    sehr_weit_hinten:       '#8b98a5',
     nachfrage_unsichtbar:   '#5aacd2',
     reine_idee:             '#8b98a5',
   };
@@ -9041,13 +9043,10 @@
     // NEU (13.11.2026): Filterleiste und Sortierung, siehe DATA_TABLE_COLUMNS.
     var tableKey = opts.tableKey || 'keywords';
     var totalCount = keywords.length;
-    var statusOptions = [['', 'Einschätzung: alle']];
-    var seenStatus = {};
-    keywords.forEach(function (k) {
-      if (k.keyword_status && k.keyword_status_label && !seenStatus[k.keyword_status] && k.source !== 'paa') {
-        seenStatus[k.keyword_status] = true;
-        statusOptions.push([k.keyword_status, k.keyword_status_label]);
-      }
+    var statusOptions = [['', 'Einschätzung: alle']], statusLabels = {};
+    keywords.forEach(function (k) { if (k.keyword_status && k.keyword_status_label && k.source !== 'paa') statusLabels[k.keyword_status] = k.keyword_status_label.replace(/\s*\(Position [^)]*\)$/, ''); });
+    ['rankt_bereits', 'knapp_seite_1', 'weit_hinten', 'sehr_weit_hinten', 'nachfrage_unsichtbar', 'reine_idee'].forEach(function (st) {
+      if (statusLabels[st]) statusOptions.push([st, statusLabels[st]]);
     });
     var filterFields = [];
     if (statusOptions.length > 2) filterFields.push({ key: 'status', label: 'Einschätzung', options: statusOptions });
