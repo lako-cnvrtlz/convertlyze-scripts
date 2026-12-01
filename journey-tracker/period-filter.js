@@ -54,6 +54,29 @@
     tooLong: 'Der Zeitraum darf höchstens ' + MAX_DAYS + ' Tage lang sein.',
     future: 'Der Zeitraum darf nicht in der Zukunft enden.',
     notAccepted: 'Der Server hat den gewählten Zeitraum nicht übernommen.',
+    barPeriod: 'Zeitraum: ',
+    barCompare: 'Vergleich: ',
+    barLoading: ' (lädt)',
+    compareOff: 'aus',
+    compareNone: 'nicht möglich',
+    needData: 'Frei wählbar, sobald die Daten geladen sind.',
+  };
+
+  // Blöcke, die dem gewählten Zeitraum nicht folgen, und das Zeitfenster, das sie heute rechnen (belegt im Code, SPEC-013 T6).
+  // Wird ein Block auf den gewählten Zeitraum umgestellt, fliegt sein Schlüssel hier und der Aufruf im Tracker gemeinsam raus.
+  var FIXED_BLOCKS = {
+    gsc_verlauf: 'je 28 Tage bis zu jedem Punkt',
+    gsc_daten: 'die letzten 90 Tage',
+    prompts: 'die letzten 28 Tage',
+    fanout: 'die dort gewählten Wochen',
+    quellen_uebersicht: 'die letzten 30 Tage',
+  };
+
+  // Blöcke ohne Zeitbezug: Sie zeigen den Stand des letzten Monatslaufs. Der Tooltip an der Überschrift sagt, wie und wann
+  // die Daten entstehen (SPEC-013 AK-19). Der Tab Daten zeigt "zuletzt aktualisiert" und "Nächster Durchlauf" ohnehin.
+  var STAND_TIPS = {
+    keywords: 'So entstehen die Keywords: Der Monatslauf geht vom Seed-Keyword des Themas aus und holt verwandte Keywords mit Suchvolumen von DataForSEO, bei zu wenig Volumen kommen weitere Vorschläge dazu. Eine KI sortiert nicht passende Keywords aus. Die Google-Position kommt aus einer Prüfung der Suchergebnisse für die wichtigsten Keywords. Der Monatslauf startet automatisch etwa alle 30 Tage, oben stehen der letzte und der nächste Termin. Die Tabelle zeigt immer den Stand des letzten Laufs und folgt dem gewählten Zeitraum nicht.',
+    fragen: 'So entstehen die Fragen: Der Monatslauf liest aus den Google-Suchergebnissen der wichtigsten Keywords den Bereich People Also Ask und klappt die ersten Fragen auf, um Folgefragen zu sehen. Für Phasen mit zu wenigen Treffern kommen KI-Vorschläge dazu. Der Monatslauf startet automatisch etwa alle 30 Tage, oben stehen der letzte und der nächste Termin. Die Liste zeigt immer den Stand des letzten Laufs und folgt dem gewählten Zeitraum nicht.',
   };
 
   var ui = { open: false, from: '', to: '', message: '' };
@@ -202,12 +225,15 @@
     '.cvz-pf-compare input { accent-color: var(--cvz-teal); }',
     '.cvz-pf-message { display: block; margin-top: 8px; font-size: 12px; color: var(--cvz-red); }',
     '.cvz-pf-btn { white-space: nowrap; }',
+    '.cvz-pf-lines { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--cvz-text-muted); }',
+    '.cvz-pf-fixed-note { margin: 4px 0 8px; font-size: 12px; color: var(--cvz-text-muted); }',
     '.cvz-pf-field input { min-height: 40px; text-align: left; }',
     // Smartphone: Zeile über die ganze Breite, linksbündig. Die Auswahl ist so breit wie der Knopf, die Datumsfelder stehen
     // untereinander (Schrift 16 px, damit iOS nicht hineinzoomt) und der Zeitraum ist sofort lesbar.
     '@media (max-width: 600px) {',
     '  .cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; align-items: flex-start; text-align: left; }',
     '  .cvz-pf-anchor { flex: 1 1 100%; width: 100%; }',
+    '  .cvz-pf-lines { flex: 1 1 100%; }',
     '  .cvz-pf-trigger { width: 100%; font-size: 15px; padding: 10px 12px; }',
     '  .cvz-pf-panel { width: 100%; max-width: none; }',
     '  .cvz-pf-item { font-size: 15px; padding: 11px 14px; }',
@@ -233,6 +259,19 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
+
+  // Hinweis für einen Block mit festem Zeitraum. windowText ersetzt das Standardfenster (der Block weiß es manchmal erst
+  // aus den Daten). Unbekannter Schlüssel: null, damit kein falscher Hinweis entsteht.
+  function fixedNote(key, windowText) {
+    if (!FIXED_BLOCKS[key]) return null;
+    injectStyles();
+    var p = el('p', 'cvz-pf-fixed-note', 'Gilt für ' + (windowText || FIXED_BLOCKS[key]) + ', unabhängig vom Zeitraum oben.');
+    p.setAttribute('data-cvz-fixed-note', key);
+    return p;
+  }
+
+  // Text für den Tooltip eines Blocks ohne Zeitbezug. Unbekannter Schlüssel: null.
+  function standText(key) { return STAND_TIPS[key] || null; }
 
   function isActivePreset(sel, days) {
     return days === 0 ? sel.mode === 'since_start' : (sel.mode === 'preset' && sel.days === days);
@@ -350,7 +389,7 @@
       input.value = val || '';
       input.max = today;
       if (firstDay) input.min = firstDay;
-      input.disabled = loading;
+      input.disabled = loading || !firstDay;
       input.setAttribute(attr, '');
       label.appendChild(input);
       dates.appendChild(label);
@@ -359,12 +398,13 @@
     var fromIn = field(TEXT.from, 'data-cvz-period-from', ui.from || (sel.mode === 'custom' ? sel.from : ''));
     var toIn = field(TEXT.to, 'data-cvz-period-to', ui.to || (sel.mode === 'custom' ? sel.to : ''));
     custom.appendChild(dates);
+    if (!firstDay) custom.appendChild(el('p', 'cvz-pf-heading', TEXT.needData));
     var row = el('div', 'cvz-pf-row');
     [['last-month', TEXT.quickLastMonth], ['last-14', TEXT.quickLast14]].forEach(function (q) {
       var b = el('button', 'cvz-pf-btn', q[1]);
       b.type = 'button';
       b.setAttribute('data-cvz-period-quick', q[0]);
-      b.disabled = loading;
+      b.disabled = loading || !firstDay;
       b.addEventListener('click', function () {
         var r = quickRange(q[0], today);
         fromIn.value = ui.from = r.from;
@@ -375,7 +415,7 @@
     var ok = el('button', 'cvz-pf-btn cvz-pf-apply', TEXT.apply);
     ok.type = 'button';
     ok.setAttribute('data-cvz-period-apply', '');
-    ok.disabled = loading;
+    ok.disabled = loading || !firstDay;
     ok.addEventListener('click', function () {
       ui.from = fromIn.value;
       ui.to = toIn.value;
@@ -409,9 +449,27 @@
     root.appendChild(anchor);
     if (opts.tip) root.appendChild(opts.tip);
 
-    // Hinweise unter dem Knopf: warum es keinen Vergleich gibt, und ob der Server den Zeitraum übernommen hat.
+    // Zwei feste Zeilen neben dem Knopf: gerechneter Zeitraum und Vergleich, beides aus der Antwort des Servers.
+    // Während des Ladens steht keine Zeile des alten Zeitraums da. Ohne Antwort (alter Server) zeigt nur der Knopf die Wahl.
+    if (loading || period) {
+      var lines = el('div', 'cvz-pf-lines');
+      var periodLine = el('span', '', loading ? TEXT.barPeriod + selectionLabel(sel) + TEXT.barLoading : TEXT.barPeriod + describe(period, null));
+      periodLine.setAttribute('data-cvz-bar-period', '');
+      lines.appendChild(periodLine);
+      if (!loading) {
+        var cp2 = loaded.compare_period;
+        var cmpText = sel.compare === false ? TEXT.compareOff
+          : (cp2 && cp2.from ? rangeLabel(cp2.from, cp2.to) + ' (' + (cp2.days || period.days) + TEXT.daysSuffix + ')'
+            : TEXT.compareNone + (loaded.compare_notice ? '. ' + loaded.compare_notice : ''));
+        var cmpLine = el('span', '', TEXT.barCompare + cmpText);
+        cmpLine.setAttribute('data-cvz-bar-compare', '');
+        lines.appendChild(cmpLine);
+      }
+      root.appendChild(lines);
+    }
+
+    // Hinweis unter dem Knopf: hat der Server den Zeitraum übernommen?
     if (period) {
-      if (loaded.compare_notice) root.appendChild(el('span', 'cvz-window-note', loaded.compare_notice));
       var mismatch = sel.mode === 'custom' ? (period.from !== sel.from || period.to !== sel.to)
         : (sel.mode === 'preset' && period.days !== sel.days);
       if (!loading && mismatch) root.appendChild(el('span', 'cvz-window-note', TEXT.notAccepted));
@@ -444,6 +502,6 @@
   window.CvzPeriodFilter = {
     PRESETS: PRESETS, build: build, validate: validate, presetAvailable: presetAvailable, dataDays: dataDays,
     queryParams: queryParams, urlParams: urlParams, fromQuery: fromQuery, key: key, describe: describe,
-    setMessage: setMessage, today: berlinToday, span: span,
+    setMessage: setMessage, today: berlinToday, span: span, FIXED_BLOCKS: FIXED_BLOCKS, fixedNote: fixedNote, standText: standText,
   };
 })();

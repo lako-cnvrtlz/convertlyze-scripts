@@ -62,7 +62,9 @@
     var custom = window.CvzPeriodFilter && d && d.period && d.period.mode === 'custom' ? CvzPeriodFilter.span(d.period, form) : null;
     return custom || SPAN_FORMS[form].replace('N', n);
   }
-  var WINDOW_SWITCH_TABS = ['situation', 'journey', 'wettbewerb', 'massnahmen'];
+  // Hinweis für Blöcke mit festem Zeitraum (period-filter.js). Ohne das Skript steht keiner da.
+  function periodNote(key, windowText) { return window.CvzPeriodFilter ? CvzPeriodFilter.fixedNote(key, windowText) : null; }
+  function periodTip(key) { var t = window.CvzPeriodFilter && CvzPeriodFilter.standText(key); return t ? makeTip(t) : null; }
 
   // NEU (13.11.2026): Takt für das automatische Aktualisieren während laufender Analysen.
   var STEP_POLL_INTERVAL_MS = 15000;
@@ -372,10 +374,11 @@
     // GEÄNDERT (21.10.2026): visibility-trend, monthly-overview-trend und die
     // Rang-Historie des Themas werden nicht mehr geladen. Die Grafiken dazu
     // gibt es nicht mehr, die Abfragen liefen trotzdem bei jedem Aufruf.
-    if (state.activeSubTab === 'situation' || state.activeSubTab === 'journey' ||
+    // Die Zeitraum-Leiste steht in allen Tabs und braucht first_day aus dashboard-data, auch im Tab Daten.
+    if (state.activeSubTab === 'situation' || state.activeSubTab === 'daten' || state.activeSubTab === 'journey' ||
         state.activeSubTab === 'wettbewerb' || state.activeSubTab === 'massnahmen') {
       maybeLoadDashboardData(topicId);
-      maybeLoadContentChanges(topicId);
+      if (state.activeSubTab !== 'daten') maybeLoadContentChanges(topicId);
     }
     // NEU (09.11.2026): "Sichtbarkeit je Rolle" (Tab Journey) braucht bei einem anderen Zeitraum als 28 Tage
     // eigene Prompt-Zahlen.
@@ -5933,6 +5936,7 @@
       wrap.appendChild(softErrorBanner);
     }
 
+    wrap.appendChild(renderWindowSwitch(state.activeTopicId));   // Zeitraum gilt für alle Tabs, daher über der Tab-Leiste
     wrap.appendChild(renderTabNav(TOPIC_TABS, state.activeSubTab));
 
     // NEU (21.10.2026): Frage als Einstieg in jeden Tab
@@ -5945,17 +5949,7 @@
     // NEU (21.10.2026): Kanal-Umschalter nur in den Tabs, in denen er wirkt.
     var showChannelSwitch = CHANNEL_SWITCH_TABS.indexOf(state.activeSubTab) !== -1 ||
         (state.activeSubTab === 'daten' && state.activeDataView === 'prompts');
-    // NEU (09.11.2026): Zeitraum-Umschalter, wirkt auf die KI-Auswertung dieser Tabs.
-    var showWindowSwitch = WINDOW_SWITCH_TABS.indexOf(state.activeSubTab) !== -1;
-    if (showChannelSwitch && showWindowSwitch) {
-      var switchRow = document.createElement('div');
-      switchRow.className = 'cvz-switch-row';
-      switchRow.appendChild(renderChannelSwitch());
-      switchRow.appendChild(renderWindowSwitch(state.activeTopicId));
-      wrap.appendChild(switchRow);
-    } else if (showChannelSwitch) {
-      wrap.appendChild(renderChannelSwitch());
-    }
+    if (showChannelSwitch) wrap.appendChild(renderChannelSwitch());
 
     var tabContent = document.createElement('div');
     tabContent.className = 'cvz-tab-content';
@@ -6931,6 +6925,7 @@
     heading.className = 'cvz-section-label';
     heading.textContent = 'Fan-out-Queries (ChatGPT)';
     section.appendChild(heading);
+    var pnFo = periodNote('fanout'); if (pnFo) section.appendChild(pnFo);
 
     var intro = document.createElement('p');
     intro.className = 'cvz-card-placeholder-text';
@@ -7676,6 +7671,7 @@
       var periodLabel = detail.meistzitierte_quellen_zeitraum === 'aktueller_monat' ? 'letzte 30 Tage' : 'seit Start des Themas';
       html += '<div class="cvz-summary-subsection">' +
         '<p class="cvz-section-label cvz-section-label-sm">Meistverlinkte Quellen (' + periodLabel + ')</p>' +
+        ((periodNote('quellen_uebersicht', detail.meistzitierte_quellen_zeitraum === 'aktueller_monat' ? undefined : 'die Zeit seit Start des Themas') || {}).outerHTML || '') +
         '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">' +
         sources.map(function (q) {
           var pct = q.von_fragen ? Math.round((q.anzahl_fragen / q.von_fragen) * 100) : 0;
@@ -9027,8 +9023,9 @@
 
     // GEÄNDERT (21.10.2026): Formular eingeklappt hinter einem Button in der Überschrift
     var showKwForm = !!state.activeTopicId && opts.showManualForm !== false;
-    section.appendChild(buildSectionHead(opts.heading || 'Thematisch passende Keywords',
-      showKwForm ? { key: 'keyword', label: 'Eigenes Keyword', draft: state.manualKeywordDraftText } : null));
+    var kwHead = buildSectionHead(opts.heading || 'Thematisch passende Keywords',
+      showKwForm ? { key: 'keyword', label: 'Eigenes Keyword', draft: state.manualKeywordDraftText } : null);
+    var kwTip = periodTip(opts.tableKey || 'keywords'); if (kwTip) kwHead.appendChild(kwTip); section.appendChild(kwHead);
     if (showKwForm && isAddFormOpen('keyword', state.manualKeywordDraftText)) {
       section.appendChild(renderManualKeywordForm(keywords, state.activeTopicId));
     }
@@ -10116,6 +10113,7 @@
         (totalCited ? 'Verlinkt in ' + totalCited + ' von ' + totalRuns + ' Antworten' : 'In keiner von ' + totalRuns + ' Antworten verlinkt') +
       '</span><span class="cvz-pv-summary-sub">letzte ' + PV_WINDOW_DAYS + ' Tage, ChatGPT und Gemini</span>';
     box.appendChild(summary);
+    var pnPr = periodNote('prompts'); if (pnPr) box.appendChild(pnPr);
 
     var grid = document.createElement('div');
     grid.className = 'cvz-pv-grid';
@@ -11581,6 +11579,7 @@
       'Hier siehst du die Suchanfragen aus eurer Google Search Console (letzte 90 Tage), die zum Thema passen, mit Klicks, Impressionen und Durchschnittsposition. "Knapp an Seite 1" heißt: ab Position 15 und mindestens 30 Impressionen. Diese Seiten schrammen knapp an Seite 1 vorbei und lassen sich mit gezielter Optimierung oft schnell verbessern.'
     ));
     section.appendChild(gscHeadRow);
+    var pnGd = periodNote('gsc_daten'); if (pnGd) section.appendChild(pnGd);
 
     var refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
@@ -21031,6 +21030,7 @@
       'Sie weicht von der Tabelle unter Daten → GSC ab: Dort stehen Monatsstände, hier Tageswerte.'
     ));
     section.appendChild(head);
+    var pnGv = periodNote('gsc_verlauf'); if (pnGv) section.appendChild(pnGv);
 
     var key = gscHistoryKey(topicId, '');
     if (!(key in state.gscHistoryCache) && !state.loadingGscHistory[key] && !CONFIG.useMockData) {
