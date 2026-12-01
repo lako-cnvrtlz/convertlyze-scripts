@@ -16,7 +16,8 @@
  * Die Rechnung macht das Backend. Dieses Skript formatiert und zeigt nur an.
  *
  * Zusätzlich liefert es die Texte für den Hinweis bei einer fehlgeschlagenen oder laufenden Aktualisierung
- * (failureText, RETRY_LABEL, RUNNING_LABEL). Den Hinweis selbst zeichnet renderStepNotice im Tracker.
+ * (failureText, RETRY_LABEL, RUNNING_LABEL) und für Schritte ohne Knopf (silentText). Den Hinweis selbst zeichnet
+ * renderStepNotice im Tracker.
  */
 (function () {
   'use strict';
@@ -91,8 +92,35 @@
     return text;
   }
 
+  var dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+  // Tag in deutscher Zeit als fortlaufende Zahl, damit "heute" und "morgen" nicht von der Uhrzeit abhängen.
+  function dayNumber(date) {
+    var p = dayFormat.format(date).split('-');
+    return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000;
+  }
+
+  // "heute", "morgen" oder TT.MM.JJJJ, ohne Uhrzeit. Ein überfälliger Termin heißt heute. Leer oder unlesbar ergibt null.
+  function dayWord(iso) {
+    if (!iso) return null;
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    var diff = dayNumber(d) - dayNumber(new Date(Date.now()));
+    return diff <= 0 ? 'heute' : diff === 1 ? 'morgen' : dateFormat.format(d);
+  }
+
+  // Text für einen fehlgeschlagenen Schritt ohne Knopf (entry aus step_status). Mit Datum der nächsten Wiederholung,
+  // sonst "Wir wurden informiert", aber nur, wenn der Cron den Schritt überwacht (auto_retry). Sonst ohne Zusage.
+  // Die Rohmeldung des Servers steht nie im Text.
+  function silentText(entry) {
+    var day = dayWord(entry.next_retry_at);
+    if (day) return entry.label + ': Das hat diesmal nicht geklappt. Wir versuchen es automatisch erneut, voraussichtlich ' + day + '.';
+    return entry.label + ': Das hat nicht geklappt.' + (entry.auto_retry === true ? ' Wir wurden informiert.' : '');
+  }
+
   window.CVZRefreshNotice = {
-    version: 2,
+    version: 3,
+    silentText: silentText,
     formatDate: formatDate,
     renderLine: renderLine,
     failureText: failureText,
