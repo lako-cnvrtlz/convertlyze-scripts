@@ -13159,6 +13159,7 @@
         if (entry.state === 'failed' && area) {
           var areaInfo = detail.refresh && detail.refresh[entry.step];
           failedText = notice.failureText(entry.last_attempt_at, areaInfo && areaInfo.stand);
+          if (failedText) failedText = entry.label + ': ' + failedText;
         }
         if (failedText) {
           text.textContent = failedText;
@@ -16852,12 +16853,8 @@
   function renderSituationTab(topicId, detail) {
     var wrap = document.createElement('div');
 
-    // NEU (20.09.2026): Hinweis + Retry-Button für Schritte, die hier auf
-    // dieser Seite auftauchen (Zusammenfassung, Handlungsfelder,
-    // KI-Wissens-Check) und fehlgeschlagen sind, fehlen oder gerade laufen.
-    // GEÄNDERT (16.10.2026): ai_knowledge zeigt seinen Hinweis jetzt im Tab
-    // Wettbewerb, wo der vollständige Check steht.
-    var situationStepNotice = renderStepNotice(detail, ['summary', 'opportunities', 'ai_knowledge']);
+    // Hinweis mit Button für Zusammenfassung und Handlungsfelder. Der Hinweis zum KI-Wissens-Check steht beim Check selbst.
+    var situationStepNotice = renderStepNotice(detail, ['summary', 'opportunities']);
     if (situationStepNotice) wrap.appendChild(situationStepNotice);
 
     // Phase-Score-Übersicht (Dashboard-Daten, falls geladen)
@@ -16912,8 +16909,9 @@
       wrap.appendChild(renderTopActionsTeaser(detail));
     }
 
-    // GEÄNDERT (06.11.2026): KI-Wissens-Check: Einzeiler als Kopfzeile,
-    // der vollständige Check liegt eingeklappt darunter (vorher im Tab Wettbewerb).
+    // KI-Wissens-Check: erst sein Hinweis (fehlgeschlagen, fehlt oder läuft), dann der Einzeiler, darunter der Check.
+    var knowledgeStepNotice = renderStepNotice(detail, ['ai_knowledge']);
+    if (knowledgeStepNotice) wrap.appendChild(knowledgeStepNotice);
     var knowledgeLine = renderKnowledgeOneLiner(detail);
     if (knowledgeLine) wrap.appendChild(knowledgeLine);
 
