@@ -173,6 +173,8 @@
   var CSS = [
     '.cvz-pf-anchor { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }',
     '.cvz-pf-trigger { display: flex; align-items: center; gap: 10px; max-width: 100%; box-sizing: border-box; text-align: left; font-family: "Geist", sans-serif; font-size: 13px; padding: 7px 12px; background: transparent; color: var(--cvz-text); border: 1px solid var(--cvz-border); cursor: pointer; }',
+    '.cvz-pf-value { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }',
+    '.cvz-pf-vs { font-size: 12px; color: var(--cvz-text-muted); }',
     '.cvz-pf-trigger:hover { border-color: var(--cvz-teal); }',
     '.cvz-pf-trigger:disabled { opacity: .5; cursor: default; }',
     '.cvz-pf-trigger::after { content: ""; flex: none; margin-left: auto; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }',
@@ -294,8 +296,16 @@
     trigger.setAttribute('data-cvz-period-trigger', '');
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.disabled = loading;
-    var value = el('span', '', period ? describe(period, loaded.compare_period) : selectionLabel(sel));
-    if (period) value.setAttribute('data-cvz-period-line', '');
+    // Zeile 1: Zeitraum mit Tagen. Zeile 2: Vergleichszeitraum. Zusammen ergeben sie den Text von describe().
+    var value = el('span', 'cvz-pf-value');
+    if (period) {
+      value.setAttribute('data-cvz-period-line', '');
+      value.appendChild(el('span', '', describe(period, null)));
+      var cp = loaded.compare_period;
+      if (cp && cp.from) value.appendChild(el('span', 'cvz-pf-vs', ' vs. ' + rangeLabel(cp.from, cp.to)));
+    } else {
+      value.textContent = selectionLabel(sel);
+    }
     trigger.appendChild(value);
     anchor.appendChild(trigger);
 
