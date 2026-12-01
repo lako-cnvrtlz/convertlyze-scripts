@@ -194,6 +194,8 @@
   // des Trackers (#cvz-visibility-app), keine neuen Farben und keine runden Ecken.
   var STYLE_ID = 'cvz-period-filter-styles';
   var CSS = [
+    // Die Leiste füllt die Breite und steht links, auch wenn der Container Kinder mittig setzt.
+    '.cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; text-align: left; }',
     '.cvz-pf-anchor { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }',
     '.cvz-pf-trigger { display: flex; align-items: center; gap: 10px; max-width: 100%; box-sizing: border-box; text-align: left; font-family: "Geist", sans-serif; font-size: 13px; padding: 7px 12px; background: transparent; color: var(--cvz-text); border: 1px solid var(--cvz-border); cursor: pointer; }',
     '.cvz-pf-value { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }',
