@@ -419,9 +419,10 @@
       b.setAttribute('aria-checked', active ? 'true' : 'false');
       b.disabled = loading || !ok;
       b.addEventListener('click', function () {
-        if (active) { ui.open = false; sync(); return; }
+        // Die Auswahl bleibt offen, damit Zeitraum und Vergleich nacheinander gewählt werden können. Zu geht sie mit
+        // "Übernehmen", Klick daneben oder Escape.
+        if (active) return;
         ui.message = '';
-        ui.open = false;
         sync();
         apply({ mode: days === 0 ? 'since_start' : 'preset', days: days, compare: sel.compare === true });
       });
@@ -429,7 +430,7 @@
     });
     panel.appendChild(group);
 
-    // Der Haken steht vor dem freien Zeitraum: Er wirkt sofort und schließt die Auswahl wie ein Preset.
+    // Der Haken steht vor dem freien Zeitraum: Er wirkt sofort, die Auswahl bleibt offen.
     var cmpSection = el('div', 'cvz-pf-section');
     var cmpLabel = el('label', 'cvz-pf-compare');
     var cmp = document.createElement('input');
@@ -439,8 +440,6 @@
     cmp.setAttribute('data-cvz-period-compare', '');
     cmp.addEventListener('change', function () {
       ui.message = '';
-      ui.open = false;
-      sync();
       apply(Object.assign({}, sel, { compare: cmp.checked }));
     });
     cmpLabel.appendChild(cmp);
