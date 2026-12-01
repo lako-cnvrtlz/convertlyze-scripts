@@ -48,7 +48,7 @@
     tooLittleData: 'Zu wenig Daten für diesen Zeitraum.',
     tooLittleShort: 'zu wenig Daten',
     noCompare: 'Ohne Vergleich',
-    needBoth: 'Bitte wähle Start und Ende des Zeitraums aus. Der Haken für den Vergleich wirkt sofort und braucht kein Übernehmen.',
+    needBoth: 'Bitte wähle Start und Ende des Zeitraums aus.',
     badDay: 'Bitte wähle gültige Tage aus.',
     endBeforeStart: 'Das Ende liegt vor dem Start des Zeitraums.',
     tooShort: 'Der Zeitraum muss mindestens ' + MIN_DAYS + ' Tage lang sein.',
@@ -429,7 +429,7 @@
     });
     panel.appendChild(group);
 
-    // Der Haken steht vor dem freien Zeitraum: Er wirkt sofort und braucht kein "Übernehmen" (das gilt nur für die Datumsfelder).
+    // Der Haken steht vor dem freien Zeitraum: Er wirkt sofort und schließt die Auswahl wie ein Preset.
     var cmpSection = el('div', 'cvz-pf-section');
     var cmpLabel = el('label', 'cvz-pf-compare');
     var cmp = document.createElement('input');
@@ -439,6 +439,8 @@
     cmp.setAttribute('data-cvz-period-compare', '');
     cmp.addEventListener('change', function () {
       ui.message = '';
+      ui.open = false;
+      sync();
       apply(Object.assign({}, sel, { compare: cmp.checked }));
     });
     cmpLabel.appendChild(cmp);
@@ -487,6 +489,8 @@
     ok.addEventListener('click', function () {
       ui.from = fromIn.value;
       ui.to = toIn.value;
+      // Ohne Datum gibt es nichts zu übernehmen (Preset und Haken wirken schon beim Klick): Auswahl nur schließen.
+      if (!ui.from && !ui.to) { ui.message = ''; ui.open = false; sync(); return; }
       var next = { mode: 'custom', from: ui.from, to: ui.to, compare: sel.compare === true };
       var check = validate(next, firstDay, today);
       if (!check.ok) { showMessage(check.message); return; }
