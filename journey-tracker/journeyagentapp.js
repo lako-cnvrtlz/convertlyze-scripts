@@ -16978,7 +16978,7 @@
 
       // Fallback-Empfehlungen pro Opportunity-Typ (wenn content_recommendation noch leer)
       var OPP_FALLBACK_RECOMMENDATION = {
-        'near_miss_ranking': 'Content gezielt auf diese Keywords optimieren: Meta-Title/H1 schärfen, Suchintention prüfen (informationell vs. transaktional), interne Verlinkung stärken. Ziel: von Position 15+ in die Top 10.',
+        'near_miss_ranking': 'Content gezielt auf diese Keywords optimieren: Meta-Title/H1 schärfen, Suchintention prüfen (informationell vs. transaktional), interne Verlinkung stärken. Ziel: von Platz 11 bis 20 in die Top 10.',
         'high_demand_low_visibility': 'Eine Seite erstellen oder ausbauen, die die Suchbegriffe und die KI-Fragen darunter direkt beantwortet. Format je nach Frage: FAQ, Ratgeber oder Vergleichsseite.',
         'google_visible_ai_invisible': 'Bestehende Seiten so ausbauen, dass KI-Systeme sie als verlinkenswerte Quelle einordnen: klare Autorenschaft, konkrete Aussagen mit Zahlen, strukturierte Antworten auf die Fragen hinter dem Keyword.',
         'competitor_citation': 'Analysieren, welche Inhalte die häufig verlinkten Domains zu diesem Thema haben, und ähnliche Inhalte mit klarer Differenzierung erstellen (eigene Daten, Expertise, Perspektive).',
@@ -16988,7 +16988,7 @@
 
       // Erklaerungstexte fuer die Typ-Chips (werden als Tooltip am Chip angezeigt)
       var OPP_TYPE_TOOLTIPS = {
-        'near_miss_ranking': 'Ihr ranktet schon auf Seite 2 für dieses Keyword (Position 15+, mind. 30 Impressionen). Kleine SEO-Hebel können hier schnell auf Seite 1 bringen.',
+        'near_miss_ranking': 'Ihr steht für dieses Keyword schon auf Platz 11 bis 20 (mindestens 10 Impressionen). Kleine SEO-Hebel können hier schnell auf Seite 1 bringen.',
         'high_demand_low_visibility': 'Dieses Keyword hat viel Suchvolumen, aber ihr seid weder in Google noch in KI-Antworten sichtbar. Großes Potenzial, noch kein Fuß in der Tür.',
         'google_visible_ai_invisible': 'Ihr ranktet gut in Google, aber KI-Systeme wie ChatGPT verlinken euch nicht. Bestehender Content muss "KI-tauglicher" werden.',
         'competitor_citation': 'Eine konkrete Wettbewerber-Domain wird regelmäßig an eurer Stelle verlinkt. Hier lohnt sich ein direkter Inhaltsvergleich.',
