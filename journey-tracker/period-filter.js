@@ -70,6 +70,7 @@
     gsc_daten: 'die letzten 90 Tage',
     fanout: 'die dort gewählten Wochen',
     quellen_uebersicht: 'die letzten 30 Tage',
+    prompt_tabelle: 'die letzten 28 Tage',
   };
 
   // Blöcke ohne Zeitbezug: Sie zeigen den Stand des letzten Monatslaufs. Der Tooltip an der Überschrift sagt, wie und wann
