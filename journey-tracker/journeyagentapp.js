@@ -15739,6 +15739,7 @@
     label.className = 'cvz-channel-switch-label';
     label.textContent = 'Zeitraum';
     bar.appendChild(label);
+    bar.appendChild(makeTip(opts.tip));   // direkt hinter der Beschriftung, sonst rutscht es auf dem Smartphone in eine eigene Zeile
 
     var active = (opts.loading || opts.loaded === null) ? opts.requested : opts.loaded;
     var group = document.createElement('div');
@@ -15759,7 +15760,6 @@
       group.appendChild(btn);
     });
     bar.appendChild(group);
-    bar.appendChild(makeTip(opts.tip));
 
     // Ehrlicher Hinweis, falls der Server den gewünschten Zeitraum nicht gerechnet hat.
     if (!opts.loading && opts.loaded !== null && opts.loaded !== opts.requested) {
@@ -15829,6 +15829,11 @@
     label.className = 'cvz-channel-switch-label';
     label.textContent = 'KI-Kanal';
     bar.appendChild(label);
+    bar.appendChild(makeTip(
+      'Gesamt fasst ChatGPT und Gemini zusammen (alle Verlinkungen geteilt durch alle Antworten). ' +
+      'ChatGPT oder Gemini zeigt nur diesen Kanal. Die Auswahl gilt für Übersicht, Journey, Wettbewerb und Maßnahmen. ' +
+      'Google AI Overviews werden monatlich gemessen und stehen getrennt in den Journey-Karten.'
+    ));
     var group = document.createElement('div');
     group.className = 'cvz-channel-switch-group';
     group.setAttribute('role', 'radiogroup');
@@ -15845,11 +15850,6 @@
       group.appendChild(btn);
     });
     bar.appendChild(group);
-    bar.appendChild(makeTip(
-      'Gesamt fasst ChatGPT und Gemini zusammen (alle Verlinkungen geteilt durch alle Antworten). ' +
-      'ChatGPT oder Gemini zeigt nur diesen Kanal. Die Auswahl gilt für Übersicht, Journey, Wettbewerb und Maßnahmen. ' +
-      'Google AI Overviews werden monatlich gemessen und stehen getrennt in den Journey-Karten.'
-    ));
     return bar;
   }
 
