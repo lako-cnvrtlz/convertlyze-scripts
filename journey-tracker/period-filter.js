@@ -197,6 +197,8 @@
   var CSS = [
     // Die Leiste füllt die Breite und steht links, auch wenn der Container Kinder mittig setzt.
     '.cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; text-align: left; }',
+    '.cvz-pf-head { display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 0; max-width: 100%; }',
+    '.cvz-pf-head .cvz-channel-switch-label { flex: 0 0 auto; width: auto; }',
     '.cvz-pf-anchor { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }',
     '.cvz-pf-trigger { display: flex; align-items: center; gap: 10px; max-width: 100%; box-sizing: border-box; text-align: left; font-family: "Geist", sans-serif; font-size: 13px; padding: 7px 12px; background: transparent; color: var(--cvz-text); border: 1px solid var(--cvz-border); cursor: pointer; }',
     '.cvz-pf-value { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }',
@@ -236,6 +238,7 @@
     // untereinander (Schrift 16 px, damit iOS nicht hineinzoomt) und der Zeitraum ist sofort lesbar.
     '@media (max-width: 600px) {',
     '  .cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; align-items: flex-start; text-align: left; }',
+    '  .cvz-pf-head { flex: 1 1 100%; }',
     '  .cvz-pf-anchor { flex: 1 1 100%; width: 100%; }',
     '  .cvz-pf-lines { flex: 1 1 100%; }',
     '  .cvz-pf-trigger { width: 100%; font-size: 15px; padding: 10px 12px; }',
@@ -375,9 +378,12 @@
 
     var root = el('div', 'cvz-channel-switch cvz-pf');
     root.setAttribute('data-cvz-period-filter', '');
-    root.appendChild(el('span', 'cvz-channel-switch-label', TEXT.label));
-    // Das Fragezeichen steht direkt hinter "Zeitraum" (auf dem Smartphone steht der Knopf darunter über die ganze Breite).
-    if (opts.tip) root.appendChild(opts.tip);
+    // Beschriftung und Fragezeichen bilden einen Block. So kann der Umbruch der Leiste sie nicht trennen: Auf dem Smartphone
+    // füllt der Block die Zeile und der Knopf steht darunter über die ganze Breite.
+    var head = el('span', 'cvz-pf-head');
+    head.appendChild(el('span', 'cvz-channel-switch-label', TEXT.label));
+    if (opts.tip) head.appendChild(opts.tip);
+    root.appendChild(head);
 
     var anchor = el('div', 'cvz-pf-anchor');
     var trigger = el('button', 'cvz-pf-trigger');
