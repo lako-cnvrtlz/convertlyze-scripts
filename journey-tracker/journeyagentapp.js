@@ -64,6 +64,9 @@
   }
   // Hinweis für Blöcke mit festem Zeitraum (period-filter.js). Ohne das Skript steht keiner da.
   function periodNote(key, windowText) { return window.CvzPeriodFilter ? CvzPeriodFilter.fixedNote(key, windowText) : null; }
+  // Veränderung zum Vergleichszeitraum je Zeile und "Ohne Vergleich", wenn der Vergleich an ist, das Backend aber nichts liefert (SPEC-013 AK-10, AK-11).
+  function periodChange(entry) { return window.CvzPeriodFilter && CvzPeriodFilter.changeHtml ? CvzPeriodFilter.changeHtml(entry) : ''; }
+  function periodNoCompare(d, changes) { return window.CvzPeriodFilter && CvzPeriodFilter.noCompareHtml && d && d.compare_period && !changes ? CvzPeriodFilter.noCompareHtml() : ''; }
   function periodTip(key) { var t = window.CvzPeriodFilter && CvzPeriodFilter.standText(key); return t ? makeTip(t) : null; }
 
   // NEU (13.11.2026): Takt für das automatische Aktualisieren während laufender Analysen.
@@ -15265,13 +15268,10 @@
   // NEU: Welche Arten von Inhalten werden pro Journey-Phase zitiert?
   // Basis: share_of_voice (pro Phase die zitierten Domains inkl. content_type).
   // Gewichtung: cited_count (wie oft zitiert); fehlt er, zählt jede Domain 1.
-  // NEU (25.11.2026): "Marken je Phase". Wie viele Marken nennen die KI-Antworten je Phase, und werden
-  // verlinkte Anbieter auch genannt oder nur als Wissensquelle genutzt? Es geht um den Markt je Phase, nicht um
-  // einzelne Marken. Daten: journey_comparison.brand_phases (visibility-tracker brand_extraction.py),
-  // Stichprobe: eine Antwort je Frage, KI und Woche, letzte 28 Tage. Je Kanal getrennt, weil sich ChatGPT und
-  // Gemini stark unterscheiden (Test 25.11.2026: Gemini nennt 25 von 27 verlinkten Anbietern nicht, ChatGPT
-  // nennt 9 von 12). Kennzahl "Antworten mit Marke" und Median statt Durchschnitt, weil eine einzelne
-  // Aufzählung von 44 Anbietern den Schnitt verzerrt. Ohne Daten vom Backend (null): Block fehlt.
+  // "Marken je Phase": Wie viele Marken nennen die KI-Antworten je Phase, und werden verlinkte Anbieter auch genannt oder nur
+  // als Wissensquelle genutzt? Es geht um den Markt je Phase, nicht um einzelne Marken. Daten: journey_comparison.brand_phases,
+  // Stichprobe eine Antwort je Frage, KI und Woche. Je Kanal getrennt (gleiche Stichprobe, Gemini und ChatGPT verhalten sich
+  // stark verschieden), Anteil und Median statt Durchschnitt (eine Aufzählung von 44 Anbietern verzerrt ihn). Ohne Daten: Block fehlt.
   var BRAND_PHASE_COLORS = { named: '#4fd1c5', linkedOnly: '#c98e2a' };
   var BRAND_PHASE_MIN_LINKS = 5;
 
@@ -15299,7 +15299,7 @@
     return parts.length ? 'Deine Marke: ' + parts.join(', ') : '';
   }
 
-  function renderBrandPhaseChannel(channel, perPhase) {
+  function renderBrandPhaseChannel(channel, perPhase, changes) {
     var label = CHANNEL_LABELS[channel] || channel;
     var card = document.createElement('div');
     card.className = 'cvz-card cvz-brand-phase-card';
@@ -15327,6 +15327,7 @@
     PHASE_ORDER.forEach(function (phase) {
       var d = perPhase[phase];
       if (!d || !d.answers) return;
+      var c = changes && changes[phase];
       var row = document.createElement('div');
       row.className = 'cvz-brand-phase-row';
       row.style.cssText = 'padding:10px 0;border-top:1px solid var(--cvz-border,#253040);';
@@ -15334,7 +15335,7 @@
       var top = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
         '<span style="font-size:12px;color:var(--cvz-text,#e6edf3);">' + escapeHtml(PHASE_LABELS[phase] || phase) + '</span>' +
         '<span style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);">' + d.with_brand + ' von ' + d.answers +
-          (d.answers === 1 ? ' Antwort' : ' Antworten') + ' nennen Marken · Median ' + median +
+          (d.answers === 1 ? ' Antwort' : ' Antworten') + ' nennen Marken · Median ' + median + periodChange(c && c.with_brand) +
           (d.answers < PHASE_MIN_ANSWERS ? '<span class="cvz-phase-thin"> · wenige Antworten</span>' : '') + '</span></div>';
       var bar;
       if (d.vendor_links > 0) {
@@ -15346,7 +15347,7 @@
           '<span style="width:' + pOnly.toFixed(1) + '%;background:' + BRAND_PHASE_COLORS.linkedOnly + ';"></span></div>' +
           '<div style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);margin-top:4px;">Ø ' + fmtAvg(d.vendor_links / d.answers) +
           ' verlinkte Anbieter pro Antwort (' + d.vendor_links + ' insgesamt): ' + d.vendor_named + ' genannt, ' +
-          d.vendor_linked_only + ' nur verlinkt</div>';
+          d.vendor_linked_only + ' nur verlinkt' + periodChange(c && c.vendor_named) + '</div>';
       } else {
         bar = '<div style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);">Keine Anbieter verlinkt' +
           (d.other_links ? ' (nur Behörden, Medien und andere Quellen)' : '') + '</div>';
@@ -15392,7 +15393,9 @@
       '<span><span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:5px;background:' + BRAND_PHASE_COLORS.linkedOnly + ';"></span>nur verlinkt (Inhalt genutzt, Marke nicht genannt)</span>';
     section.appendChild(legend);
 
-    channels.forEach(function (ch) { section.appendChild(renderBrandPhaseChannel(ch, bp.by_channel[ch])); });
+    var bpChg = jc.period_changes && jc.period_changes.brand_phases;
+    sub.insertAdjacentHTML('beforeend', ' ' + periodNoCompare(dashData, bpChg));
+    channels.forEach(function (ch) { section.appendChild(renderBrandPhaseChannel(ch, bp.by_channel[ch], bpChg && bpChg[ch])); });
 
     var note = document.createElement('p');
     note.className = 'cvz-card-placeholder-text';
@@ -16580,14 +16583,15 @@
 
     // Eigener Trichter
     var steps = [];
-    if (f.retrieval_known) steps.push(['In der Suche gefunden', f.retrieved, f.retrieval_known, presenceCountText(f.retrieved, f.retrieval_known).replace('Antworten', 'ChatGPT-Antworten') + ' mit eurer Seite in den Suchergebnissen', GLOSSARY.gefunden]);
-    steps.push(['Als Quelle verlinkt', f.cited, f.runs, presenceCountText(f.cited, f.runs), GLOSSARY.quelle]);
-    if (f.text_link_known) steps.push(['Im Text verlinkt', f.text_linked, f.text_link_known, presenceCountText(f.text_linked, f.text_link_known) + ': Link direkt im Antworttext', GLOSSARY.imText]);
-    steps.push(['Genannt', f.named, f.runs, presenceCountText(f.named, f.runs), GLOSSARY.genannt]);
+    if (f.retrieval_known) steps.push(['In der Suche gefunden', f.retrieved, f.retrieval_known, presenceCountText(f.retrieved, f.retrieval_known).replace('Antworten', 'ChatGPT-Antworten') + ' mit eurer Seite in den Suchergebnissen', GLOSSARY.gefunden, 'retrieved']);
+    steps.push(['Als Quelle verlinkt', f.cited, f.runs, presenceCountText(f.cited, f.runs), GLOSSARY.quelle, 'cited']);
+    if (f.text_link_known) steps.push(['Im Text verlinkt', f.text_linked, f.text_link_known, presenceCountText(f.text_linked, f.text_link_known) + ': Link direkt im Antworttext', GLOSSARY.imText, 'text_linked']);
+    steps.push(['Genannt', f.named, f.runs, presenceCountText(f.named, f.runs), GLOSSARY.genannt, 'named']);
     var fun = document.createElement('div');
-    fun.innerHTML = '<p class="cvz-presence-sub">Euer Weg in die Antwort</p><div class="cvz-presence-funnel">' + steps.map(function (st, i) {
+    var chg = jc.period_changes && jc.period_changes.funnel && jc.period_changes.funnel[ch];
+    fun.innerHTML = '<p class="cvz-presence-sub">Euer Weg in die Antwort ' + periodNoCompare(dashData, chg) + '</p><div class="cvz-presence-funnel">' + steps.map(function (st, i) {
       return '<div class="cvz-presence-step"><span class="lbl">' + (i + 1) + ' · ' + escapeHtml(st[0]) + (st[4] ? ' ' + tipHtml(st[4]) : '') + '</span>' +
-        '<span class="val">' + fmtPct(st[2] ? st[1] / st[2] * 100 : 0) + '</span><span class="det">' + escapeHtml(st[3]) + '</span></div>';
+        '<span class="val">' + fmtPct(st[2] ? st[1] / st[2] * 100 : 0) + '</span>' + periodChange(chg && chg[st[5]]) + '<span class="det">' + escapeHtml(st[3]) + '</span></div>';
     }).join('') + '</div>';
     section.appendChild(fun);
 

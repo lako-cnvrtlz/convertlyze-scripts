@@ -47,6 +47,7 @@
     quickLast14: 'Letzte 14 Tage',
     tooLittleData: 'Zu wenig Daten für diesen Zeitraum.',
     tooLittleShort: 'zu wenig Daten',
+    noCompare: 'Ohne Vergleich',
     needBoth: 'Bitte wähle Start und Ende des Zeitraums aus.',
     badDay: 'Bitte wähle gültige Tage aus.',
     endBeforeStart: 'Das Ende liegt vor dem Start des Zeitraums.',
@@ -229,6 +230,7 @@
     '.cvz-pf-btn { white-space: nowrap; }',
     '.cvz-pf-lines { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--cvz-text-muted); }',
     '.cvz-pf-fixed-note { margin: 4px 0 8px; font-size: 12px; color: var(--cvz-text-muted); }',
+    '.cvz-pf-no-compare { font-size: 12px; color: var(--cvz-text-muted); }',
     '.cvz-pf-field input { min-height: 40px; text-align: left; }',
     // Smartphone: Zeile über die ganze Breite, linksbündig. Die Auswahl ist so breit wie der Knopf, die Datumsfelder stehen
     // untereinander (Schrift 16 px, damit iOS nicht hineinzoomt) und der Zeitraum ist sofort lesbar.
@@ -270,6 +272,50 @@
     var p = el('p', 'cvz-pf-fixed-note', 'Gilt für ' + (windowText || FIXED_BLOCKS[key]) + ', unabhängig vom Zeitraum oben.');
     p.setAttribute('data-cvz-fixed-note', key);
     return p;
+  }
+
+  // Welcher Block im Tab Übersicht, Journey, Wettbewerb und Maßnahmen wie mit dem Vergleich umgeht (SPEC-013 AK-10, Tabelle in
+  // Abschnitt 4 der Spec). changes: Veränderungswerte (changeHtml), none: Kennzeichnung "Ohne Vergleich", hint: der Hinweis aus
+  // SPEC-006 genügt, weil der Block dem Zeitraum nicht folgt.
+  var COMPARE_BLOCKS = [
+    { key: 'overview_kpis', mode: 'changes', label: 'Übersicht: Kennzahlen und Bewegungen' },
+    { key: 'journey_trend', mode: 'changes', label: 'Journey: Trend-Abzeichen, Sichtbarkeitsfeld' },
+    { key: 'rolling', mode: 'changes', label: 'Gleitende Auswertung (Verlauf)' },
+    { key: 'weg_in_die_antwort', mode: 'changes', label: 'Euer Weg in die Antwort' },
+    { key: 'markentabelle', mode: 'changes', label: 'Markentabelle (Marken je Phase und Kanal)' },
+    { key: 'quellen_matrix', mode: 'changes', label: 'Quellen-Matrix' },
+    { key: 'wettbewerb', mode: 'changes', label: 'Wettbewerb' },
+    { key: 'massnahmenplan', mode: 'hint', label: 'Maßnahmenplan' },
+    { key: 'ki_wissens_check', mode: 'hint', label: 'KI-Wissens-Check' },
+  ];
+
+  function pct(v) { return typeof v === 'number' && isFinite(v) ? String(Math.round(v * 10) / 10).replace('.', ',') + ' %' : null; }
+
+  // Veränderung zum Vergleichszeitraum für eine Zeile (SPEC-013 AK-11): Pfeil und Prozentpunkte, bei zu wenigen Antworten
+  // "zu wenig Daten" ohne Pfeil. entry kommt aus period_changes (Backend, period_compare.py). Ohne Eintrag: leer.
+  function changeHtml(entry) {
+    if (!entry || typeof entry !== 'object') return '';
+    var base = 'cvz-journey-channel-delta ';
+    var now = pct(entry.rate) || 'unbekannt', before = pct(entry.previous_rate) || 'unbekannt';
+    var delta = entry.delta_pp;
+    var known = (entry.trend === 'up' || entry.trend === 'down' || entry.trend === 'stable') && typeof delta === 'number' && isFinite(delta);
+    var n = Number(entry.n) || 0, pn = Number(entry.previous_n) || 0;
+    if (!known) {
+      return '<span class="' + base + 'cvz-delta-flat" title="Im Vergleichszeitraum liegen noch zu wenige Antworten vor (jetzt ' + n + ', davor ' + pn + ').">' +
+        TEXT.tooLittleShort + '</span>';
+    }
+    var d = Math.round(delta);
+    var arrow = entry.trend === 'up' ? '▲' : entry.trend === 'down' ? '▼' : '→';
+    var cls = entry.trend === 'up' ? 'cvz-delta-up' : entry.trend === 'down' ? 'cvz-delta-down' : 'cvz-delta-flat';
+    var tip = 'Vorher: ' + before + ' bei ' + pn + ' Antworten, jetzt: ' + now + ' bei ' + n + ' Antworten.' +
+      (entry.trend === 'stable' ? ' Die Veränderung liegt im Rahmen der normalen Schwankung.' : '');
+    return '<span class="' + base + cls + '" title="' + tip + '">' + arrow + ' ' + (d > 0 ? '+' : '') + d + ' Pp</span>';
+  }
+
+  // Kennzeichnung für einen Block, der bei eingeschaltetem Vergleich keine Veränderungswerte hat (AK-10).
+  function noCompareHtml() {
+    injectStyles();
+    return '<span class="cvz-pf-no-compare">' + TEXT.noCompare + '</span>';
   }
 
   // Text für den Tooltip eines Blocks ohne Zeitbezug. Unbekannter Schlüssel: null.
@@ -505,5 +551,6 @@
     PRESETS: PRESETS, build: build, validate: validate, presetAvailable: presetAvailable, dataDays: dataDays,
     queryParams: queryParams, urlParams: urlParams, fromQuery: fromQuery, key: key, describe: describe,
     setMessage: setMessage, today: berlinToday, span: span, FIXED_BLOCKS: FIXED_BLOCKS, fixedNote: fixedNote, standText: standText,
+    COMPARE_BLOCKS: COMPARE_BLOCKS, changeHtml: changeHtml, noCompareHtml: noCompareHtml,
   };
 })();
