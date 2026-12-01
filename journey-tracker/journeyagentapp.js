@@ -9699,20 +9699,16 @@
   }
 
   // =========================================================================
-  // NEU (21.10.2026): Antwort-Ansicht für Prompts (ersetzt die aufklappende
-  // Tabellenzeile). Öffnet sich als großes Fenster über der Seite:
-  //   links:  die gespeicherte KI-Antwort als Chat, eure Marke und
-  //           Wettbewerber im Text markiert, darunter alle Antworten der
-  //           letzten 28 Tage als Punktleiste (ausgefüllt = zitiert)
-  //   rechts: KI-Umschalter mit Trefferquote, Quellen dieser Antwort,
-  //           häufigste Quellen über 28 Tage, Suchanfragen von ChatGPT,
-  //           Rolle und verknüpfte Änderungen
+  // Antwort-Ansicht für Prompts, ein großes Fenster über der Seite:
+  //   links:  die gespeicherte KI-Antwort als Chat, eure Marke und Wettbewerber im Text markiert, darunter alle
+  //           Antworten des gewählten Zeitraums als Punktleiste (ausgefüllt = zitiert)
+  //   rechts: KI-Umschalter mit Trefferquote, Quellen dieser Antwort, häufigste Quellen im Zeitraum,
+  //           Suchanfragen von ChatGPT, Rolle und verknüpfte Änderungen
   // Tastatur: ← / → ältere/neuere Antwort, Esc schließt.
   // Das Fenster hängt an document.body (nicht im App-Container), damit es
   // auch über Webflow-Elementen mit transform sauber fixiert bleibt.
   // =========================================================================
 
-  var PV_WINDOW_DAYS = 28;
   var PV_ENGINE_ICONS = { chat_gpt: 'chatgpt.com', gemini: 'gemini.google.com' };
 
   function pvFavicon(domain, size) {
@@ -9948,15 +9944,19 @@
     render();
   }
 
-  // GEÄNDERT (21.10.2026): alle geladenen Antworten (bis 15 je KI), nicht nur
-  // die der letzten 28 Tage. Vorher war bei einem Thema ohne neue Messungen
-  // (z. B. vor der Deaktivierung) fast nichts mehr zu sehen. Ältere Antworten
-  // tragen _old = true: sie sind ansehbar, zählen aber nicht in die Quote.
+  // Zeitraum der Prompt-Ansicht: der des offenen Themas (von und bis als Berliner Kalendertage), ohne Angabe die letzten N Tage bis heute.
+  function pvWindow() {
+    var d = state.dashboardDataCache[state.activeTopicId], p = d && !d._error && d.period, n = dashWindowDays(d);
+    var day = function (ms) { return new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); };
+    return { from: p ? p.from : day(Date.now() - (n - 1) * 86400000), to: p ? p.to : day(Date.now()), days: n, day: day };
+  }
+
+  // Alle geladenen Antworten (bis 15 je KI). Ältere oder spätere als der Zeitraum tragen _old = true: ansehbar, zählen aber nicht in die Quote.
   function pvRunsFor(data, engine) {
     var runs = ((data && data[engine]) || []).filter(function (r) { return !isNaN(new Date(r.collected_at).getTime()); });
     runs.sort(function (a, b) { return new Date(a.collected_at) - new Date(b.collected_at); }); // alt -> neu
-    var cutoff = Date.now() - PV_WINDOW_DAYS * 86400000;
-    runs.forEach(function (r) { r._old = new Date(r.collected_at).getTime() < cutoff; });
+    var w = pvWindow();
+    runs.forEach(function (r) { var d = w.day(new Date(r.collected_at).getTime()); r._old = d < w.from || d > w.to; });
     return runs;
   }
 
@@ -10104,7 +10104,7 @@
     summary.innerHTML =
       '<span class="cvz-pv-summary-main' + (totalCited ? ' cvz-pv-ok' : '') + '">' +
         (totalCited ? 'Verlinkt in ' + totalCited + ' von ' + totalRuns + ' Antworten' : 'In keiner von ' + totalRuns + ' Antworten verlinkt') +
-      '</span><span class="cvz-pv-summary-sub">letzte ' + PV_WINDOW_DAYS + ' Tage, ChatGPT und Gemini</span>';
+      '</span><span class="cvz-pv-summary-sub">' + winp('last', pvWindow().days) + ', ChatGPT und Gemini</span>';
     box.appendChild(summary);
     var pnPr = periodNote('prompts'); if (pnPr) box.appendChild(pnPr);
 
@@ -10129,7 +10129,7 @@
           '<span class="cvz-pv-when cvz-pv-when-first"><span class="cvz-pv-when-date">Antwort vom ' +
             when.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + '</span>' +
             '<span class="cvz-pv-when-sub">' + when.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr \u00b7 ' +
-              (isNewest ? 'neueste' : (runIdx + 1) + ' von ' + eng.runs.length) + (run._old ? ' \u00b7 älter als 28 Tage' : '') + '</span></span>' +
+              (isNewest ? 'neueste' : (runIdx + 1) + ' von ' + eng.runs.length) + (run._old ? ' \u00b7 außerhalb des Zeitraums' : '') + '</span></span>' +
           '<span class="cvz-pv-status cvz-pv-status-' + st.key + '" title="' + escapeHtml(st.key === 'cited' ? GLOSSARY.quelle : st.key === 'mentioned' ? GLOSSARY.genannt + ' Hier ohne Quelle.' : GLOSSARY.praesent) + '">' + escapeHtml(st.label) +
             (run.own_domain_recommended ? ' · empfohlen' : '') + '</span>' +
         '</div>' +
@@ -10167,7 +10167,7 @@
         '<div class="cvz-pv-stripnav">' +
           '<button type="button" class="cvz-pv-stepbtn" data-cvz-pv-step="-1"' + (runIdx <= 0 ? ' disabled' : '') + ' aria-label="Ältere Antwort">\u2039 Ältere<span class="cvz-pv-step-long"> Antwort</span></button>' +
           '<span class="cvz-pv-stripnav-pos"><strong>' + escapeHtml(whenShort) + '</strong>' +
-            '<small>Antwort ' + (runIdx + 1) + ' von ' + eng.runs.length + (run._old ? ' \u00b7 älter als 28 Tage' : '') + '</small></span>' +
+            '<small>Antwort ' + (runIdx + 1) + ' von ' + eng.runs.length + (run._old ? ' \u00b7 außerhalb des Zeitraums' : '') + '</small></span>' +
           '<button type="button" class="cvz-pv-stepbtn" data-cvz-pv-step="1"' + (isNewest ? ' disabled' : '') + ' aria-label="Neuere Antwort">Neuere<span class="cvz-pv-step-long"> Antwort</span> \u203a</button>' +
         '</div>';
       stage.appendChild(strip);
@@ -10178,9 +10178,9 @@
     stage.insertAdjacentHTML('afterbegin', '<div class="cvz-pv-engine-tabs" role="tablist" aria-label="KI-System">' + engines.map(function (e) {
       var pct = e.windowRuns.length ? Math.round(e.cited / e.windowRuns.length * 100) : 0;
       var sub = e.windowRuns.length ? e.cited + ' von ' + e.windowRuns.length + ' verlinkt'
-        : (e.runs.length ? 'keine in 28 Tagen' : 'noch keine Antwort');
+        : (e.runs.length ? 'keine ' + winp('inLast', pvWindow().days) : 'noch keine Antwort');
       return '<button type="button" role="tab" aria-selected="' + (e.id === eng.id) + '" class="cvz-pv-engine-tab' + (e.id === eng.id ? ' cvz-pv-engine-tab-active' : '') + '" data-cvz-pv-engine="' + e.id + '"' + (e.runs.length ? '' : ' disabled') +
-        ' title="' + escapeHtml(e.label + ': ' + sub + (e.windowRuns.length ? ' (28 Tage)' : '')) + '">' +
+        ' title="' + escapeHtml(e.label + ': ' + sub + (e.windowRuns.length ? ' (' + winp('plain', pvWindow().days) + ')' : '')) + '">' +
         '<span class="cvz-pv-engine-icon">' + pvFavicon(PV_ENGINE_ICONS[e.id], 16) + '</span>' +
         '<span class="cvz-pv-engine-tab-text"><strong>' + escapeHtml(e.label) + '</strong><small>' + escapeHtml(sub) + '</small></span>' +
         '<span class="cvz-pv-engine-bar"><i style="width:' + pct + '%"></i></span>' +
@@ -10234,7 +10234,7 @@
       // Häufigste Quellen über alle Antworten dieser KI im Zeitraum
       var counts = {}, isComp = {};
       var topRuns = eng.windowRuns.length ? eng.windowRuns : eng.runs;
-      var topLabel = eng.windowRuns.length ? PV_WINDOW_DAYS + ' Tage' : 'alle geladenen Antworten';
+      var topLabel = eng.windowRuns.length ? winp('plain', pvWindow().days) : 'alle geladenen Antworten';
       topRuns.forEach(function (r) {
         var inRun = {};
         (r.sources || []).forEach(function (s) {
@@ -12669,7 +12669,7 @@
     if (!agg.length) {
       html += '<p class="cvz-card-placeholder-text" style="margin-top:10px;">In dieser Auswahl wurden keine fremden Domains verlinkt.</p>';
     }
-    html += '<p class="cvz-sm-foot">Zeitraum: ' + escapeHtml(winp('last', (dashData && dashData.prompt_source_matrix_window_days) || 28)) + ', Kanal: ' + escapeHtml(activeChannelLabel()) + '. Typ, Zusammenfassung und Differenzierung ' +
+    html += '<p class="cvz-sm-foot">Zeitraum: ' + escapeHtml(winp('last', (dashData && dashData.prompt_source_matrix_window_days) || dashWindowDays(dashData))) + ', Kanal: ' + escapeHtml(activeChannelLabel()) + '. Typ, Zusammenfassung und Differenzierung ' +
       'liegen nur für die meistverlinkten Domains je Phase vor.</p>';
 
     var box = document.createElement('div');
@@ -15389,7 +15389,7 @@
     var note = document.createElement('p');
     note.className = 'cvz-card-placeholder-text';
     note.style.cssText = 'font-size:11px;margin-top:4px;';
-    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche, ' + winp('last', bp.window_days || 28) +
+    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche, ' + winp('last', bp.window_days || dashWindowDays(dashData)) +
       '. Als Anbieter zählen Unternehmen und Produkte aus dem Thema, keine Behörden, Medien oder Verzeichnisse.';
     section.appendChild(note);
     return section;
