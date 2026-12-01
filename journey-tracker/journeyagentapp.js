@@ -6095,15 +6095,12 @@
 
     // Keywords und Fragen trennen. Fragen = PAA (von Google) + KI-Problemfragen.
     var allQueries = detail.search_queries || [];
-    var thematicKws = allQueries.filter(function (q) {
-      return q.source !== 'gsc_near_miss' && q.source !== 'paa' && q.source !== 'problem_question';
-    });
+    var thematicKws = keywordTableRows(allQueries);
     var questionRows = allQueries.filter(function (q) {
       return q.source === 'paa' || q.source === 'problem_question';
     });
     // NEU (13.11.2026): echte GSC-Position auch bei doppelt gespeicherten Keywords, siehe enrichKeywordsWithGsc.
     var gscSourceRows = allQueries.filter(function (q) { return q.source === 'gsc_near_miss'; });
-    thematicKws = enrichKeywordsWithGsc(thematicKws, gscSourceRows);
     questionRows = enrichKeywordsWithGsc(questionRows, gscSourceRows);
     var gscFiltered = filterGscByTopicRelevance(detail.gsc_rows, detail);
 
@@ -8779,6 +8776,7 @@
         keep = Object.assign({}, keep, { gsc_position: other.gsc_position, gsc_impressions: other.gsc_impressions,
           gsc_clicks: other.gsc_clicks, page_url: keep.page_url || other.page_url || null });
       }
+      if (keep.search_volume == null && other.search_volume != null) keep = Object.assign({}, keep, { search_volume: other.search_volume });
       if (keep.organic_rank == null && other.organic_rank != null) {
         keep = Object.assign({}, keep, { organic_rank: other.organic_rank });
       }
@@ -8869,17 +8867,13 @@
     return state.dataTableFilter[table] || {};
   }
 
-  // GEÄNDERT (13.11.2026): Positionsgruppen heißen jetzt genau wie die Spalte "Eure Position".
-  // Vorher landeten "nicht in Top 20" (geprüft, nicht gefunden) und "nicht geprüft" in einer Gruppe,
-  // das wirkte kaputt. 1000 = "nicht in Top x" (siehe keywordOwnPosition), null = noch nicht geprüft.
+  // Positionsgruppen folgen den Stufen der Einschätzung (keyword_status.py), die Position auf eine Nachkommastelle
+  // gerundet. 1000 = "nicht in Top x" (siehe keywordOwnPosition), null = noch nicht geprüft.
   function positionBucket(pos) {
     if (pos == null || isNaN(Number(pos))) return 'ungeprueft';
-    pos = Number(pos);
+    pos = Math.round(Number(pos) * 10) / 10;
     if (pos >= 1000) return 'nicht_top';
-    if (pos <= 10) return 'top10';
-    if (pos <= 20) return '11_20';
-    if (pos <= 50) return '21_50';
-    return '51plus';
+    return pos <= 10 ? 'top10' : pos <= 20 ? '11_20' : pos <= 40 ? '21_40' : pos <= 70 ? '41_70' : '71plus';
   }
 
   function positionBucketOk(pos, bucket) {
@@ -8889,8 +8883,8 @@
 
   // Auswahlliste "Position" mit Anzahl je Gruppe. Leere Gruppen fallen weg (außer der gerade gewählten).
   function positionFilterOptions(rows, getPos, depth, selected) {
-    var labels = [['top10', 'Top 10'], ['11_20', 'Platz 11–20'], ['21_50', 'Platz 21–50'], ['51plus', 'ab Platz 51'],
-      ['nicht_top', 'nicht in Top ' + (depth || 10)], ['ungeprueft', 'noch nicht geprüft']];
+    var labels = [['top10', 'Top 10'], ['11_20', 'Platz 11 bis 20'], ['21_40', 'Platz 21 bis 40'], ['41_70', 'Platz 41 bis 70'],
+      ['71plus', 'ab Platz 71'], ['nicht_top', 'nicht in Top ' + (depth || 10)], ['ungeprueft', 'noch nicht geprüft']];
     var counts = {};
     (rows || []).forEach(function (r) {
       var b = positionBucket(getPos(r));
@@ -8902,6 +8896,12 @@
       if (n > 0 || selected === l[0]) opts.push([l[0], l[1] + ' (' + n + ')']);
     });
     return opts;
+  }
+
+  // Filterfelder "Position" und "AI Overview", gleich für Keywords, Fragen und Search Console.
+  function dataTableFilterFields(table, rows, getPos, depth) {
+    return [{ key: 'pos', label: 'Position', options: positionFilterOptions(rows, getPos, depth, dataTableFilter(table).pos) },
+      { key: 'aio', label: 'AI Overview', options: AIO_FILTER_OPTIONS }];
   }
 
   // NEU (13.11.2026): In search_queries kann dasselbe Keyword doppelt stehen, z. B. als seed_keyword
@@ -8931,13 +8931,32 @@
     });
   }
 
-  // Filtert Keyword-/Fragen-Zeilen nach Text, Einschätzung, AI Overview und Position.
+  // Zeilen der Tabelle "Thematisch passende Keywords": gepflegte Keywords und die Search-Console-Anfragen, die das
+  // Backend freigibt (show_in_keyword_table, ab 10 Impressionen). Fragen stehen im Tab "Fragen".
+  function keywordTableRows(allQueries) {
+    var gsc = allQueries.filter(function (q) { return q.source === 'gsc_near_miss'; });
+    var rows = allQueries.filter(function (q) {
+      if (q.source === 'paa' || q.source === 'problem_question') return false;
+      return q.source !== 'gsc_near_miss' || q.show_in_keyword_table === true;
+    });
+    return enrichKeywordsWithGsc(rows, gsc);
+  }
+
+  // Link auf die rankende Seite: Pfad ohne Domain, auf 40 Zeichen gekürzt. Nur http und https werden Links.
+  function renderPageUrlCell(url) {
+    var u = String(url || '');
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) return escapeHtml(u.slice(0, 40));
+    return '<a href="' + escapeHtml(u) + '" target="_blank" rel="noopener" class="cvz-gsc-page-url" title="' + escapeHtml(u) + '">' +
+      escapeHtml(u.replace(/^https?:\/\/[^\/]+/, '').slice(0, 40) || '/') + '</a>';
+  }
+
+  // Filtert Keyword-/Fragen-Zeilen nach Text, AI Overview und Position.
   function filterKeywordRows(table, rows) {
     var f = dataTableFilter(table);
     var q = (f.q || '').trim().toLowerCase();
     return rows.filter(function (k) {
       if (q && String(k.keyword || '').toLowerCase().indexOf(q) === -1) return false;
-      if (f.status && k.keyword_status !== f.status) return false;
       if (f.aio && getAiOverviewStatus(k).status !== f.aio) return false;
       if (f.pos && !positionBucketOk(keywordOwnPosition(k), f.pos)) return false;
       return true;
@@ -9043,17 +9062,8 @@
     // NEU (13.11.2026): Filterleiste und Sortierung, siehe DATA_TABLE_COLUMNS.
     var tableKey = opts.tableKey || 'keywords';
     var totalCount = keywords.length;
-    var statusOptions = [['', 'Einschätzung: alle']], statusLabels = {};
-    keywords.forEach(function (k) { if (k.keyword_status && k.keyword_status_label && k.source !== 'paa') statusLabels[k.keyword_status] = k.keyword_status_label.replace(/\s*\(Position [^)]*\)$/, ''); });
-    ['rankt_bereits', 'knapp_seite_1', 'weit_hinten', 'sehr_weit_hinten', 'nachfrage_unsichtbar', 'reine_idee'].forEach(function (st) {
-      if (statusLabels[st]) statusOptions.push([st, statusLabels[st]]);
-    });
-    var filterFields = [];
-    if (statusOptions.length > 2) filterFields.push({ key: 'status', label: 'Einschätzung', options: statusOptions });
     var posDetail = state.topicDetailCache && state.topicDetailCache[state.activeTopicId];
-    filterFields.push({ key: 'pos', label: 'Eure Position', options: positionFilterOptions(keywords, keywordOwnPosition,
-      (posDetail && posDetail.serp_check_depth) || 10, dataTableFilter(tableKey).pos) });
-    filterFields.push({ key: 'aio', label: 'AI Overview', options: AIO_FILTER_OPTIONS });
+    var filterFields = dataTableFilterFields(tableKey, keywords, keywordOwnPosition, (posDetail && posDetail.serp_check_depth) || 10);
     keywords = filterKeywordRows(tableKey, keywords);
     section.appendChild(renderDataTableFilterBar(tableKey, tableKey === 'fragen' ? 'Fragen durchsuchen …' : 'Keywords durchsuchen …',
       filterFields, keywords.length, totalCount));
@@ -9160,21 +9170,11 @@
     kwList = applyDataTableSort(tableKey, kwList);  // NEU (13.11.2026): Sortierung je Phasen-Gruppe
     var table = document.createElement('table');
     table.className = 'cvz-table' + (enableExpansion ? ' cvz-table-clickable' : '');
-    // GEÄNDERT (25.09.2026): feste Breiten auf den Nicht-Keyword-Spalten.
-    // Jede Journey-Phase rendert ihre eigene <table>; ohne feste Breiten
-    // berechnet der Browser die Spaltenbreiten pro Tabelle unabhängig vom
-    // Inhalt, dadurch standen "Suchvolumen/Monat" & Co. in jeder Phase an
-    // einer anderen Position. Mit festen Breiten fluchten alle Tabellen.
-    // GEÄNDERT (25.09.2026): Keyword-Spalte hat jetzt eine feste Breite
-    // (340px), die Quelle-Spalte bekommt stattdessen den Restplatz. Vorher
-    // war es umgekehrt: Keyword nahm allen freien Platz, die übrigen Spalten
-    // wurden nach rechts gedrückt, und das Einschätzungs-Badge (breiter als
-    // die alten 230px) lief in die Quelle-Spalte hinein. min-width sorgt
-    // dafür, dass auf schmalen Bildschirmen horizontal gescrollt wird,
-    // statt dass Spalten zusammengequetscht werden.
-    // GEÄNDERT (01.10.2026): 920px -> 1050px wegen neuer Spalte "AI Overview".
-    // GEÄNDERT (02.10.2026): 1050px -> 1170px wegen neuer Spalte "Eure Position".
-    table.style.minWidth = '1170px';
+    // Feste Spaltenbreiten, weil jede Journey-Phase ihre eigene <table> rendert: Ohne sie berechnet der Browser die
+    // Breiten je Tabelle neu, und die Spalten stehen in jeder Phase woanders. Die Keyword-Spalte hat 340px, die
+    // Spalte "Quelle" den Rest. Auf schmalen Bildschirmen scrollt die Tabelle seitlich.
+    // Summe der Spaltenbreiten: darunter scrollt die Tabelle seitlich.
+    table.style.minWidth = '1400px';
     table.innerHTML =
       '<thead><tr>' +
         sortableTh(tableKey, 'keyword', tableKey === 'fragen' ? 'Frage' : 'Keyword', 'width:340px;') +
@@ -9182,6 +9182,7 @@
         // NEU (02.10.2026): eigene Google-Position (GSC, sonst SERP-Check)
         sortableTh(tableKey, 'position', 'Eure Position', 'width:120px;text-align:right;') +
         '<th style="width:300px;padding-left:24px;">Einschätzung</th>' +
+        '<th style="width:230px;">Rankende Seite</th>' +
         // NEU (01.10.2026): AI Overview ja/nein/noch nicht geprüft
         '<th style="width:130px;">AI Overview</th>' +
         '<th>Quelle</th>' +
@@ -9235,6 +9236,7 @@
               escapeHtml(kw.keyword_status_label) + '</span>'
             : '') +
         '</td>' +
+        '<td class="cvz-gsc-cell-url">' + renderPageUrlCell(kw.page_url) + '</td>' +
         '<td>' + renderAiOverviewCell(kw) + '</td>' +
         '<td style="color:var(--cvz-text-muted,#8b98a5);">' + escapeHtml(KEYWORD_SOURCE_LABELS[kw.source] || kw.source) + '</td>' +
         '<td style="white-space:nowrap;text-align:right;">' +
@@ -9245,7 +9247,7 @@
       if (canExpand && state.expandedKeywordId === rowId) {
         var expTr = document.createElement('tr');
         var expTd = document.createElement('td');
-        expTd.colSpan = 7;
+        expTd.colSpan = 8;
         expTd.appendChild(renderKeywordExpansion(kw, rowId, changelogEntries));
         expTr.appendChild(expTd);
         tbody.appendChild(expTr);
@@ -11575,7 +11577,7 @@
     heading.textContent = 'Google-Search-Console-Performance';
     gscHeadRow.appendChild(heading);
     gscHeadRow.appendChild(makeTip(
-      'Hier siehst du die Suchanfragen aus eurer Google Search Console (letzte 90 Tage), die zum Thema passen, mit Klicks, Impressionen und Durchschnittsposition. "Knapp an Seite 1" heißt: ab Position 15 und mindestens 30 Impressionen. Diese Seiten schrammen knapp an Seite 1 vorbei und lassen sich mit gezielter Optimierung oft schnell verbessern.'
+      'Hier siehst du die Suchanfragen aus eurer Google Search Console (letzte 90 Tage), die zum Thema passen, mit Klicks, Impressionen und Durchschnittsposition. "Knapp an Seite 1" heißt: Platz 11 bis 20 und mindestens 10 Impressionen. Diese Seiten schrammen knapp an Seite 1 vorbei und lassen sich mit gezielter Optimierung oft schnell verbessern.'
     ));
     section.appendChild(gscHeadRow);
     var pnGd = periodNote('gsc_daten'); if (pnGd) section.appendChild(pnGd);
@@ -11585,6 +11587,7 @@
     refreshBtn.className = 'cvz-create-toggle-btn';
     refreshBtn.setAttribute('data-cvz-refresh-gsc', topicId);
     refreshBtn.disabled = state.isRefreshingGsc;
+    refreshBtn.style.marginBottom = '12px';
     refreshBtn.textContent = state.isRefreshingGsc ? 'Wird nachgezogen \u2026' : 'GSC-Daten jetzt nachziehen';
     section.appendChild(refreshBtn);
 
@@ -11607,10 +11610,8 @@
     var gscTotal = gscRows.length;
     var allGscRows = gscRows;
     gscRows = applyDataTableSort('gsc', filterGscRows(gscRows));
-    section.appendChild(renderDataTableFilterBar('gsc', 'Suchanfrage oder URL durchsuchen …', [
-      { key: 'pos', label: 'Position', options: positionFilterOptions(allGscRows, function (r) { return r.position; }, 10, dataTableFilter('gsc').pos) },
-      { key: 'aio', label: 'AI Overview', options: AIO_FILTER_OPTIONS },
-    ], gscRows.length, gscTotal));
+    section.appendChild(renderDataTableFilterBar('gsc', 'Suchanfrage oder URL durchsuchen …',
+      dataTableFilterFields('gsc', allGscRows, function (r) { return r.position; }, 10), gscRows.length, gscTotal));
     if (gscRows.length === 0) {
       var gscNoHit = document.createElement('p');
       gscNoHit.className = 'cvz-card-placeholder-text';
@@ -11648,10 +11649,7 @@
       tr.setAttribute('data-cvz-gsc-toggle', rowId);
       tr.setAttribute('data-cvz-gsc-text', row.query);
       if (row.id) tr.setAttribute('data-cvz-kv-open', row.id);
-      var pageUrlHtml = row.page_url
-        ? '<a href="' + escapeHtml(row.page_url) + '" target="_blank" rel="noopener" class="cvz-gsc-page-url" title="' + escapeHtml(row.page_url) + '">' +
-            escapeHtml(row.page_url.replace(/^https?:\/\/[^\/]+/, '').slice(0, 40) || '/') + '</a>'
-        : '-';
+      var pageUrlHtml = renderPageUrlCell(row.page_url) || '-';
       tr.innerHTML =
         '<td class="cvz-row-title">' + escapeHtml(row.query) + '</td>' +
         '<td class="cvz-gsc-cell-url">' + pageUrlHtml + '</td>' +
