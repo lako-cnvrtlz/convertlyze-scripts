@@ -85,7 +85,7 @@
     summaryDetailsOpen: false,
     knowledgeDetailsOpen: false,   // NEU (06.11.2026): Auf-/Zu-Zustand des KI-Wissens-Checks im Tab Situation
     topicDetailCache: {},
-    actionListOpen: {},            // aufgeklappte Maßnahmen (action-list.js), nur im Speicher
+    actionListOpen: {}, doneOpen: false,   // aufgeklappte Maßnahmen (action-list.js) und Abschnitt Erledigt, nur im Speicher
     isLoadingDetail:  false,
     activePersonaFilter: null,
     domainDashboardCache: {},
@@ -20184,10 +20184,12 @@
   // über den Titel: Beim Abhaken legt das Backend eine Änderung mit genau
   // diesem Titel an. Ohne Treffer steht dort ehrlich "noch nicht gemessen".
   function renderDoneActionItems(doneItems, detail) {
-    var section = document.createElement('div');
+    var section = document.createElement('details');
     section.className = 'cvz-done-section';
+    section.open = !!state.doneOpen;
+    section.addEventListener('toggle', function () { state.doneOpen = section.open; });
     section.innerHTML =
-      '<p class="cvz-tab-intro-eyebrow">Umgesetzt (' + doneItems.length + ')</p>' +
+      '<summary class="cvz-ac-toggle" style="padding:0;">Erledigt (' + doneItems.length + ')</summary>' +
       '<h3 class="cvz-done-q">Was ihr schon umgesetzt habt und was es gebracht hat</h3>' +
       '<p class="cvz-card-placeholder-text" style="margin:0 0 6px;">Die Wirkung wird frühestens 4 Wochen nach der Umsetzung bewertet. ' +
         'Sie zeigt einen zeitlichen Zusammenhang, keinen Beweis.</p>';
