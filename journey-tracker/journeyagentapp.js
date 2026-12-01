@@ -85,6 +85,7 @@
     summaryDetailsOpen: false,
     knowledgeDetailsOpen: false,   // NEU (06.11.2026): Auf-/Zu-Zustand des KI-Wissens-Checks im Tab Situation
     topicDetailCache: {},
+    actionListOpen: {},            // aufgeklappte Maßnahmen (action-list.js), nur im Speicher
     isLoadingDetail:  false,
     activePersonaFilter: null,
     domainDashboardCache: {},
@@ -19699,9 +19700,6 @@
     var IMPACT_LABEL_MAP = { hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' };
 
     var ap = detail.action_plan || {};
-    // DIAGNOSE-LOG (17.09.2026): zeigt im Browser-DevTools-Console was der Server liefert.
-    // Kann nach Bestätigung dass alles funktioniert wieder entfernt werden.
-    console.log('[CVZ] renderAktionsplanTab, action_plan vom Server:', JSON.stringify(ap).slice(0, 500));
     var items = ap.items || [];
     // NEU (17.09.2026): erledigte Items: Array mit 0-basierten Original-Indizes
     var completedIndices = ap.completed_item_indices || [];
@@ -19838,6 +19836,8 @@
         groups[ph].push(item);
       });
 
+      // Mit action-list.js stehen die Maßnahmen als eingeklappte Liste da, die Karten bleiben als Rückfall.
+      var useList = !!(window.CvzActionList && window.CvzActionList.render), listGroups = [];
       PHASE_ORDER.forEach(function (ph) {
         if (!groups[ph] || groups[ph].length === 0) return;
         // GEÄNDERT (15.11.2026): zurückgestellte Maßnahmen ans Ende der Phase
@@ -19862,7 +19862,7 @@
         phHdr.appendChild(phLbl);
         phSection.appendChild(phHdr);
 
-        var phList = document.createElement('div');
+        var phList = document.createElement('div'), listItems = [];
         phList.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
 
         phItems.forEach(function (item, cardIdx) {
@@ -19871,9 +19871,9 @@
           var isCompleted = completedIndices.indexOf(origIdx) !== -1;
 
           var card = document.createElement('div');
-          card.className = 'cvz-card';
+          card.className = useList ? '' : 'cvz-card';
           card.style.cssText = 'padding:0;overflow:hidden;min-width:0;max-width:100%;' + (isCompleted ? 'opacity:0.45;' : '') +
-            (item._status === 'zurueckgestellt' ? 'opacity:0.7;' : '');
+            (item._status === 'zurueckgestellt' && !useList ? 'opacity:0.7;' : '');
 
           var impactLvl = (item.impact || 'mittel').toLowerCase();
           var impColor  = IMPACT_COLOR_MAP[impactLvl] || '#d97706';
@@ -19907,28 +19907,24 @@
           hdr.appendChild(spacer);
 
           // GEÄNDERT (15.11.2026): Status-Auswahl statt "Als erledigt markieren"
-          if (item.carried_over) {
-            var coBadge = document.createElement('span');
-            coBadge.className = 'cvz-am-badge';
-            coBadge.textContent = 'Aus dem letzten Plan';
-            coBadge.title = 'Diese Maßnahme war in Arbeit oder zurückgestellt und bleibt deshalb im neuen Plan.';
-            hdr.appendChild(coBadge);
-          }
-          hdr.appendChild(renderActionStatusControl(state.activeTopicId, {
+          var coNote = item.carried_over ? { text: 'Aus dem letzten Plan', title: 'Diese Maßnahme war in Arbeit oder zurückgestellt und bleibt deshalb im neuen Plan.' } : null;
+          if (coNote) { var coBadge = document.createElement('span'); coBadge.className = 'cvz-am-badge'; coBadge.textContent = coNote.text; coBadge.title = coNote.title; hdr.appendChild(coBadge); }
+          var stOpts = {
             ref: planItemRef(item, origIdx),
             status: item._status || (isCompleted ? 'erledigt' : 'offen'),
             kind: 'plan',
             available: !!apActivity.available,
             plan: { index: origIdx, title: item.title, phase: item.phase },
-          }));
-          card.appendChild(hdr);
+          };
+          hdr.appendChild(renderActionStatusControl(state.activeTopicId, stOpts));
+          if (!useList) card.appendChild(hdr);
 
           // ---- Body ----
           var body = document.createElement('div');
           body.style.cssText = 'padding:14px 16px;display:flex;flex-direction:column;gap:14px;';
 
           // Title. NEU (17.09.2026): durchgestrichen wenn erledigt
-          if (item.title) {
+          if (item.title && !useList) {
             var titleEl = document.createElement('p');
             titleEl.style.cssText = 'margin:0;font-size:15px;font-weight:700;line-height:1.4;color:var(--cvz-text-muted,#8b98a5);' + (isCompleted ? 'text-decoration:line-through;' : '');
             titleEl.textContent = item.title;
@@ -20094,25 +20090,25 @@
           // NEU (15.11.2026): Kommentar-Verlauf
           var apComments = renderActionComments(state.activeTopicId, planItemRef(item, origIdx));
           if (apComments) card.appendChild(apComments);
-          phList.appendChild(card);
+          if (useList) {
+            listItems.push({ key: stOpts.ref, rank: '#' + (item.priority || (cardIdx + 1)), title: item.title, impact: { label: impLabel, color: impColor },
+              category: catLabel, note: coNote && coNote.text, noteTitle: coNote && coNote.title, faded: item._status === 'zurueckgestellt',
+              stOpts: stOpts, card: card });
+          } else phList.appendChild(card);
         });
 
-        phSection.appendChild(phList);
-        wrap.appendChild(phSection);
+        if (useList) { listGroups.push({ label: phLbl.textContent, color: phColor, items: listItems }); return; }
+        phSection.appendChild(phList); wrap.appendChild(phSection);
       });
+      if (useList && listGroups.length) {
+        wrap.appendChild(window.CvzActionList.render({ groups: listGroups, open: state.actionListOpen,
+          renderStatus: function (li) { return renderActionStatusControl(state.activeTopicId, li.stOpts); },
+          renderBody: function (li) { return li.card; } }));
+      }
 
       if (discardedItems.length) wrap.appendChild(renderDiscardedActionItems(discardedItems));
       if (doneItems.length) wrap.appendChild(renderDoneActionItems(doneItems, detail));
     }
-
-    // ENTFERNT (20.09.2026): "Plattformen mit Veröffentlichungs-Chance" stand
-    // hier direkt über der neuen Outreach-Targets-Sektion und deckte im Kern
-    // dieselbe Frage ab ("wo können wir veröffentlichen"), nur aus einer
-    // anderen, schmaleren Datenquelle (source_profiles statt der dedizierten
-    // outreach_targets.py-Logik mit Bewertungsportale/Medien/Community-
-    // Gruppierung). Zwei Listen mit vermutlich überlappenden Domains
-    // nebeneinander wirkten nicht vollständiger, sondern unklar. Die
-    // strukturierte Sektion unten bleibt die einzige Quelle dafür.
 
     // NEU (20.09.2026): Mögliche Ziele für Bewertungen und Digital PR
     // (outreach_targets.py), war bisher nur als Funktion vorhanden, wurde
