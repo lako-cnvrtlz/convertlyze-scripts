@@ -429,6 +429,26 @@
     });
     panel.appendChild(group);
 
+    // Der Haken steht vor dem freien Zeitraum: Er wirkt sofort und schließt die Auswahl wie ein Preset.
+    var cmpSection = el('div', 'cvz-pf-section');
+    var cmpLabel = el('label', 'cvz-pf-compare');
+    var cmp = document.createElement('input');
+    cmp.type = 'checkbox';
+    cmp.checked = sel.compare === true;
+    cmp.disabled = loading;
+    cmp.setAttribute('data-cvz-period-compare', '');
+    cmp.addEventListener('change', function () {
+      ui.message = '';
+      ui.open = false;
+      sync();
+      apply(Object.assign({}, sel, { compare: cmp.checked }));
+    });
+    cmpLabel.appendChild(cmp);
+    cmpLabel.appendChild(document.createTextNode(TEXT.compare));
+    cmpSection.appendChild(cmpLabel);
+    panel.appendChild(cmpSection);
+
+
     var custom = el('div', 'cvz-pf-section');
     custom.appendChild(el('p', 'cvz-pf-heading', TEXT.custom));
     var dates = el('div', 'cvz-pf-dates');
@@ -469,6 +489,8 @@
     ok.addEventListener('click', function () {
       ui.from = fromIn.value;
       ui.to = toIn.value;
+      // Ohne Datum gibt es nichts zu übernehmen (Preset und Haken wirken schon beim Klick): Auswahl nur schließen.
+      if (!ui.from && !ui.to) { ui.message = ''; ui.open = false; sync(); return; }
       var next = { mode: 'custom', from: ui.from, to: ui.to, compare: sel.compare === true };
       var check = validate(next, firstDay, today);
       if (!check.ok) { showMessage(check.message); return; }
@@ -480,21 +502,6 @@
     custom.appendChild(row);
     panel.appendChild(custom);
 
-    var cmpSection = el('div', 'cvz-pf-section');
-    var cmpLabel = el('label', 'cvz-pf-compare');
-    var cmp = document.createElement('input');
-    cmp.type = 'checkbox';
-    cmp.checked = sel.compare === true;
-    cmp.disabled = loading;
-    cmp.setAttribute('data-cvz-period-compare', '');
-    cmp.addEventListener('change', function () {
-      ui.message = '';
-      apply(Object.assign({}, sel, { compare: cmp.checked }));
-    });
-    cmpLabel.appendChild(cmp);
-    cmpLabel.appendChild(document.createTextNode(TEXT.compare));
-    cmpSection.appendChild(cmpLabel);
-    panel.appendChild(cmpSection);
     anchor.appendChild(panel);
     root.appendChild(anchor);
 
