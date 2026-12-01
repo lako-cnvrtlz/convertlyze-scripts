@@ -48,7 +48,7 @@
     tooLittleData: 'Zu wenig Daten für diesen Zeitraum.',
     tooLittleShort: 'zu wenig Daten',
     noCompare: 'Ohne Vergleich',
-    needBoth: 'Bitte wähle Start und Ende des Zeitraums aus.',
+    needBoth: 'Bitte wähle Start und Ende des Zeitraums aus. Der Haken für den Vergleich wirkt sofort und braucht kein Übernehmen.',
     badDay: 'Bitte wähle gültige Tage aus.',
     endBeforeStart: 'Das Ende liegt vor dem Start des Zeitraums.',
     tooShort: 'Der Zeitraum muss mindestens ' + MIN_DAYS + ' Tage lang sein.',
@@ -429,6 +429,24 @@
     });
     panel.appendChild(group);
 
+    // Der Haken steht vor dem freien Zeitraum: Er wirkt sofort und braucht kein "Übernehmen" (das gilt nur für die Datumsfelder).
+    var cmpSection = el('div', 'cvz-pf-section');
+    var cmpLabel = el('label', 'cvz-pf-compare');
+    var cmp = document.createElement('input');
+    cmp.type = 'checkbox';
+    cmp.checked = sel.compare === true;
+    cmp.disabled = loading;
+    cmp.setAttribute('data-cvz-period-compare', '');
+    cmp.addEventListener('change', function () {
+      ui.message = '';
+      apply(Object.assign({}, sel, { compare: cmp.checked }));
+    });
+    cmpLabel.appendChild(cmp);
+    cmpLabel.appendChild(document.createTextNode(TEXT.compare));
+    cmpSection.appendChild(cmpLabel);
+    panel.appendChild(cmpSection);
+
+
     var custom = el('div', 'cvz-pf-section');
     custom.appendChild(el('p', 'cvz-pf-heading', TEXT.custom));
     var dates = el('div', 'cvz-pf-dates');
@@ -480,21 +498,6 @@
     custom.appendChild(row);
     panel.appendChild(custom);
 
-    var cmpSection = el('div', 'cvz-pf-section');
-    var cmpLabel = el('label', 'cvz-pf-compare');
-    var cmp = document.createElement('input');
-    cmp.type = 'checkbox';
-    cmp.checked = sel.compare === true;
-    cmp.disabled = loading;
-    cmp.setAttribute('data-cvz-period-compare', '');
-    cmp.addEventListener('change', function () {
-      ui.message = '';
-      apply(Object.assign({}, sel, { compare: cmp.checked }));
-    });
-    cmpLabel.appendChild(cmp);
-    cmpLabel.appendChild(document.createTextNode(TEXT.compare));
-    cmpSection.appendChild(cmpLabel);
-    panel.appendChild(cmpSection);
     anchor.appendChild(panel);
     root.appendChild(anchor);
 
