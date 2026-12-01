@@ -16623,7 +16623,7 @@
       var maxRate = Math.max.apply(null, shown.map(function (b) { return b.rate || 0; }).concat([1]));
       var html = '<div class="cvz-presence-table-wrap"><table class="cvz-presence-table"><thead><tr>' +
         '<th scope="col">Marke</th><th scope="col">Präsenz</th><th scope="col" class="num">genannt</th>' +
-        '<th scope="col" class="num">als Quelle verlinkt</th><th scope="col" class="num">Anteil unter den beobachteten</th></tr></thead><tbody>';
+        '<th scope="col" class="num">als Quelle verlinkt</th><th scope="col" class="num">Anteil unter den beobachteten Wettbewerbern</th></tr></thead><tbody>';
       shown.forEach(function (b) {
         var name = b.own ? ownDomain : b.domain;
         html += '<tr' + (b.own ? ' class="own"' : '') + '><td class="name">' +
