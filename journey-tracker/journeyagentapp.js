@@ -64,6 +64,7 @@
   }
   // Hinweis für Blöcke mit festem Zeitraum (period-filter.js). Ohne das Skript steht keiner da.
   function periodNote(key, windowText) { return window.CvzPeriodFilter ? CvzPeriodFilter.fixedNote(key, windowText) : null; }
+  function periodTip(key) { var t = window.CvzPeriodFilter && CvzPeriodFilter.standText(key); return t ? makeTip(t) : null; }
 
   // NEU (13.11.2026): Takt für das automatische Aktualisieren während laufender Analysen.
   var STEP_POLL_INTERVAL_MS = 15000;
@@ -9022,8 +9023,9 @@
 
     // GEÄNDERT (21.10.2026): Formular eingeklappt hinter einem Button in der Überschrift
     var showKwForm = !!state.activeTopicId && opts.showManualForm !== false;
-    section.appendChild(buildSectionHead(opts.heading || 'Thematisch passende Keywords',
-      showKwForm ? { key: 'keyword', label: 'Eigenes Keyword', draft: state.manualKeywordDraftText } : null));
+    var kwHead = buildSectionHead(opts.heading || 'Thematisch passende Keywords',
+      showKwForm ? { key: 'keyword', label: 'Eigenes Keyword', draft: state.manualKeywordDraftText } : null);
+    var kwTip = periodTip(opts.tableKey || 'keywords'); if (kwTip) kwHead.appendChild(kwTip); section.appendChild(kwHead);
     if (showKwForm && isAddFormOpen('keyword', state.manualKeywordDraftText)) {
       section.appendChild(renderManualKeywordForm(keywords, state.activeTopicId));
     }

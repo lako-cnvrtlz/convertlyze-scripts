@@ -72,6 +72,13 @@
     quellen_uebersicht: 'die letzten 30 Tage',
   };
 
+  // Blöcke ohne Zeitbezug: Sie zeigen den Stand des letzten Monatslaufs. Der Tooltip an der Überschrift sagt, wie und wann
+  // die Daten entstehen (SPEC-013 AK-19). Der Tab Daten zeigt "zuletzt aktualisiert" und "Nächster Durchlauf" ohnehin.
+  var STAND_TIPS = {
+    keywords: 'So entstehen die Keywords: Der Monatslauf geht vom Seed-Keyword des Themas aus und holt verwandte Keywords mit Suchvolumen von DataForSEO, bei zu wenig Volumen kommen weitere Vorschläge dazu. Eine KI sortiert nicht passende Keywords aus. Die Google-Position kommt aus einer Prüfung der Suchergebnisse für die wichtigsten Keywords. Der Monatslauf startet automatisch etwa alle 30 Tage, oben stehen der letzte und der nächste Termin. Die Tabelle zeigt immer den Stand des letzten Laufs und folgt dem gewählten Zeitraum nicht.',
+    fragen: 'So entstehen die Fragen: Der Monatslauf liest aus den Google-Suchergebnissen der wichtigsten Keywords den Bereich People Also Ask und klappt die ersten Fragen auf, um Folgefragen zu sehen. Für Phasen mit zu wenigen Treffern kommen KI-Vorschläge dazu. Der Monatslauf startet automatisch etwa alle 30 Tage, oben stehen der letzte und der nächste Termin. Die Liste zeigt immer den Stand des letzten Laufs und folgt dem gewählten Zeitraum nicht.',
+  };
+
   var ui = { open: false, from: '', to: '', message: '' };
   var current = null;   // zuletzt gezeichnetes Menü (für Klick daneben und Escape)
 
@@ -262,6 +269,9 @@
     p.setAttribute('data-cvz-fixed-note', key);
     return p;
   }
+
+  // Text für den Tooltip eines Blocks ohne Zeitbezug. Unbekannter Schlüssel: null.
+  function standText(key) { return STAND_TIPS[key] || null; }
 
   function isActivePreset(sel, days) {
     return days === 0 ? sel.mode === 'since_start' : (sel.mode === 'preset' && sel.days === days);
@@ -492,6 +502,6 @@
   window.CvzPeriodFilter = {
     PRESETS: PRESETS, build: build, validate: validate, presetAvailable: presetAvailable, dataDays: dataDays,
     queryParams: queryParams, urlParams: urlParams, fromQuery: fromQuery, key: key, describe: describe,
-    setMessage: setMessage, today: berlinToday, span: span, FIXED_BLOCKS: FIXED_BLOCKS, fixedNote: fixedNote,
+    setMessage: setMessage, today: berlinToday, span: span, FIXED_BLOCKS: FIXED_BLOCKS, fixedNote: fixedNote, standText: standText,
   };
 })();
