@@ -13,7 +13,7 @@
  *
  * Auswahl (selection): { mode: 'preset' | 'since_start' | 'custom', days, from, to, compare }
  *   preset: days = 28, 90 oder 180. since_start: days = 0. custom: from und to als JJJJ-MM-TT.
- *   compare: true (Standard) vergleicht mit dem gleich langen Zeitraum davor.
+ *   compare: true vergleicht mit dem gleich langen Zeitraum davor. Ohne Angabe oder false gibt es keinen Vergleich (Standard).
  * Die Rechnung macht das Backend. Dieses Skript prüft die Eingabe vorab, damit niemand auf eine
  * Antwort warten muss, und zeigt an, was das Backend zurückgibt (period, compare_period, first_day).
  */
@@ -126,16 +126,16 @@
     return { ok: true, message: '' };
   }
 
-  // Anfrage-Parameter für dashboard-data und prompt-stats. Der Standard (28 Tage mit Vergleich) schickt nichts,
-  // damit ein Backend ohne die neuen Parameter genauso antwortet wie bisher. Vergleich aus heißt compare=none.
+  // Anfrage-Parameter für dashboard-data und prompt-stats. 28 Tage mit Vergleich schickt nichts: Das Backend liefert dann den
+  // vorberechneten Stand samt Vergleich, ein altes Backend antwortet wie bisher. Ohne Vergleich (Standard) heißt compare=none.
   function queryParams(sel) {
     var parts = [];
     if (sel.mode === 'custom') {
       parts.push('date_from=' + encodeURIComponent(sel.from), 'date_to=' + encodeURIComponent(sel.to));
-    } else if (!(sel.mode === 'preset' && sel.days === DEFAULT_DAYS && sel.compare !== false)) {
+    } else if (!(sel.mode === 'preset' && sel.days === DEFAULT_DAYS && sel.compare === true)) {
       parts.push('window_days=' + (sel.mode === 'since_start' ? 0 : sel.days));
     }
-    if (sel.compare === false) parts.push('compare=none');
+    if (sel.compare !== true) parts.push('compare=none');
     return parts.join('&');
   }
 
@@ -149,14 +149,14 @@
       cvz_window: win,
       cvz_from: custom ? sel.from : null,
       cvz_to: custom ? sel.to : null,
-      cvz_compare: sel.compare === false ? 'none' : null,
+      cvz_compare: sel.compare === true ? 'previous' : null,
     };
   }
 
-  // Auswahl aus der Adresse. Ohne gültigen Zeitraum und ohne Vergleichswahl: null (Standard gilt).
+  // Auswahl aus der Adresse. Ohne gültigen Zeitraum und ohne Vergleich: null (Standard gilt).
   function fromQuery(search) {
     var q = new URLSearchParams(search || '');
-    var compare = q.get('cvz_compare') !== 'none';
+    var compare = q.get('cvz_compare') === 'previous';
     var from = q.get('cvz_from'), to = q.get('cvz_to');
     if (parseDay(from) !== null && parseDay(to) !== null) return { mode: 'custom', from: from, to: to, compare: compare };
     var w = q.get('cvz_window');
@@ -164,12 +164,12 @@
     if (n !== null && PRESETS.indexOf(n) !== -1) {
       return { mode: n === 0 ? 'since_start' : 'preset', days: n, compare: compare };
     }
-    return compare ? null : { mode: 'preset', days: DEFAULT_DAYS, compare: false };
+    return compare ? { mode: 'preset', days: DEFAULT_DAYS, compare: true } : null;
   }
 
   // Schlüssel für Zwischenspeicher: gleicher Zeitraum und gleicher Vergleich ergeben denselben Schlüssel.
   function key(sel) {
-    return [sel.mode, sel.days === undefined ? '' : sel.days, sel.from || '', sel.to || '', sel.compare === false ? 'n' : 'v'].join('|');
+    return [sel.mode, sel.days === undefined ? '' : sel.days, sel.from || '', sel.to || '', sel.compare === true ? 'v' : 'n'].join('|');
   }
 
   function dayLabel(iso, withMonth, withYear) {
@@ -365,7 +365,7 @@
   //       tip (fertiges Element mit Erklärtext, optional), onApply(selection)
   function build(opts) {
     injectStyles();
-    var sel = Object.assign({ mode: 'preset', days: DEFAULT_DAYS, compare: true }, opts.selection || {});
+    var sel = Object.assign({ mode: 'preset', days: DEFAULT_DAYS, compare: false }, opts.selection || {});
     var today = opts.today || berlinToday();
     var firstDay = opts.firstDay || (opts.loaded && opts.loaded.first_day) || null;
     var loading = !!opts.loading;
@@ -376,6 +376,8 @@
     var root = el('div', 'cvz-channel-switch cvz-pf');
     root.setAttribute('data-cvz-period-filter', '');
     root.appendChild(el('span', 'cvz-channel-switch-label', TEXT.label));
+    // Das Fragezeichen steht direkt hinter "Zeitraum" (auf dem Smartphone steht der Knopf darunter über die ganze Breite).
+    if (opts.tip) root.appendChild(opts.tip);
 
     var anchor = el('div', 'cvz-pf-anchor');
     var trigger = el('button', 'cvz-pf-trigger');
@@ -421,7 +423,7 @@
         ui.message = '';
         ui.open = false;
         sync();
-        apply({ mode: days === 0 ? 'since_start' : 'preset', days: days, compare: sel.compare !== false });
+        apply({ mode: days === 0 ? 'since_start' : 'preset', days: days, compare: sel.compare === true });
       });
       group.appendChild(b);
     });
@@ -467,7 +469,7 @@
     ok.addEventListener('click', function () {
       ui.from = fromIn.value;
       ui.to = toIn.value;
-      var next = { mode: 'custom', from: ui.from, to: ui.to, compare: sel.compare !== false };
+      var next = { mode: 'custom', from: ui.from, to: ui.to, compare: sel.compare === true };
       var check = validate(next, firstDay, today);
       if (!check.ok) { showMessage(check.message); return; }
       ui.open = false;
@@ -482,7 +484,7 @@
     var cmpLabel = el('label', 'cvz-pf-compare');
     var cmp = document.createElement('input');
     cmp.type = 'checkbox';
-    cmp.checked = sel.compare !== false;
+    cmp.checked = sel.compare === true;
     cmp.disabled = loading;
     cmp.setAttribute('data-cvz-period-compare', '');
     cmp.addEventListener('change', function () {
@@ -495,7 +497,6 @@
     panel.appendChild(cmpSection);
     anchor.appendChild(panel);
     root.appendChild(anchor);
-    if (opts.tip) root.appendChild(opts.tip);
 
     // Zwei feste Zeilen neben dem Knopf: gerechneter Zeitraum und Vergleich, beides aus der Antwort des Servers.
     // Während des Ladens steht keine Zeile des alten Zeitraums da. Ohne Antwort (alter Server) zeigt nur der Knopf die Wahl.
@@ -506,7 +507,7 @@
       lines.appendChild(periodLine);
       if (!loading) {
         var cp2 = loaded.compare_period;
-        var cmpText = sel.compare === false ? TEXT.compareOff
+        var cmpText = sel.compare !== true ? TEXT.compareOff
           : (cp2 && cp2.from ? rangeLabel(cp2.from, cp2.to) + ' (' + (cp2.days || period.days) + TEXT.daysSuffix + ')'
             : TEXT.compareNone + (loaded.compare_notice ? '. ' + loaded.compare_notice : ''));
         var cmpLine = el('span', '', TEXT.barCompare + cmpText);

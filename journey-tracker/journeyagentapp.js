@@ -15694,7 +15694,7 @@
   // Gewählter Zeitraum als Auswahl-Objekt (period-filter.js), ohne dieses Skript die Tage-Wahl.
   function periodSelection(topicId) {
     var d = requestedWindowDays(topicId);
-    return state.periodByTopic[topicId] || { mode: d === 0 ? 'since_start' : 'preset', days: d, compare: true };
+    return state.periodByTopic[topicId] || { mode: d === 0 ? 'since_start' : 'preset', days: d, compare: false };
   }
 
   function periodQuery(topicId) {
