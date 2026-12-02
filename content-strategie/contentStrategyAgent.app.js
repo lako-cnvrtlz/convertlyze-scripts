@@ -2387,7 +2387,7 @@
       apiFetch('/api/content-strategy/' + encodeURIComponent(sessionId))
         .then(function (session) {
           if (session.status === 'error') {
-            renderError('Generierung fehlgeschlagen' + (session.error_message ? ': ' + session.error_message : '.'));
+            renderError('Generierung fehlgeschlagen' + (session.error_message ? ': ' + session.error_message : '.')); if (window.CVZ_CS_RESTART) window.CVZ_CS_RESTART.mount(session, state.root, { apiFetch: apiFetch, renderProcessing: renderProcessing, pollSession: pollSession });
             return;
           }
           if (session.status === 'done') {
@@ -2507,7 +2507,7 @@
     ]);
     state.root.appendChild(box);
     var retryBtn = el('button', { type: 'button', class: 'cvz-cs-retry-btn', onclick: renderApp }, [isError ? 'Neue Strategie erstellen' : 'Zurück zum Formular']);
-    state.root.appendChild(retryBtn);
+    state.root.appendChild(retryBtn); if (window.CVZ_CS_RESTART) window.CVZ_CS_RESTART.mount(session, state.root, { apiFetch: apiFetch, renderProcessing: renderProcessing, pollSession: pollSession });
   }
 
   function pageTypeLabel(type) { return PAGE_TYPE_LABELS[type] || type; }
