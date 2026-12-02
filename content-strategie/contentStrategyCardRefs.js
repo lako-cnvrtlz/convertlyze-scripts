@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  if (window.CVZ_CS_CARDREFS) return; // Init-Guard: Skript nur einmal laden
+  // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Verweise auf die Seitenkarte. Alles zu einer Seite steht in ihrer Karte. Blöcke daneben (Kannibalisierung, "Zu tun", "Seiten ohne
   // eingehenden Link") zeigen nur eine Zeile mit Sprung zur Karte. Das Hauptskript ruft window.CVZ_CS_CARDREFS auf und übergibt el (Baustein
   // für Elemente) und open (öffnet die Karte, ref -1 ist die Conversion-Seite). Texte gehen nur als Textknoten in die Seite, nie als HTML.
