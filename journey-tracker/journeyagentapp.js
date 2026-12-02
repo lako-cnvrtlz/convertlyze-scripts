@@ -4914,10 +4914,6 @@
     heading.textContent = 'Sichtbarkeit je Rolle';
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      // GEÄNDERT (02.10.2026): positiv formuliert (Zweck statt Einschränkung).
-      // Die kleine Fragenzahl je Zelle bleibt über die Zählweise "x von y"
-      // sichtbar, wird aber nicht mehr als Schwäche benannt.
-      // GEÄNDERT (13.11.2026): Prozent = Zitierrate statt Anteil der Fragen mit mindestens einem Treffer.
       'Die Prozentzahl ist eure Verlinkungsrate: in welchem Anteil der KI-Antworten ' + winp('ofLast', roleWinDays) + ' eure Domain als Quelle verlinkt wurde, ' +
       'als Durchschnitt über die Fragen dieser Rolle in dieser Phase (jede Frage zählt gleich). ' +
       'Darunter steht, bei wie vielen Fragen ihr überhaupt mindestens einmal verlinkt wurdet. ' +
@@ -4987,8 +4983,10 @@
       return section;
     }
 
-    // Zahlen für einen anderen Zeitraum sind noch unterwegs: nichts Falsches anzeigen.
+    // Zahlen für einen anderen Zeitraum sind noch unterwegs: nichts Falsches anzeigen. Ist keine Anfrage unterwegs (der Zeitraum
+    // des Themas hat sich nach dem Laden geändert, z. B. auf Seit Start), wird sie hier bestellt, sonst bliebe es beim Laden.
     if (overlayWaiting) {
+      if (!state.promptStatsLoading[topicId + '|' + winQ]) setTimeout(function () { maybeLoadPromptStats(topicId); }, 0);
       var waitMsg = document.createElement('p');
       waitMsg.className = 'cvz-card-placeholder-text';
       waitMsg.innerHTML = '<span class="cvz-spinner"></span>Zahlen für den gewählten Zeitraum werden geladen …';
