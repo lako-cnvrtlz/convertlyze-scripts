@@ -54,7 +54,7 @@
         '--cvz-red:#ef4444;--cvz-amber:#f59e0b;--cvz-blue:#3b82f6;',
         'background:var(--cvz-bg);color:var(--cvz-text);',
         'font-family:"Geist","Inter",system-ui,-apple-system,sans-serif;',
-        'font-size:15px;line-height:1.65;padding:24px;',
+        'font-size:15px;line-height:1.65;padding:24px;overflow-wrap:anywhere;',
         'border-radius:0 !important;',
       '}',
       '#cvz-content-strategy-agent *,',
