@@ -55,9 +55,8 @@
     tooLong: 'Der Zeitraum darf höchstens ' + MAX_DAYS + ' Tage lang sein.',
     future: 'Der Zeitraum darf nicht in der Zukunft enden.',
     notAccepted: 'Der Server hat den gewählten Zeitraum nicht übernommen.',
-    barPeriod: 'Zeitraum: ',
     barCompare: 'Vergleich: ',
-    barLoading: ' (lädt)',
+    barLoading: 'Wird geladen …',
     compareOff: 'aus',
     compareNone: 'nicht möglich',
     needData: 'Frei wählbar, sobald die Daten geladen sind.',
@@ -198,7 +197,7 @@
     // Website schon eine Klasse "cvz-pf" hat (Spalte, mittig), die sonst auf die Leiste wirkt.
     '.cvz-channel-switch.cvz-period-bar { width: 100%; box-sizing: border-box; flex-direction: row; justify-content: flex-start; text-align: left; }',
     '.cvz-pf-head { display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 0; max-width: 100%; }',
-    '.cvz-pf-head .cvz-channel-switch-label { flex: 0 0 auto; width: auto; }',
+    '.cvz-pf-head .cvz-tip { flex: 0 0 auto; }',
     '.cvz-pf-anchor { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }',
     '.cvz-pf-trigger { display: flex; align-items: center; gap: 10px; max-width: 100%; box-sizing: border-box; text-align: left; font-family: "Geist", sans-serif; font-size: 13px; padding: 7px 12px; background: transparent; color: var(--cvz-text); border: 1px solid var(--cvz-border); cursor: pointer; }',
     '.cvz-pf-value { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }',
@@ -239,7 +238,7 @@
     '@media (max-width: 600px) {',
     '  .cvz-channel-switch.cvz-period-bar { width: 100%; box-sizing: border-box; flex-direction: row; justify-content: flex-start; align-items: flex-start; text-align: left; }',
     '  .cvz-pf-head { flex: 1 1 100%; }',
-    '  .cvz-pf-anchor { flex: 1 1 100%; width: 100%; }',
+    '  .cvz-pf-anchor { flex: 1 1 auto; min-width: 0; }',
     '  .cvz-pf-lines { flex: 1 1 100%; }',
     '  .cvz-pf-trigger { width: 100%; font-size: 15px; padding: 10px 12px; }',
     '  .cvz-pf-panel { width: 100%; max-width: none; }',
@@ -378,11 +377,9 @@
 
     var root = el('div', 'cvz-channel-switch cvz-period-bar');
     root.setAttribute('data-cvz-period-filter', '');
-    // Beschriftung und Fragezeichen bilden einen Block. So kann der Umbruch der Leiste sie nicht trennen: Auf dem Smartphone
-    // füllt der Block die Zeile und der Knopf steht darunter über die ganze Breite.
+    // Knopf und Fragezeichen bilden einen Block, das Fragezeichen rechts neben dem Knopf. So kann der Umbruch der Leiste sie
+    // nicht trennen. Eine sichtbare Beschriftung gibt es nicht, der Knopf zeigt den Zeitraum und heißt für Screenreader so.
     var head = el('span', 'cvz-pf-head');
-    head.appendChild(el('span', 'cvz-channel-switch-label', TEXT.label));
-    if (opts.tip) head.appendChild(opts.tip);
     root.appendChild(head);
 
     var anchor = el('div', 'cvz-pf-anchor');
@@ -402,6 +399,7 @@
       value.textContent = selectionLabel(sel);
     }
     trigger.appendChild(value);
+    trigger.setAttribute('aria-label', TEXT.label + ': ' + value.textContent);
     anchor.appendChild(trigger);
 
     var panel = el('div', 'cvz-pf-panel');
@@ -508,16 +506,18 @@
     panel.appendChild(custom);
 
     anchor.appendChild(panel);
-    root.appendChild(anchor);
+    head.appendChild(anchor);
+    if (opts.tip) head.appendChild(opts.tip);
 
-    // Zwei feste Zeilen neben dem Knopf: gerechneter Zeitraum und Vergleich, beides aus der Antwort des Servers.
-    // Während des Ladens steht keine Zeile des alten Zeitraums da. Ohne Antwort (alter Server) zeigt nur der Knopf die Wahl.
+    // Neben dem Knopf nur noch der Vergleich, aus der Antwort des Servers. Den Zeitraum zeigt der Knopf selbst. Während des
+    // Ladens steht dort "Wird geladen", keine Zeile des alten Zeitraums. Ohne Antwort (alter Server) bleibt es beim Knopf.
     if (loading || period) {
       var lines = el('div', 'cvz-pf-lines');
-      var periodLine = el('span', '', loading ? TEXT.barPeriod + selectionLabel(sel) + TEXT.barLoading : TEXT.barPeriod + describe(period, null));
-      periodLine.setAttribute('data-cvz-bar-period', '');
-      lines.appendChild(periodLine);
-      if (!loading) {
+      if (loading) {
+        var loadLine = el('span', '', TEXT.barLoading);
+        loadLine.setAttribute('data-cvz-bar-period', '');
+        lines.appendChild(loadLine);
+      } else {
         var cp2 = loaded.compare_period;
         var cmpText = sel.compare !== true ? TEXT.compareOff
           : (cp2 && cp2.from ? rangeLabel(cp2.from, cp2.to) + ' (' + (cp2.days || period.days) + TEXT.daysSuffix + ')'
