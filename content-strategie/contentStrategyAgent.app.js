@@ -2053,7 +2053,7 @@
       if (role.begruendung) card.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Warum diese Rolle vorgeschlagen wird: ' + role.begruendung]));
       card.appendChild(el('div', { class: 'cvz-cs-role-grid' }, [field('Name der Rolle', nameInput), field('Steigt ein in Phase', phaseSelect)]));
       card.appendChild(field('Motivation: Was will diese Rolle erreichen?', motivation));
-      card.appendChild(field('Einwand: Was hält diese Rolle zurück?', objection));
+      card.appendChild(field('Einwand: Was hält diese Rolle zurück?', objection)); var ox = window.CVZ_CS_OBJECTIONS ? window.CVZ_CS_OBJECTIONS.fields(el, role, makeGrowArea, growAreas) : null; if (ox) { card.appendChild(ox.node); row.extra = ox; } // Weitere Einwände (bis 3)
       card.appendChild(el('div', { class: 'cvz-cs-role-foot' }, [removeBtn]));
       rows.push(row);
       rolesBox.appendChild(card);
@@ -2103,7 +2103,7 @@
             ist_champion: r.champion.checked,
             einstiegsphase: r.phase.value,
             motivation: r.motivation.value,
-            einwand: r.objection.value,
+            einwand: r.objection.value, einwaende: window.CVZ_CS_OBJECTIONS ? window.CVZ_CS_OBJECTIONS.values(r.extra, r.objection.value) : undefined,
             begruendung: r.begruendung || undefined,
           };
         }),
@@ -2134,7 +2134,7 @@
           ist_champion: r.champion.checked,
           einstiegsphase: r.phase.value,
           motivation: r.motivation.value.trim(),
-          einwand: r.objection.value.trim(),
+          einwand: r.objection.value.trim(), einwaende: window.CVZ_CS_OBJECTIONS ? window.CVZ_CS_OBJECTIONS.values(r.extra, r.objection.value) : undefined,
           // NEU: Claudes Begründung mitschicken (das Backend erlaubt sie optional), damit sie beim Zurückspringen
           // aus den Fragen oder nach einem Fehler weiter angezeigt wird.
           begruendung: r.begruendung ? String(r.begruendung).slice(0, 400) : undefined,
@@ -5056,7 +5056,7 @@
     var diagramView = el('div', { class: 'cvz-cs-plan-view', style: 'display:none' });
     var diagramBuilt = false, planSwitch = null;
     // Ansicht Zielgruppen (Matrix aus eigenem Skript, danach der Block Fragen): nur da, wenn es etwas zu zeigen gibt. Fehlen die Skripte, fehlt nur die Ansicht.
-    var audienceNodes = (window.CVZ_CS_AUDIENCE ? window.CVZ_CS_AUDIENCE.build(result, el, openPageCard) : []).concat(window.CVZ_CS_QUESTIONS ? window.CVZ_CS_QUESTIONS.build(result, el) : []);
+    var audienceNodes = (window.CVZ_CS_AUDIENCE ? window.CVZ_CS_AUDIENCE.build(result, el, openPageCard) : []).concat(window.CVZ_CS_QUESTIONS ? window.CVZ_CS_QUESTIONS.build(result, el) : []).concat(window.CVZ_CS_OBJECTIONS ? window.CVZ_CS_OBJECTIONS.build(result, el, openPageCard) : []);
     var audienceView = el('div', { class: 'cvz-cs-plan-view', style: 'display:none' }, audienceNodes);
     var btnList = el('button', { type: 'button', class: 'cvz-cs-plan-tab is-active' }, ['Seitenliste']);
     var btnDiagram = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Content-Diagramm']);
@@ -5456,7 +5456,7 @@
     card.appendChild(el('div', { class: 'cvz-cs-flow-note', 'data-ref': String(index), style: 'display:none' })); // NEU: Notiz aus dem Content-Flow
     var cnNote = cannibalNoteFor(state.planResult && state.planResult.cannibalization, index); // NEU: Kannibalisierung
     if (cnNote) card.appendChild(el('p', { class: 'cvz-cs-page-acc-audience' }, [el('strong', {}, ['Kannibalisierung: ']), cnNote]));
-    var rcBox = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.items(el, page) : null; if (rcBox) card.appendChild(rcBox); // Pflichtinhalte mit Status
+    var rcBox = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.items(el, page) : null; if (rcBox) card.appendChild(rcBox); var obBox = window.CVZ_CS_OBJECTIONS ? window.CVZ_CS_OBJECTIONS.reminder(el, state.planResult, page, index) : null; if (obBox) card.appendChild(obBox); // Pflichtinhalte mit Status, Erinnerung an offene Einwände
     var siLine = searchIntentLine(page.search_intent); // NEU: Suchintention des Haupt-Keywords (stand bisher nur in den Daten)
     if (siLine) card.appendChild(siLine);
     var volNote = renderVolumeProxyNote(page);
