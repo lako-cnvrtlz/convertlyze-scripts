@@ -545,7 +545,7 @@
       '.cvz-cs-path-fold>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--cvz-heading);margin:0 0 8px;}',
       '.cvz-cs-plan-switch{margin:0 0 16px;}',
       '.cvz-cs-plan-switch .cvz-cs-hint{margin:6px 0 0;}',
-      '.cvz-cs-plan-tabs{display:flex;flex-wrap:wrap;gap:0;}',
+      '.cvz-cs-plan-tabs{display:flex;flex-wrap:nowrap;gap:0;}.cvz-cs-plan-switch .cvz-cs-plan-tab{flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;padding:10px 8px;}',
       '.cvz-cs-plan-tab{background:var(--cvz-surface);border:1px solid var(--cvz-border);color:var(--cvz-text);padding:10px 16px;font:600 14px "Geist",sans-serif;cursor:pointer;}',
       '.cvz-cs-plan-tab+.cvz-cs-plan-tab{border-left:0;}',
       '.cvz-cs-plan-tab:hover{color:var(--cvz-heading);}',
@@ -5066,7 +5066,7 @@
     var audienceNodes = (window.CVZ_CS_AUDIENCE ? window.CVZ_CS_AUDIENCE.build(result, el, openPageCard) : []).concat(window.CVZ_CS_QUESTIONS ? window.CVZ_CS_QUESTIONS.build(result, el) : []);
     var audienceView = el('div', { class: 'cvz-cs-plan-view', style: 'display:none' }, audienceNodes);
     var btnList = el('button', { type: 'button', class: 'cvz-cs-plan-tab is-active' }, ['Seitenliste']);
-    var btnDiagram = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Content-Flow (Diagramm bearbeiten)']);
+    var btnDiagram = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Content-Diagramm']);
     var btnAudience = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Zielgruppen']);
     function show(which) {
       var diag = which === 'diagram', aud = which === 'audience' && audienceNodes.length > 0;
@@ -5094,7 +5094,7 @@
     var children = [
       planSwitch = el('div', { class: 'cvz-cs-plan-switch' }, [
         el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, [btnList, btnDiagram].concat(audienceNodes.length ? [btnAudience] : [])),
-        el('p', { class: 'cvz-cs-hint' }, ['Ansichten derselben Seiten: als Liste mit Content-Briefs, als Content-Flow zum Ergänzen, Verschieben und Verknüpfen' + (audienceNodes.length ? ' und nach Zielgruppen mit den Fragen.' : '.')]),
+        el('p', { class: 'cvz-cs-hint' }, ['Ansichten derselben Seiten: als Liste mit Content-Briefs, als Content-Diagramm zum Ergänzen, Verschieben und Verknüpfen' + (audienceNodes.length ? ' und nach Zielgruppen und ihren Fragen.' : '.')]),
       ]),
       listView, diagramView, audienceView,
     ];

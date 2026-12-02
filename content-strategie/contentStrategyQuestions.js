@@ -42,6 +42,15 @@
     var cov = result && result.question_coverage;
     var rows = cov && Array.isArray(cov.rows) ? cov.rows : [];
     if (rows.length === 0 || typeof el !== 'function') return [];
+    // Mit Matrix stehen die Fragen in den Zellen. Hier bleiben nur die, die in keiner Zelle stehen können ("Weitere Fragen").
+    // Ohne Matrix (Solo-Zielgruppe, ältere Berichte) zeigt der Block wie bisher alle Fragen.
+    var matrix = result && result.audience_matrix;
+    var withMatrix = !!(matrix && Array.isArray(matrix.rows) && matrix.rows.length > 0);
+    if (withMatrix) {
+      var ids = Array.isArray(matrix.unplaced) ? matrix.unplaced : [];
+      rows = rows.filter(function (r) { return ids.indexOf(r.id) !== -1; });
+      if (rows.length === 0) return [];
+    }
     injectStyles();
     var pages = Array.isArray(result.supporting_pages) ? result.supporting_pages : [];
     var open = Number(cov.unanswered) || 0;
@@ -58,10 +67,10 @@
         el('p', { class: 'cvz-cs-question-page' }, [pageLine]),
       ]);
     });
-    var summaryText = 'Fragen (' + open + ' von ' + rows.length + ' ohne Seite im Plan)';
+    var summaryText = withMatrix ? 'Weitere Fragen (' + rows.length + ')' : 'Fragen (' + open + ' von ' + rows.length + ' ohne Seite im Plan)';
     var box = el('details', { class: 'cvz-cs-questions' }, [
       el('summary', {}, [summaryText]),
-      el('p', { class: 'cvz-cs-questions-intro cvz-cs-hint' }, ['Fragen ohne Seite stehen oben. Der Beleg zeigt, wie sicher die Nachfrage nach der Frage ist.']),
+      el('p', { class: 'cvz-cs-questions-intro cvz-cs-hint' }, [withMatrix ? 'Diese Fragen stehen in keiner Zelle der Matrix, weil ihnen die Rolle oder eine Phase der Matrix fehlt. Der Beleg zeigt, wie sicher die Nachfrage nach der Frage ist.' : 'Fragen ohne Seite stehen oben. Der Beleg zeigt, wie sicher die Nachfrage nach der Frage ist.']),
       el('div', { class: 'cvz-cs-questions-list', role: 'list', 'aria-label': 'Fragen der Zielgruppe' }, items),
     ]);
     return [box];
