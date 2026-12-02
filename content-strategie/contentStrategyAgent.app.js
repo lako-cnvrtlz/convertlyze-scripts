@@ -471,7 +471,6 @@
       '.cvz-cs-page-card-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}',
       '.cvz-cs-page-card-topic{font-family:"Syne",sans-serif;font-size:1rem;font-weight:700;color:var(--cvz-heading);margin:0 0 5px;}',
       '.cvz-cs-page-card-footer{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--cvz-border);flex-wrap:wrap;}',
-      '.cvz-cs-page-card-type-explanation{font-size:13px;color:var(--cvz-muted);font-style:italic;margin:5px 0;}',
       /* NEU: aufklappbare Seiten-Karten. Zugeklappt: Typ, Titel, Keyword, Volumen, Status. Aufgeklappt: alles andere. */
       /* GEÄNDERT (siehe Chat-Verlauf, Abgleich mit dem LP-Analyse-Report v9): gleiche Optik wie dort und im Visibility
          Tracker. Teal Pfeil links (▸ zu, ▾ offen), Balken links (grau, offen teal), Hover mit leichtem Teal-Hintergrund,
@@ -901,10 +900,6 @@
     integration: 'Integration',
     topic_coverage: 'Themenabdeckung',
     pillar_page: 'Pillar-Page (Themen-Hub)',
-  };
-
-  var PAGE_TYPE_EXPLANATIONS = {
-    pillar_page: 'Eine Pillar-Page ist eine breite Übersichtsseite zu einem Kern-Thema, die mehrere verwandte Unterseiten bündelt und zu ihnen verlinkt - baut Themenautorität auf und dient als zentrale Anlaufstelle im Cluster.',
   };
 
   var ROLE_LABELS = {
@@ -4698,6 +4693,8 @@
         el('p', { class: 'cvz-cs-hint' }, [it.pages.length + ' eigene Seiten, zusammen ' + it.impressions + ' Impressionen. Hauptseite: ' + keeper + '. ' + (it.keeper_reason || '')]),
       ]);
       it.pages.forEach(function (p) {
+        var R = window.CVZ_CS_CARDREFS; // Seite mit Karte: Kurzzeile, das Detail steht in der Karte
+        if (R && p.ref != null && R.hasCard(state.planResult, p.ref)) { box.appendChild(R.line(el, (CANNIBAL_ACTION_TEXT[p.action] || p.action) + ': ' + shortUrl(p.url) + '.', 'Details in der Karte', p.ref, openPageCard, state.planResult, 'cvz-cs-cannibal-row')); return; }
         box.appendChild(el('div', { class: 'cvz-cs-cannibal-row' }, [
           el('span', { class: 'cvz-cs-badge' + (p.action === 'zusammenlegen' ? ' cvz-cs-badge-commodity' : (p.action === 'hauptseite' || p.action === 'ausbauen' ? ' cvz-cs-badge-rollout-zuerst' : '')) }, [CANNIBAL_ACTION_TEXT[p.action] || p.action]),
           ' ', el('strong', {}, [shortUrl(p.url)]),
@@ -4713,9 +4710,9 @@
     if (!c || !c.items) return null;
     for (var i = 0; i < c.items.length; i++) {
       var it = c.items[i];
-      if (it.keeper && it.keeper.kind === 'neu' && it.keeper.ref === ref) return 'Löst eine Kannibalisierung bei „' + it.queries[0] + '“ auf' + (it.keeper.base_url ? ': baut sie auf ' + shortUrl(it.keeper.base_url) + ' auf, statt eine weitere Seite daneben zu stellen.' : '.') + ' Details in der Bauliste unten.';
+      if (it.keeper && it.keeper.kind === 'neu' && it.keeper.ref === ref) return 'Löst eine Kannibalisierung bei „' + it.queries[0] + '“ auf' + (it.keeper.base_url ? ': baut sie auf ' + shortUrl(it.keeper.base_url) + ' auf, statt eine weitere Seite daneben zu stellen.' : '.');
       for (var j = 0; j < it.pages.length; j++) {
-        if (it.pages[j].ref === ref) return 'Teilt sich die Suchanfrage „' + it.queries[0] + '“ mit anderen eigenen Seiten: ' + (CANNIBAL_ACTION_TEXT[it.pages[j].action] || '') + '. Details in der Bauliste unten.';
+        if (it.pages[j].ref === ref) return 'Teilt sich die Suchanfrage „' + it.queries[0] + '“ mit anderen eigenen Seiten: ' + (CANNIBAL_ACTION_TEXT[it.pages[j].action] || '') + '. ' + (it.pages[j].task || '') + ' Hauptseite: ' + (it.keeper && it.keeper.kind === 'neu' ? 'neue Seite „' + it.keeper.topic + '“' : shortUrl(it.keeper && it.keeper.url)) + '.';
       }
     }
     return null;
@@ -4867,11 +4864,13 @@
       wrap.appendChild(el('p', { class: 'cvz-cs-build-group-title' }, [g.title + ' (' + list.length + ')', tip(g.intro, 'Was ist zu tun?')]));
       var ul = el('ul', { class: 'cvz-cs-build-list' });
       list.forEach(function (t) {
+        var R = window.CVZ_CS_CARDREFS, ref = R && t.page_topic ? R.refForTopic(state.planResult, t.page_topic) : null; // mit Karte: nur Sprung, das Danach steht dort im Zwischenziel
         var li = el('li', {}, [
           el('strong', {}, [t.what]),
-          el('span', { class: 'cvz-cs-funnel-todo-meta' }, [(t.phase_label || '') + (t.page_topic ? ' · auf „' + t.page_topic + '“' : '')]),
+          el('span', { class: 'cvz-cs-funnel-todo-meta' }, [(t.phase_label || '') + (t.page_topic && ref === null ? ' · auf „' + t.page_topic + '“' : '')]),
         ]);
-        if (t.next) li.appendChild(el('span', { class: 'cvz-cs-funnel-todo-meta' }, ['Danach: ' + t.next]));
+        if (ref !== null) li.appendChild(R.line(el, '', t.page_topic, ref, openPageCard, state.planResult));
+        else if (t.next) li.appendChild(el('span', { class: 'cvz-cs-funnel-todo-meta' }, ['Danach: ' + t.next]));
         ul.appendChild(li);
       });
       wrap.appendChild(ul);
@@ -4989,7 +4988,7 @@
         var sup = result.supporting_pages || [];
         holder.appendChild(el('p', { class: 'cvz-cs-build-group-title' }, ['Seiten ohne eingehenden Link (' + lp.orphans.length + ')', tip('Kein Link aus dem Plan zeigt auf diese Seiten. Ohne Link aus einer passenden Seite finden Besucher und Google sie nur über Navigation oder Sitemap. Am einfachsten ergänzt du Links im Content-Flow. Unterseiten einer Pillar Page gelten als verlinkt.', 'Warum ist das eine Aufgabe?')]));
         var ol = el('ul', { class: 'cvz-cs-build-list' });
-        lp.orphans.forEach(function (i) { ol.appendChild(el('li', {}, [el('strong', {}, [(sup[i] && sup[i].topic) || ('Seite ' + (i + 1))])])); });
+        lp.orphans.forEach(function (i) { var nm = (sup[i] && sup[i].topic) || ('Seite ' + (i + 1)); ol.appendChild(el('li', {}, [el('strong', {}, [window.CVZ_CS_CARDREFS ? window.CVZ_CS_CARDREFS.link(el, nm, i, openPageCard, result) : nm])])); });
         holder.appendChild(ol);
       }
       // Ideen, die keine offene Lücke betreffen, eingeklappt darunter
@@ -5477,12 +5476,14 @@
         el('p', { class: 'cvz-cs-hint' }, ['Danach: ' + page.zwischenziel.naechster_schritt]),
       ]));
     }
-    if (PAGE_TYPE_EXPLANATIONS[page.page_type]) {
-      card.appendChild(el('p', { class: 'cvz-cs-page-card-type-explanation' }, [PAGE_TYPE_EXPLANATIONS[page.page_type]]));
-    }
     if (page.reasoning) card.appendChild(renderProse(page.reasoning, 'cvz-cs-page-card-reasoning'));
     var askPage = renderAskLink('Nachfragen: Warum diese Seite?', 'Warum ist die Seite „' + page.topic + '“ im Plan? Was würde fehlen, wenn wir sie weglassen?'); // NEU
     if (askPage) card.appendChild(askPage);
+    if (page.commodity_risk && page.commodity_reasoning) {
+      card.appendChild(el('p', { class: 'cvz-cs-commodity-note' }, ['Risiko austauschbarer Inhalt: ' + page.commodity_reasoning]));
+    }
+    var isExistingPage = page.role === 'existing';
+    if (page.content_brief && page.content_brief.length > 0) card.appendChild(renderContentBrief(page.content_brief, isExistingPage ? 'Was an dieser Seite verbessert wird:' : null));
     if (page.addresses_prompts && page.addresses_prompts.length > 0) {
       var ev = page.evidence;
       if (ev) {
@@ -5515,15 +5516,10 @@
         ]));
       }
     }
-    var isExistingPage = page.role === 'existing';
     var cmpBox = renderPageComparison(comparisonOf(index), false); // NEU: inhaltlicher Vergleich (nur bestehende Seiten)
     if (cmpBox) card.appendChild(cmpBox);
-    if (page.content_brief && page.content_brief.length > 0) card.appendChild(renderContentBrief(page.content_brief, isExistingPage ? 'Was an dieser Seite verbessert wird:' : null));
     var pageLinks = renderPageLinks(index); // NEU: Links dieser Seite
     if (pageLinks) card.appendChild(pageLinks);
-    if (page.commodity_risk && page.commodity_reasoning) {
-      card.appendChild(el('p', { class: 'cvz-cs-commodity-note' }, ['Risiko austauschbarer Inhalt: ' + page.commodity_reasoning]));
-    }
     var statusSelect = el('select', { class: 'cvz-cs-status-select' });
     STATUS_OPTIONS.forEach(function (opt) {
       var optionEl = el('option', { value: opt.value }, [opt.label]);
