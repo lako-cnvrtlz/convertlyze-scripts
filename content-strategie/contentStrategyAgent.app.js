@@ -4042,7 +4042,7 @@
     // NEU: Ziel der Strategie vor allem anderen. Fehlt nur bei sehr alten Berichten ohne Zielaktion, Phasen und Seiten.
     var sec_goal = secNo.goal ? renderReportSection(secNo.goal, 'Ziel der Strategie', [renderGoalOverview(result, session)]) : null;
     var sec_summary = renderReportSection(secNo.summary, 'Executive Summary', [el('div', { class: 'cvz-cs-executive-summary' }, [renderProse(result.executive_summary)]), renderTrafficBlock(result), renderProfileWarnings(result)]);
-    var sec_roadmap = renderReportSection(secNo.roadmap, 'Empfohlene Roadmap', [renderRoadmapSection(result.roadmap, result)]);
+    var sec_roadmap = renderReportSection(secNo.roadmap, 'Maßnahmen', [renderRoadmapSection(result.roadmap, result)]);
     var sec_cluster = renderReportSection(secNo.cluster, 'Content-Plan: Seiten, Content-Flow und was ihr bauen müsst', buildContentPlanChildren(sessionId, result, session));
     var sec_touchpoints = secNo.touchpoints ? renderReportSection(secNo.touchpoints, 'Touchpoint-Plan: wie Interessenten zu den Zwischenschritten kommen', [renderTouchpointSection(sessionId, result, session)]) : null;
     var sec_geo = renderReportSection(secNo.geo, 'Sichtbarkeit: Google und KI-Antworten', renderVisibilityOverview(result, session)); // GEÄNDERT: SEO und GEO zusammen, Ist-Zustand integriert
@@ -4092,7 +4092,7 @@
   var REPORT_NAV_BASE = [
     { key: 'goal', label: 'Ziel', optional: true }, // NEU: Ziel der Strategie
     { key: 'summary', label: 'Zusammenfassung' },
-    { key: 'roadmap', label: 'Roadmap' },
+    { key: 'roadmap', label: 'Maßnahmen' },
     { key: 'cluster', label: 'Content-Plan & Flow' }, // GEÄNDERT: Cluster, Content-Flow und Funnel sind ein Abschnitt
     { key: 'touchpoints', label: 'Touchpoints', optional: true },
     { key: 'geo', label: 'Sichtbarkeit' }, // GEÄNDERT: Google und KI-Antworten zusammen
@@ -6071,7 +6071,7 @@
     if (!roadmap) return box;
     var hasAnyItem = ROADMAP_BUCKETS.some(function (b) { return roadmap[b.key] && roadmap[b.key].length > 0; });
     if (!hasAnyItem) {
-      box.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Keine priorisierten Punkte für diesen Cluster.']));
+      box.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Keine weiteren Maßnahmen. Die Reihenfolge der Seiten steht im Content-Plan.']));
       return box;
     }
     // GEÄNDERT (wie im LP-Report): Gruppen sind aufklappbar, mit Anzahl im Kopf. "Sofort umsetzen" ist offen,
