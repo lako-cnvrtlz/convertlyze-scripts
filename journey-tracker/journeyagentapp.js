@@ -133,6 +133,7 @@
     rcPhaseByTopic: {},     // NEU (08.11.2026): gewählte Phase im Wettbewerber-Liniendiagramm
     rcInit: {},             // NEU (08.11.2026): Standardauswahl der Linien wurde schon gesetzt
     cpPhaseByTopic: {},     // NEU (14.11.2026): gewählte Phase bei "Welche Seiten der Wettbewerber werden verlinkt?"
+    brandPhaseChannel: 'chat_gpt', // Marken je Phase: gewählter Kanal bei "Gesamt"
     sovPhaseByTopic: {},    // NEU (24.11.2026): gewählte Phase bei "Share of Voice"
     cpOpen: {},             // NEU (14.11.2026): aufgeklappte Seitenlisten je Thema und Wettbewerber
     // NEU (21.10.2026): Verlauf-Tab, gewählte Phase ('total' = alle Phasen) und
@@ -2707,6 +2708,14 @@
       var newChannel = channelBtn.getAttribute('data-cvz-channel');
       state.activeChannel = newChannel;
       updateUrlParams({ cvz_channel: newChannel === 'all' ? null : newChannel });
+      render();
+      return;
+    }
+
+    // Marken je Phase: Kanal wählen (ChatGPT oder Gemini).
+    var bpChannelBtn = event.target.closest('[data-cvz-bp-channel]');
+    if (bpChannelBtn) {
+      state.brandPhaseChannel = bpChannelBtn.getAttribute('data-cvz-bp-channel');
       render();
       return;
     }
@@ -15229,8 +15238,11 @@
     sub.textContent = 'Wie viele Marken die KI-Antworten je Phase nennen, und ob verlinkte Anbieter auch genannt oder nur als Wissensquelle genutzt werden.';
     section.appendChild(sub);
 
-    var channels = activeChannel() === 'all' ? ['chat_gpt', 'gemini'] : [activeChannel()];
-    var anyData = channels.some(function (ch) { var t = (bp.by_channel[ch] || {}).total; return t && t.answers; });
+    // Bei "Gesamt" zwei Buttons (ChatGPT, Gemini) und eine Karte statt zweier Karten untereinander.
+    var allChannels = activeChannel() === 'all';
+    var picked = state.brandPhaseChannel === 'gemini' ? 'gemini' : 'chat_gpt';
+    var channels = allChannels ? [picked] : [activeChannel()];
+    var anyData = (allChannels ? ['chat_gpt', 'gemini'] : channels).some(function (ch) { var t = (bp.by_channel[ch] || {}).total; return t && t.answers; });
     if (!anyData) {
       var empty = document.createElement('p');
       empty.className = 'cvz-card-placeholder-text';
@@ -15246,6 +15258,24 @@
       '<span><span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:5px;background:' + BRAND_PHASE_COLORS.linkedOnly + ';"></span>nur verlinkt (Inhalt genutzt, Marke nicht genannt)</span>';
     section.appendChild(legend);
 
+    if (allChannels) {
+      var bpSwitch = document.createElement('div');
+      bpSwitch.className = 'cvz-channel-switch-group';
+      bpSwitch.style.marginBottom = '12px';
+      bpSwitch.setAttribute('role', 'radiogroup');
+      bpSwitch.setAttribute('aria-label', 'KI-Kanal für Marken je Phase');
+      ['chat_gpt', 'gemini'].forEach(function (id) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cvz-channel-btn' + (picked === id ? ' cvz-channel-btn-active' : '');
+        b.setAttribute('data-cvz-bp-channel', id);
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', picked === id ? 'true' : 'false');
+        b.textContent = CHANNEL_LABELS[id];
+        bpSwitch.appendChild(b);
+      });
+      section.appendChild(bpSwitch);
+    }
     var bpChg = jc.period_changes && jc.period_changes.brand_phases;
     sub.insertAdjacentHTML('beforeend', ' ' + periodNoCompare(dashData, bpChg));
     channels.forEach(function (ch) { section.appendChild(renderBrandPhaseChannel(ch, bp.by_channel[ch], bpChg && bpChg[ch])); });
