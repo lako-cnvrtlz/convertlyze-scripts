@@ -5356,7 +5356,7 @@
       children.push(group);
     });
     var ownBox = el('div', { class: 'cvz-cs-own' }); // NEU: eigene Seiten aus dem Content-Flow, auch in der Liste
-    children.push(ownBox);
+    children.push.apply(children, [ownBox].concat(window.CVZ_CS_QUESTIONS ? window.CVZ_CS_QUESTIONS.build(result, el) : [])); // Block Fragen (eigenes Skript)
     var notPlanned = renderNotPlanned(result.not_planned, state.flowStore); // NEU: Bewusst nicht im Plan, unter den Seiten
     if (notPlanned) children.push(notPlanned);
     if (state.flowStore) {
