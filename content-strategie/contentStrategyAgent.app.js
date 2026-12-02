@@ -5924,7 +5924,7 @@
     var table = el('table', { class: 'cvz-cs-table cvz-cs-table-cards cvz-cs-serp-table' });
     table.appendChild(el('thead', {}, [el('tr', {}, [el('th', {}, ['Platz']), el('th', {}, ['Website']), el('th', {}, ['Titel der Seite'])])]));
     var tbody = el('tbody');
-    var unknown = 0;
+    var unknown = 0, limitedNote = geo.serp_quality && geo.serp_quality.limited ? geo.serp_quality.note : ''; // Hinweistext kommt fertig vom Server
     geo.top_serp_results.forEach(function (r) {
       var dom = geoSerpDomain(r);
       if (dom === 'Domain nicht erkannt') unknown++;
@@ -5936,7 +5936,7 @@
     });
     table.appendChild(tbody);
     var box = el('div', {}, [el('h5', {}, ['Top-Ergebnisse bei Google' + (q ? ' für ' + geoQuoted(q) : '') + ' (organisch)']), el('div', { class: 'cvz-cs-table-wrap' }, [table])]);
-    if (unknown > 0) box.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Bei ' + unknown + (unknown === 1 ? ' Treffer' : ' Treffern') + ' liefert Google nur eine Weiterleitung, die Domain ist deshalb nicht erkennbar. Der Titel zeigt, um welche Seite es geht, der Link führt zur Seite.']));
+    if (limitedNote || unknown > 0) box.appendChild(el('p', { class: 'cvz-cs-hint' }, [limitedNote || 'Bei ' + unknown + (unknown === 1 ? ' Treffer' : ' Treffern') + ' liefert Google nur eine Weiterleitung, die Domain ist deshalb nicht erkennbar. Der Titel zeigt, um welche Seite es geht, der Link führt zur Seite.']));
     return box;
   }
   function geoCompetitorBlock(geo) {
@@ -6031,7 +6031,7 @@
     ]));
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['2. Wer wird stattdessen gezeigt?']));
     var q2 = geoSerpQuery(geo, result); // NEU: Keyword in den Überschriften statt versteckt in einer Zeile
-    out.push(visBlock('google', q2 ? 'Google-Suche nach ' + geoQuoted(q2) : 'Suchergebnisse und AI Overview', [geoQueryLine(geo, result), geoAioBlock(geo, q2), geoSerpBlock(geo, q2), geoCompetitorBlock(geo)]));
+    out.push(visBlock('google', q2 ? 'Google-Suche nach ' + geoQuoted(q2) : 'Suchergebnisse und AI Overview', geo && geo.serp_error ? [geoQueryLine(geo, result), el('p', { class: 'cvz-cs-hint' }, [geo.serp_error])] : [geoQueryLine(geo, result), geoAioBlock(geo, q2), geoSerpBlock(geo, q2), geoCompetitorBlock(geo)]));
     out.push(visBlock('ki', q2 ? 'Googles KI-Antworten rund um ' + geoQuoted(q2) + ' und eure Testfragen' : 'Quellen, die KI-Assistenten verlinken', [geoPortalsBlock(geo, result), geoPromptTestsBlock(geo)]));
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['3. Was ihr tut']));
     out.push(visBlock('beides', 'Auf euren Seiten: Formate mit Chancen, verlinkt zu werden', [
