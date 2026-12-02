@@ -68,7 +68,6 @@
   var FIXED_BLOCKS = {
     gsc_verlauf: 'je 28 Tage bis zu jedem Punkt',
     gsc_daten: 'die letzten 90 Tage',
-    fanout: 'die dort gewählten Wochen',
     quellen_uebersicht: 'die letzten 30 Tage',
     prompt_tabelle: 'die letzten 28 Tage',
     ai_overview: 'die letzte Google-Prüfung der Keywords',

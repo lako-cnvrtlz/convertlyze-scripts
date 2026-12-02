@@ -183,10 +183,9 @@
     // NEU (13.11.2026): Sortierung und Filter der Tabellen unter "Daten" (je Tabelle: keywords, fragen, gsc).
     dataTableSort: {},    // { tabelle: { key, dir: 'asc'|'desc' } }
     dataTableFilter: {},  // { tabelle: { q, status, aio, pos } }
-    fanOutCache: {},          // Schlüssel: topicId + '|' + weeks
+    fanOutCache: {},          // Schlüssel: topicId + '|' + Zeitraum-Anfrage
     loadingFanOut: {},
     fanOutErrors: {},
-    fanOutWeeksByTopic: {},
     fanOutShowSingles: {},    // { [topicId]: true } = auch Queries zeigen, die nur in 1 Lauf vorkamen
     openFanOutPrompts: {},    // { [promptId]: true } = aufgeklappt
     fanOutShowAll: {},        // { [topicId]: true } = Top-Liste komplett statt nur 10 Zeilen
@@ -2653,15 +2652,6 @@
     var dataViewBtn = event.target.closest('[data-cvz-data-view]');
     if (dataViewBtn) {
       setDataView(dataViewBtn.getAttribute('data-cvz-data-view'));
-      return;
-    }
-    // NEU (06.10.2026): Zeitraum der Fan-out-Auswertung (4/12/26 Wochen).
-    var fanOutWeeksBtn = event.target.closest('[data-cvz-fanout-weeks]');
-    if (fanOutWeeksBtn) {
-      var foTopicId = fanOutWeeksBtn.getAttribute('data-cvz-fanout-topic');
-      state.fanOutWeeksByTopic[foTopicId] = parseInt(fanOutWeeksBtn.getAttribute('data-cvz-fanout-weeks'), 10);
-      maybeLoadFanOut(foTopicId);
-      render();
       return;
     }
     // NEU (06.10.2026): Queries einblenden, die nur in einem einzigen Lauf auftauchten.
@@ -6012,16 +6002,21 @@
     return nav;
   }
 
-  // Das Backend akzeptiert nur diese Zeiträume (422 sonst). Ungültige Werte
-  // (z.B. NaN aus einem fehlenden data-Attribut) fallen auf 12 zurück.
-  // GEÄNDERT (22.10.2026): fest 28 Tage (= 4 Wochen, vom Backend so unterstützt),
-  // wie alle anderen Auswertungen. Die Auswahl 4/12/26 Wochen entfällt.
-  function getFanOutWeeks(topicId) {
-    return 4;
+  // Fan-out folgt dem globalen Zeitraum. Das Backend rechnet ohne window_days und Datum noch mit Wochen (Alt-Frontends),
+  // deshalb schickt der Standard (28 Tage) window_days=28 ausdrücklich mit.
+  function fanOutQuery(topicId) {
+    var q = periodQuery(topicId);
+    return /window_days=|date_from=/.test(q) ? q : 'window_days=' + DEFAULT_WINDOW_DAYS + (q ? '&' + q : '');
   }
 
   function fanOutKey(topicId) {
-    return topicId + '|' + getFanOutWeeks(topicId);
+    return topicId + '|' + fanOutQuery(topicId);
+  }
+
+  // Satzteil für den Zeitraum der geladenen Auswertung (Form wie bei winp: last, Last, inLast, InLast).
+  function fanOutSpan(topicId, form) {
+    var d = state.fanOutCache[fanOutKey(topicId)] || {};
+    return winp(form, d.days || (d.period && d.period.days) || DEFAULT_WINDOW_DAYS, d.period);
   }
 
   async function maybeLoadFanOut(topicId) {
@@ -6038,7 +6033,7 @@
     delete state.fanOutErrors[key];
     render();
     try {
-      state.fanOutCache[key] = await apiFetch('/topics/' + topicId + '/fan-out-queries?weeks=' + getFanOutWeeks(topicId));
+      state.fanOutCache[key] = await apiFetch('/topics/' + topicId + '/fan-out-queries?' + fanOutQuery(topicId));
     } catch (e) {
       console.error('[CVZ Visibility] Fan-out-Queries konnten nicht geladen werden:', e);
       state.fanOutErrors[key] = e.message || 'Unbekannter Fehler';
@@ -6916,7 +6911,6 @@
     heading.className = 'cvz-section-label';
     heading.textContent = 'Fan-out-Queries (ChatGPT)';
     section.appendChild(heading);
-    var pnFo = periodNote('fanout'); if (pnFo) section.appendChild(pnFo);
 
     var intro = document.createElement('p');
     intro.className = 'cvz-card-placeholder-text';
@@ -6957,12 +6951,12 @@
     var coverage = document.createElement('p');
     coverage.className = 'cvz-fanout-coverage';
     if (total === 0) {
-      coverage.textContent = 'In den letzten 28 Tagen liegen keine ChatGPT-Läufe vor.';
+      coverage.textContent = fanOutSpan(topicId, 'InLast') + ' liegen keine ChatGPT-Läufe vor.';
       section.appendChild(coverage);
       return section;
     }
     var pct = Math.round((withFo / total) * 100);
-    coverage.textContent = 'Letzte 28 Tage: Bei ' + withFo + ' von ' + total + ' ChatGPT-Läufen (' + pct + ' %) hat ChatGPT Suchanfragen geliefert. Nur diese Läufe sind in der Auswertung.';
+    coverage.textContent = fanOutSpan(topicId, 'Last') + ': Bei ' + withFo + ' von ' + total + ' ChatGPT-Läufen (' + pct + ' %) hat ChatGPT Suchanfragen geliefert. Nur diese Läufe sind in der Auswertung.';
     section.appendChild(coverage);
     if (withFo < 10) {
       var warn = document.createElement('p');
@@ -7002,7 +6996,7 @@
         var none = document.createElement('p');
         none.className = 'cvz-card-placeholder-text';
         none.style.margin = '8px 0 0';
-        none.textContent = 'Für diesen Prompt hat ChatGPT in den letzten 28 Tagen keine Suchanfragen geliefert.';
+        none.textContent = 'Für diesen Prompt hat ChatGPT ' + fanOutSpan(topicId, 'inLast') + ' keine Suchanfragen geliefert.';
         details.appendChild(none);
       } else {
         details.appendChild(buildFanOutPromptBody(topicId, p));
@@ -7051,14 +7045,12 @@
     var runs = p.runs.map(function (r) { return { collected_at: r.collected_at, fan_out_queries: r.queries || [] }; })
       .filter(function (r) { return r.collected_at && r.fan_out_queries.length > 0; });
 
-    // Nur Tage der letzten 28 Tage, passend zur Gesamtliste.
-    var cutoff = Date.now() - getFanOutWeeks(topicId) * 7 * 24 * 3600 * 1000;
-    var days = groupFanOutRunsByDay(runs.filter(function (r) { return new Date(r.collected_at).getTime() >= cutoff; }));
+    var days = groupFanOutRunsByDay(runs);   // das Backend liefert nur Läufe im gewählten Zeitraum
     if (days.length === 0) {
       var why = document.createElement('p');
       why.className = 'cvz-card-placeholder-text';
       why.style.margin = '8px 0 0';
-      why.textContent = 'Keine Läufe mit Fan-out in den letzten 28 Tagen. Gesamtübersicht:';
+      why.textContent = 'Keine Läufe mit Fan-out ' + fanOutSpan(topicId, 'inLast') + '. Gesamtübersicht:';
       body.appendChild(why);
       body.appendChild(totalChips());
       return body;
@@ -15774,9 +15766,9 @@
     return bar;
   }
 
-  var WINDOW_TIP = 'Gilt für die KI-Auswertung: Phasen, Quellen, Wettbewerber, Verlauf und Sichtbarkeit je Rolle. ' +
+  var WINDOW_TIP = 'Gilt für die KI-Auswertung: Phasen, Quellen, Wettbewerber, Verlauf, Sichtbarkeit je Rolle und Fan-out. ' +
     'Verglichen wird mit dem gleich langen Zeitraum davor. „Seit Start“ reicht bis zur ersten Messung (höchstens 365 Tage) ' +
-    'und hat keinen Vergleich. Fest bei 28 Tagen bleiben Fan-out und die Search Console.';
+    'und hat keinen Vergleich. Fest bei 28 Tagen bleibt die Search Console.';
 
   function renderWindowSwitch(topicId) {
     var data = state.dashboardDataCache[topicId];
