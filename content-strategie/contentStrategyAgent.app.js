@@ -312,9 +312,9 @@
       '.cvz-cs-vbadge-wackelig{color:#fcd34d;background:rgba(245,158,11,.12);}',
       '.cvz-cs-vbadge-stabil{color:var(--cvz-teal);background:rgba(79,209,197,.12);}',
       '.cvz-cs-vbadge-zu_wenig_daten{color:var(--cvz-muted);}',
-      '.cvz-cs-vbar{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0;}',
-      '.cvz-cs-vbar-label{width:90px;color:var(--cvz-muted);}',
-      '.cvz-cs-vbar-track{flex:0 0 140px;height:8px;background:rgba(255,255,255,.08);}',
+      '.cvz-cs-vbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;margin:3px 0;}',
+      '.cvz-cs-vbar-label{flex:0 0 90px;color:var(--cvz-muted);}',
+      '.cvz-cs-vbar-track{flex:1 1 80px;min-width:80px;max-width:140px;height:8px;background:rgba(255,255,255,.08);}','.cvz-cs-vbar-text{white-space:nowrap;}',
       '.cvz-cs-vbar-fill{display:block;height:8px;background:var(--cvz-teal);}',
       '.cvz-cs-vcard details,.cvz-cs-method details{margin-top:6px;font-size:13px;}',
       '.cvz-cs-expand{margin:10px 0 4px;}',
@@ -382,7 +382,7 @@
       '@media(max-width:600px){.cvz-cs-anchor-inner{display:none !important;}.cvz-cs-anchor-select{display:block;box-sizing:border-box;width:100% !important;max-width:100%;margin:8px 0;padding:10px 12px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);font-size:14px;}}',
       '.cvz-cs-group-label{margin:28px 0 -8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b949e;font-weight:600;}',
       '.cvz-cs-group-fold{margin:24px 0 0;border:1px solid var(--cvz-border);background:var(--cvz-surface);}',
-      '.cvz-cs-group-fold>summary{cursor:pointer;padding:12px 16px;font-weight:600;color:var(--cvz-heading);}',
+      '.cvz-cs-group-fold>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 16px;font-weight:600;color:var(--cvz-heading);}','.cvz-cs-group-fold>summary::-webkit-details-marker{display:none;}','.cvz-cs-group-fold>summary::before{content:"\\25B8";flex-shrink:0;color:var(--cvz-teal);font-size:14px;}','.cvz-cs-group-fold[open]>summary::before{content:"\\25BE";}',
       '.cvz-cs-group-fold>.cvz-cs-report-section{padding:0 16px 8px;}',
       '@media print{.cvz-cs-anchor-nav{display:none !important;}}',
       /* ---- Content-Flow-Diagramm ---- */
@@ -5683,7 +5683,7 @@
         card.appendChild(el('div', { class: 'cvz-cs-vbar' }, [
           el('span', { class: 'cvz-cs-vbar-label' }, [PROVIDER_NAME_MAP[b.provider] || b.provider || 'Gesamt']),
           el('span', { class: 'cvz-cs-vbar-track' }, [fill]),
-          el('span', {}, ['verlinkt in ' + b.cited + ' von ' + b.runs]),
+          el('span', { class: 'cvz-cs-vbar-text' }, ['verlinkt in ' + b.cited + ' von ' + b.runs]),
         ]));
       });
       card.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Erwähnt (ohne Quellenlink) in ' + p.mentioned + ' von ' + p.runs + ' Antworten.']));
