@@ -1252,7 +1252,6 @@
       try { state.anchorNavCleanup(); } catch (e) { /* egal */ }
       state.anchorNavCleanup = null;
     }
-    // NEU: Das Chat-Panel hängt ebenfalls am body und muss beim Verlassen des Berichts weg.
     if (node === state.root && state.chatPanel) {
       try { state.chatPanel.destroy(); } catch (e) { /* egal */ }
       state.chatPanel = null;
@@ -2247,7 +2246,6 @@
         var entry = { box: box, prompt: p.prompt, text: editMap[p.prompt] ? cleanPromptText(editMap[p.prompt]) : p.prompt };
         checks.push(entry);
         var row = el('div', { class: 'cvz-cs-topic-option' });
-        // NEU: Anzeige- und Bearbeitungsmodus je Frage
         function paintRow(editing, errorText) {
           clear(row);
           var edited = entry.text !== entry.prompt;
@@ -2338,7 +2336,6 @@
         run_prompt_test: true,
         validation_id: validationId,
         tracker_topic_id: trackerTopicId || undefined,
-        // NEU: Angebotstyp, Zielaktion und Button-Text aus dem Startformular.
         strategy_goal: state.strategyGoal || undefined,
         // NEU (Lead-Magneten): was es schon gibt, damit es nicht noch einmal vorgeschlagen wird.
         existing_magnets: state.existingMagnets || undefined,
@@ -2997,7 +2994,6 @@
     });
   }
 
-  // NEU: Zeile für eine Off-Site-Maßnahme (gleiches Format wie die Seiten-Zeilen)
   function flowExportOffsiteRow(n, item, index, titleOf, linkTargets, result) {
     var m = flowMeasureOf(result, n) || {};
     var typeText = 'Off-Site: ' + offsiteKindLabel(m);
@@ -3674,6 +3670,7 @@
         });
         phaseSelect.addEventListener('change', function () { pushUndo(); node.phase = phaseSelect.value || undefined; changed(); });
         panel.appendChild(field('Phase', phaseSelect));
+        var rcNode = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.nodeFields(el, node, result, pushUndo, changed) : null; if (rcNode) panel.appendChild(rcNode); // URL und Kernfelder
       } else if (node.kind === 'page' && node.page_ref != null && pages[node.page_ref]) {
         var page = pages[node.page_ref];
         panel.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Keyword: ' + page.keyword + ' · ' + pageVolumeText(page) + (page.search_intent ? ' · Suchintention: ' + (SEARCH_INTENT_TEXT[page.search_intent] || page.search_intent).replace(/ \(.*\)$/, '') : '')]));
@@ -3745,7 +3742,6 @@
       }
       panel.appendChild(actions);
     }
-    // NEU: Seitenleiste für eine Off-Site-Maßnahme
     function renderOffsitePanel(node) {
       var m = flowMeasureOf(result, node) || {};
       panel.appendChild(el('p', { class: 'cvz-flow-panel-title' }, ['Off-Site-Maßnahme']));
@@ -4556,7 +4552,6 @@
       var sourceText = o.progress.prompts_total === 0
         ? 'KI-Sichtbarkeit wurde für diesen Bericht nicht gemessen.'
         : (fresh ? 'KI-Antworten: Einzelmessung' + (fresh.measured_at ? ' vom ' + new Date(fresh.measured_at).toLocaleDateString('de-DE') : '') + ', eine Momentaufnahme.' : 'KI-Antworten aus deinen Tracker-Daten.') + ' Details im Abschnitt Sichtbarkeit.';
-      // NEU: stärkste Google-Zahlen vor der Tabelle, mit Sprung zu den Details
       var googleLine = googleTodayText(o.google_today);
       var googleP = null;
       if (googleLine) {
@@ -4768,7 +4763,6 @@
       el('summary', {}, ['Bewusst nicht im Plan (' + np.pool_size + ' Suchbegriffe)']),
       el('p', { class: 'cvz-cs-hint' }, ['Zum Thema wurden weitere Suchbegriffe gefunden. Sie bekommen keine eigene Seite, hier steht warum. ', tip(np.note || '', 'Woher kommt die Liste?')]),
     ]);
-    // NEU: vorher war unklar, was die Knöpfe tun
     if (store) box.appendChild(el('div', { class: 'cvz-cs-notplanned-howto' }, [
       el('p', {}, [el('strong', {}, ['Als Seite übernehmen: ']), 'Der Begriff kommt als eigene Seite in deinen Plan. Sie steht dann oben unter „Von dir ergänzt“ und im Content-Flow, markiert als „Später“. Die Empfehlung selbst ändert sich nicht, die Seite hat noch keinen Content-Brief.']),
       el('p', {}, [el('strong', {}, ['Zur Seite notieren: ']), 'Der Begriff kommt als Notiz an die genannte Seite, zum Aufgreifen im Text oder als Abschnitt. Keine neue Seite.']),
@@ -5098,6 +5092,7 @@
       listView, diagramView, audienceView,
     ];
     children.push(renderFunnelSection(result));
+    var rcCore = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.core(el, result, openPageCard) : null; if (rcCore) children.push(rcCore); // Kernfelder: Lücken und Zuordnungen
     paintPhaseStatus(result.funnel_check, listView); // direkt in der Liste, sie hängt noch nicht im Dokument
     return children;
   }
@@ -5450,7 +5445,6 @@
     card.appendChild(body);
     var outer = card;
     card = body;
-    // NEU: Bestehende Seite mit Adresse und Position (stand bisher nur als Badge da)
     if (page.role === 'existing' && page.existing_coverage && page.existing_coverage.url) {
       card.appendChild(el('p', { class: 'cvz-cs-page-acc-audience' }, [el('strong', {}, ['Bestehende Seite: ']), shortUrl(page.existing_coverage.url) + (page.existing_coverage.position ? ' (heute Position ' + page.existing_coverage.position + ')' : '')]));
       if (page.existing_lever) card.appendChild(el('p', { class: 'cvz-cs-page-acc-audience' }, [el('strong', {}, ['Hebel: ']), page.existing_lever.label])); // NEU
@@ -5462,6 +5456,7 @@
     card.appendChild(el('div', { class: 'cvz-cs-flow-note', 'data-ref': String(index), style: 'display:none' })); // NEU: Notiz aus dem Content-Flow
     var cnNote = cannibalNoteFor(state.planResult && state.planResult.cannibalization, index); // NEU: Kannibalisierung
     if (cnNote) card.appendChild(el('p', { class: 'cvz-cs-page-acc-audience' }, [el('strong', {}, ['Kannibalisierung: ']), cnNote]));
+    var rcBox = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.items(el, page) : null; if (rcBox) card.appendChild(rcBox); // Pflichtinhalte mit Status
     var siLine = searchIntentLine(page.search_intent); // NEU: Suchintention des Haupt-Keywords (stand bisher nur in den Daten)
     if (siLine) card.appendChild(siLine);
     var volNote = renderVolumeProxyNote(page);
@@ -5733,7 +5728,6 @@
   var OFFSITE_KIND_LABELS = {
     listing: 'Eintrag', gastbeitrag: 'Gastbeitrag', pr_erwaehnung: 'PR / Erwähnung',
     bewertungsportal: 'Bewertungen', vergleichsportal: 'Vergleichsportal', sonstiges: 'Prüfen',
-    // NEU: eigene Inhalte auf Plattformen (Backend liefert zusätzlich kind_label)
     video: 'Eigenes Video', community_beitrag: 'Beitrag in der Community', social_beitrag: 'Beitrag im eigenen Profil',
     podcast: 'Podcast', plattform_artikel: 'Artikel auf der Plattform',
   };
@@ -6095,7 +6089,6 @@
           el('p', { class: 'cvz-cs-roadmap-item-title' }, [item.titel]),
           renderProse(item.begruendung, 'cvz-cs-roadmap-item-reason'),
         ]);
-        // NEU: Sprung zur Seite im Content-Plan (page_refs, vom Server geprüft)
         var refs = (item.page_refs || []).filter(function (r) { return r === -1 ? !!(result && result.conversion_page) : !!(result && result.supporting_pages && result.supporting_pages[r]); });
         if (refs.length > 0) {
           var links = el('p', { class: 'cvz-cs-roadmap-pages' }, ['Im Content-Plan: ']);
@@ -6345,7 +6338,6 @@
     return api;
   }
 
-  // NEU: Einstieg am Ende des Berichts (früher stand hier der ganze Chat)
   function renderChatTeaser() {
     var btn = el('button', { type: 'button', class: 'cvz-cs-retry-btn' }, ['Frage stellen']);
     btn.addEventListener('click', function () { if (state.chatPanel) state.chatPanel.open(); });
@@ -6666,7 +6658,6 @@
           if (c.state === 'ok') usable++;
           rows[i].status.textContent = c.text;
           rows[i].status.className = 'cvz-tp-status cvz-tp-status-' + c.state;
-          // NEU: Ausfüllhilfe je Art und weiche Hinweise
           clear(rows[i].guide);
           var g = TP_INV_GUIDE[e.kind] || [];
           rows[i].guide.appendChild(el('p', { class: 'cvz-cs-brief-label' }, ['Damit daraus eine Empfehlung wird, beschreibe:']));
@@ -8160,6 +8151,7 @@
 
     var valueSel = el('select', { name: 'kundenwert' }, PROFILE_VALUE_OPTIONS.map(function (o) { return el('option', { value: o.value }, [o.label]); }));
     valueSel.value = base.kundenwert || '';
+    var branchSel = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.branchSelect(el, base.branche) : null; // Branche: Zusatzfelder in den Pflichtinhalten
     var more = el('details', { class: 'cvz-pf-more' }, [el('summary', {}, ['Weitere Angaben ansehen und ändern'])]);
     more.appendChild(fieldTip('Dein Angebot in ein bis zwei Sätzen', descInput));
     more.appendChild(fieldTip('Kategorie', catInput));
@@ -8167,6 +8159,7 @@
     more.appendChild(fieldNodes.ersetzt);
     more.appendChild(fieldNodes.konkurrenten);
     more.appendChild(fieldTip('Was ist ein Kunde pro Jahr ungefähr wert?', valueSel, 'Bestimmt, welche Formate sich lohnen. Bei kleinem Kundenwert schlägt die Strategie keine Webinare, Workshops oder persönlichen Gespräche vor, weil sie sich nicht rechnen. Eine grobe Einordnung, keine Prognose.'));
+    if (branchSel) more.appendChild(fieldTip('In welcher Branche arbeitest du?', branchSel, 'Optional. Bei Bildung, Fintech, HR-Tech, Industrie oder Immobilien kommen ein bis zwei branchenspezifische Pflichtinhalte dazu.'));
     more.addEventListener('toggle', function () { growAllLater(growAreas); }); // Höhe der Felder erst berechnen, wenn sie sichtbar sind
     wrap.appendChild(more);
 
@@ -8174,7 +8167,7 @@
     wrap.appendChild(errorLine);
 
     function collect() {
-      var out = { beschreibung: descInput.value, kategorie: catInput.value, kundenwert: valueSel.value || null, produktseite: base.produktseite || null, annahmen: annahmen };
+      var out = { beschreibung: descInput.value, kategorie: catInput.value, kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen };
       FIELD_DEFS.forEach(function (def) { out[def.key] = String(inputs[def.key].value || '').split(/\r?\n/); });
       return out;
     }
@@ -8191,7 +8184,7 @@
       if (typed.url && typed.url !== (ctx.productUrl || '')) return { error: 'Du hast eine Produktseite eingetragen. Klicke auf "Aus dieser Seite ableiten", damit das Profil daraus entsteht, oder leere das Feld.' };
       var desc = descInput.value.replace(/\s+/g, ' ').trim();
       if (desc.length < 10) return { error: 'Bitte beschreibe dein Angebot in ein bis zwei Sätzen.' };
-      var profile = { beschreibung: desc.slice(0, PROFILE_LIMITS.desc), kategorie: catInput.value.trim().slice(0, PROFILE_LIMITS.category), kundenwert: valueSel.value || null, produktseite: base.produktseite || null, annahmen: annahmen };
+      var profile = { beschreibung: desc.slice(0, PROFILE_LIMITS.desc), kategorie: catInput.value.trim().slice(0, PROFILE_LIMITS.category), kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen };
       for (var i = 0; i < FIELD_DEFS.length; i++) {
         var def = FIELD_DEFS[i];
         var parsed = parseProfileLines(inputs[def.key].value, def.max);
