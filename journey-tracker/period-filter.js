@@ -562,10 +562,23 @@
     return root;
   }
 
+  // Horizont der gleitenden Verläufe (SPEC-006, AK-35): höchstens 26 Wochenpunkte, bei jüngeren Themen alle Wochen seit
+  // Start. Backend: period_runs.HORIZON_WEEKS. Der letzte Punkt endet am Enddatum und ist so lang wie der gewählte Zeitraum.
+  var HORIZON_WEEKS = 26;
+  function horizonNote(points) {
+    var n = Math.max(1, points || 1);
+    var span = n >= HORIZON_WEEKS ? 'die letzten ' + HORIZON_WEEKS + ' Wochen' : 'seit Start, ' + n + (n === 1 ? ' Woche' : ' Wochen');
+    return 'Verlauf über ' + span + '. Der letzte Punkt ist der gewählte Zeitraum.';
+  }
+  function endMark(x, y1, y2) {
+    return '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="var(--cvz-teal)" stroke-width="3" opacity="0.45"><title>Gewählter Zeitraum</title></line>';
+  }
+
   window.CvzPeriodFilter = {
     PRESETS: PRESETS, build: build, validate: validate, presetAvailable: presetAvailable, dataDays: dataDays,
     queryParams: queryParams, urlParams: urlParams, fromQuery: fromQuery, key: key, describe: describe,
     setMessage: setMessage, today: berlinToday, span: span, FIXED_BLOCKS: FIXED_BLOCKS, fixedNote: fixedNote, standText: standText,
     COMPARE_BLOCKS: COMPARE_BLOCKS, changeHtml: changeHtml, noCompareHtml: noCompareHtml,
+    HORIZON_WEEKS: HORIZON_WEEKS, horizonNote: horizonNote, endMark: endMark,
   };
 })();

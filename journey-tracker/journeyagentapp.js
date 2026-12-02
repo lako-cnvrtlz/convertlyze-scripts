@@ -47,8 +47,6 @@
     'proj-2': { total_prompts: 0, weeks: [] },
   };
 
-  var MOCK_CITATION_TREND = {};
-
   // Zeitraum der KI-Auswertung: Standard 28 Tage, verglichen mit den 28 Tagen davor (Backend: window_days, date_from,
   // date_to, compare). Fest bei 28 Tagen bleiben Prompt-Zahlen im Daten-Tab, Fan-out und Search Console.
   var DEFAULT_WINDOW_DAYS = 28;
@@ -67,6 +65,13 @@
   function periodNote(key, windowText) { return window.CvzPeriodFilter ? CvzPeriodFilter.fixedNote(key, windowText) : null; }
   // Veränderung zum Vergleichszeitraum je Zeile und "Ohne Vergleich", wenn der Vergleich an ist, das Backend aber nichts liefert (SPEC-013 AK-10, AK-11).
   function periodChange(entry) { return window.CvzPeriodFilter && CvzPeriodFilter.changeHtml ? CvzPeriodFilter.changeHtml(entry) : ''; }
+  // Beschriftung unter einem gleitenden Verlauf: Horizont und Hinweis, dass der letzte Punkt der gewählte Zeitraum ist (AK-35).
+  function horizonCaption(section, points) {
+    var cap = document.createElement('p');
+    cap.className = 'cvz-chart-caption';
+    cap.textContent = window.CvzPeriodFilter ? CvzPeriodFilter.horizonNote(points) : '';
+    section.appendChild(cap);
+  }
   function periodNoCompare(d, changes) { return window.CvzPeriodFilter && CvzPeriodFilter.noCompareHtml && d && d.compare_period && !changes ? CvzPeriodFilter.noCompareHtml() : ''; }
   function periodTip(key) { var t = window.CvzPeriodFilter && CvzPeriodFilter.standText(key); return t ? makeTip(t) : null; }
 
@@ -114,13 +119,6 @@
     isSubmittingManualPrompt: false,
     manualKeywordDraftText: '',
     isSubmittingManualKeyword: false,
-    citationTrendCache: {},
-    isLoadingCitationTrend: false,
-    // Zeitraum-Presets (4/26 Wochen) für "Sichtbarkeits-Verlauf pro Phase", nur für die Sitzung. 12 Wochen nutzt den
-    // dashboardDataCache, phaseTrendCache nur die Presets 4 und 26, damit der gemeinsame Cache nicht überschrieben wird.
-    phaseTrendWeeksByTopic: {},
-    phaseTrendCache: {},
-    phaseTrendChannelByTopic: {},
     // NEU (21.10.2026): Kanal-Umschalter oben im Thema ('all' | 'chat_gpt' | 'gemini').
     // Gilt für Situation, Journey, Wettbewerb und Verlauf gleichzeitig.
     activeChannel: 'all',
@@ -141,7 +139,6 @@
     // ob die Wochentabelle aufgeklappt ist.
     rollingPhaseByTopic: {},
     rollingTableOpen: {},
-    isLoadingPhaseTrend: {},
     // NEU (25.09.2026, Kundenwunsch): welche Domains in der Wettbewerbs-
     // vergleichs-Grafik gerade ausgeblendet sind. Nur für die Sitzung (kein
     // localStorage) -- bewusst getrennt von den "gepinnten" Wettbewerbern
@@ -239,10 +236,8 @@
     changelogEffectCustomText: '',
     changelogLinkSectionOpen: { keywords: false, prompts: false },
     changelogDraftLinkedIds: { keywords: [], prompts: [] },
-    visibilityTrendCache: {},
     monthlyOverviewTrendCache: {},
     isLoadingMonthlyOverviewTrend: false,
-    isLoadingVisibilityTrend: false,
     gscRankHistoryCache: {},
     loadingGscRankHistory: {},
     // NEU (21.10.2026): GSC-Verlauf aus Tageswerten (main.py: /gsc-history),
@@ -338,13 +333,11 @@
       if (k.indexOf(topicId + '|') === 0) delete state.promptStatsCache[k];
     });
     delete state.contentChangesCache[topicId];
-    delete state.visibilityTrendCache[topicId];
     delete state.monthlyOverviewTrendCache[topicId];
     delete state.topicRankHistoryCache[topicId];
     Object.keys(state.gscHistoryCache).forEach(function (k) {
       if (k.indexOf(topicId + '|') === 0) delete state.gscHistoryCache[k];
     });
-    delete state.citationTrendCache[topicId];
     delete state.buyingCenterCache[topicId];
     // NEU (06.10.2026): Fan-out-Cache (Schlüssel topicId|weeks) und Fehler des Themas verwerfen.
     Object.keys(state.fanOutCache).concat(Object.keys(state.fanOutErrors)).forEach(function (k) {
@@ -954,50 +947,6 @@
     render();
   }
 
-  async function loadCompetitorCitationTrend(topicId) {
-    if (CONFIG.useMockData) {
-      return MOCK_CITATION_TREND[topicId] || [];
-    }
-    var data = await apiFetch('/topics/' + topicId + '/competitor-citations');
-    return data.weeks || [];
-  }
-
-  async function maybeLoadCitationTrend(topicId) {
-    if (!topicId || state.citationTrendCache[topicId]) return;
-    state.isLoadingCitationTrend = true;
-    render();
-    try {
-      state.citationTrendCache[topicId] = await loadCompetitorCitationTrend(topicId);
-    } catch (e) {
-      console.error('[CVZ Visibility] Zitations-Verlauf konnte nicht geladen werden:', e);
-      state.citationTrendCache[topicId] = [];
-    }
-    state.isLoadingCitationTrend = false;
-    render();
-  }
-
-  async function loadVisibilityTrend(topicId) {
-    if (CONFIG.useMockData) {
-      return [];
-    }
-    var data = await apiFetch('/topics/' + topicId + '/visibility-trend');
-    return data.weeks || [];
-  }
-
-  async function maybeLoadVisibilityTrend(topicId) {
-    if (!topicId || state.visibilityTrendCache[topicId]) return;
-    state.isLoadingVisibilityTrend = true;
-    render();
-    try {
-      state.visibilityTrendCache[topicId] = await loadVisibilityTrend(topicId);
-    } catch (e) {
-      console.error('[CVZ Visibility] Sichtbarkeits-Verlauf konnte nicht geladen werden:', e);
-      state.visibilityTrendCache[topicId] = [];
-    }
-    state.isLoadingVisibilityTrend = false;
-    render();
-  }
-
   async function loadMonthlyOverviewTrend(topicId) {
     if (CONFIG.useMockData) {
       return [];
@@ -1107,35 +1056,6 @@
       state.promptStatsCache[key] = { _error: true };
     }
     state.promptStatsLoading[key] = false;
-    render();
-  }
-
-  // NEU (25.09.2026, Kundenwunsch): wie loadDashboardData, aber mit
-  // wählbarem weeks-Preset -- Backend unterstützt seit heute
-  // Literal[4, 12, 26] auf GET /topics/{id}/dashboard-data.
-  async function loadDashboardDataForWeeks(topicId, weeks) {
-    if (CONFIG.useMockData) return loadDashboardData(topicId);
-    return await apiFetch('/topics/' + topicId + '/dashboard-data?weeks=' + weeks);
-  }
-
-  // NEU (25.09.2026, Kundenwunsch): eigener, expliziter Trigger statt
-  // "während render() nachladen" (anders als maybeLoadDashboardData oben,
-  // das über loadTabData beim Tab-Wechsel angestoßen wird) -- ein Preset-
-  // Wechsel ist ein direkter Nutzer-Klick, kein Tab-Wechsel, deshalb wird
-  // hier explizit aus dem Klick-Handler heraus geladen (siehe unten,
-  // data-cvz-phase-trend-weeks).
-  async function maybeLoadPhaseTrend(topicId, weeks) {
-    var key = topicId + ':' + weeks;
-    if (state.phaseTrendCache[key] || state.isLoadingPhaseTrend[key]) return;
-    state.isLoadingPhaseTrend[key] = true;
-    render();
-    try {
-      state.phaseTrendCache[key] = await loadDashboardDataForWeeks(topicId, weeks);
-    } catch (e) {
-      console.error('[CVZ Visibility] Phasen-Verlauf (weeks=' + weeks + ') konnte nicht geladen werden:', e);
-      state.phaseTrendCache[key] = { _error: true };
-    }
-    state.isLoadingPhaseTrend[key] = false;
     render();
   }
 
@@ -2825,30 +2745,6 @@
       return;
     }
 
-    var weeksPresetBtn = event.target.closest('[data-cvz-phase-trend-weeks]');
-    if (weeksPresetBtn) {
-      var weeksTopicId = weeksPresetBtn.getAttribute('data-cvz-phase-trend-topic');
-      var weeksValue = parseInt(weeksPresetBtn.getAttribute('data-cvz-phase-trend-weeks'), 10);
-      state.phaseTrendWeeksByTopic[weeksTopicId] = weeksValue;
-      if (weeksValue === 12) {
-        // 12 Wochen ist der Default -- dashboardDataCache hat das i.d.R.
-        // schon (kein neuer Request nötig), nur neu rendern.
-        render();
-      } else {
-        maybeLoadPhaseTrend(weeksTopicId, weeksValue);
-      }
-      return;
-    }
-
-    // NEU (Oktober 2026): Kanal-Auswahl im Phasen-Verlauf (Ø / ChatGPT / Gemini)
-    var phaseChannelBtn = event.target.closest('[data-cvz-phase-channel]');
-    if (phaseChannelBtn) {
-      state.phaseTrendChannelByTopic[phaseChannelBtn.getAttribute('data-cvz-phase-topic')] =
-        phaseChannelBtn.getAttribute('data-cvz-phase-channel');
-      render();
-      return;
-    }
-
     // NEU (25.09.2026, Kundenwunsch): Domain in Trend-Grafik ein-/ausblenden
     // (Klick auf Legenden-Eintrag).
     var chartDomainToggleBtn = event.target.closest('[data-cvz-chart-domain-toggle]');
@@ -3063,22 +2959,6 @@
       updateTabNavFade(wrapEl, nav);
     });
     return wrapEl;
-  }
-
-  // Preset-Auswahl (4/12/26 Wochen) für Trend-Charts, aktuell nur an "Sichtbarkeits-Verlauf pro Phase" (renderVerlaufTab).
-  function renderWeeksPresetPicker(topicId, selectedWeeks) {
-    var wrap = document.createElement('div');
-    wrap.className = 'cvz-weeks-preset-picker';
-    [4, 12, 26].forEach(function (w) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cvz-weeks-preset-btn' + (w === selectedWeeks ? ' cvz-weeks-preset-btn-active' : '');
-      btn.textContent = w + ' Wochen';
-      btn.setAttribute('data-cvz-phase-trend-weeks', String(w));
-      btn.setAttribute('data-cvz-phase-trend-topic', topicId);
-      wrap.appendChild(btn);
-    });
-    return wrap;
   }
 
   function renderDomainAndTopicPicker() {
@@ -5469,6 +5349,7 @@
         '<span class="cvz-chart-legend-item"><span style="display:inline-block;width:14px;height:8px;background:' + lines[0].color + ';opacity:.25;"></span>Schwankungsbereich</span>' +
         (complete.indexOf(false) !== -1 ? '<span class="cvz-chart-legend-item">- - Aufbauphase</span>' : '');
       section.appendChild(legend);
+      horizonCaption(section, points.length);
     }
 
     section.appendChild(renderDomainTopicTable(rolling, ch));
@@ -13090,7 +12971,6 @@
       // Analyse fertig (oder Zeitlimit erreicht): abgeleitete Daten neu laden.
       delete state.dashboardDataCache[topicId];
       delete state.contentChangesCache[topicId];
-      delete state.visibilityTrendCache[topicId];
       delete state.monthlyOverviewTrendCache[topicId];
       delete state.topicRankHistoryCache[topicId];
       Object.keys(state.gscHistoryCache).forEach(function (k) {
@@ -18860,6 +18740,7 @@
       'Ändert ihr Prompts oder Rollen, verschieben sich alle Quoten, dann kann ein Knick am neuen Prompt-Set liegen und nicht an der Sichtbarkeit. ' +
       'Gestrichelt: Aufbauphase. Rauten: eingetragene Änderungen.';
     section.appendChild(cap);
+    horizonCaption(section, points.length);
     return section;
   }
 
@@ -20311,354 +20192,6 @@
     return String(r).replace('.', ',') + ' %';
   }
 
-  function weekKeyToLabel(wk) {
-    var m = String(wk).match(/^(\d{4})-W(\d{2})$/);
-    if (!m) return String(wk);
-    return 'KW ' + parseInt(m[2], 10);
-  }
-
-  // "2026-W41" -> Montag dieser Kalenderwoche als Millisekunden (UTC)
-  function weekKeyToMs(wk) {
-    var m = String(wk).match(/^(\d{4})-W(\d{2})$/);
-    if (!m) return NaN;
-    var jan4 = new Date(Date.UTC(parseInt(m[1], 10), 0, 4));
-    var dow = jan4.getUTCDay() || 7;
-    return jan4.getTime() + (parseInt(m[2], 10) - 1) * 7 * 86400000 - (dow - 1) * 86400000;
-  }
-
-  // Content-Aenderungen -> Marker auf dem Wochen-Raster. "offset" = Anzahl
-  // abgeschnittener Wochen vorne. Aenderungen ausserhalb des Zeitraums
-  // werden weggelassen (frueher klebten sie am Rand).
-  function buildWeekMarkers(contentChanges, weeks, offset) {
-    var out = [];
-    var first = weekKeyToMs(weeks[offset]);
-    var last = weekKeyToMs(weeks[weeks.length - 1]);
-    (contentChanges || []).forEach(function (ch) {
-      var t = new Date(ch.changed_at).getTime();
-      if (isNaN(t) || isNaN(first) || isNaN(last)) return;
-      if (t < first - 3.5 * 86400000 || t > last + 10.5 * 86400000) return;
-      var best = offset, bestDiff = Infinity;
-      for (var i = offset; i < weeks.length; i++) {
-        var diff = Math.abs(weekKeyToMs(weeks[i]) - t);
-        if (diff < bestDiff) { bestDiff = diff; best = i; }
-      }
-      out.push({
-        index: best - offset,
-        label: (CONTENT_CHANGE_TYPE_LABELS[ch.change_type] || ch.change_type || 'Änderung') + ': ' + (ch.description || ''),
-        date: ch.changed_at,
-      });
-    });
-    return out;
-  }
-
-  // Zeichnet ein Liniendiagramm als SVG-Text.
-  // series: [{label, color, values:[Zahl|null], dashed:bool}]
-  // xLabels: Beschriftung je Punkt; opts: {width,height,maxY,markers,xKeys,valueFmt}
-  function buildPhaseTrendSvg(series, xLabels, opts) {
-    opts = opts || {};
-    var W = opts.width || 360, H = opts.height || 170;
-    var padL = 38, padR = 12, padT = 14, padB = 24;
-    var plotW = W - padL - padR, plotH = H - padT - padB;
-    var n = xLabels.length;
-    var maxY = opts.maxY || 10;
-    var fmt = opts.valueFmt || fmtPct;
-    function xAt(i) { return padL + (n <= 1 ? plotW / 2 : (plotW * i) / (n - 1)); }
-    function yAt(v) { return padT + plotH - (Math.min(v, maxY) / maxY) * plotH; }
-
-    var p = [];
-    p.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:100%;height:auto;" role="img">');
-
-    // Raster + Y-Achse (0, Mitte, Max)
-    [0, maxY / 2, maxY].forEach(function (tick) {
-      var y = yAt(tick);
-      p.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--cvz-border)" stroke-width="1" opacity="' + (tick === 0 ? '0.9' : '0.45') + '"/>');
-      p.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="10" fill="var(--cvz-text-muted, #8b93a7)">' +
-        String(Math.round(tick * 10) / 10).replace('.', ',') + '%</text>');
-    });
-
-    // X-Achse: hoechstens ~6 Beschriftungen
-    var every = Math.max(1, Math.ceil(n / 6));
-    for (var xi = 0; xi < n; xi++) {
-      if (xi % every !== 0 && xi !== n - 1) continue;
-      if (xi !== n - 1 && n - 1 - xi < every / 2) continue;
-      p.push('<text x="' + xAt(xi) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="10" fill="var(--cvz-text-muted, #8b93a7)">' + escapeHtml(String(xLabels[xi])) + '</text>');
-    }
-
-    // Marker (Content-Aenderungen)
-    (opts.markers || []).forEach(function (mk) {
-      if (mk.index < 0 || mk.index >= n) return;
-      var mx = xAt(mk.index);
-      p.push('<line x1="' + mx + '" y1="' + padT + '" x2="' + mx + '" y2="' + (padT + plotH) + '" stroke="var(--cvz-amber, #e0a030)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>');
-      p.push('<path d="M' + mx + ' ' + (padT - 6) + ' l4 4 l-4 4 l-4 -4 z" fill="var(--cvz-amber, #e0a030)"><title>' + escapeHtml(mk.label || '') + '</title></path>');
-    });
-
-    // Linien + Punkte
-    series.forEach(function (s) {
-      var segs = [], cur = [];
-      s.values.forEach(function (v, i) {
-        if (v == null || isNaN(v)) { if (cur.length) { segs.push(cur); cur = []; } return; }
-        cur.push(i);
-      });
-      if (cur.length) segs.push(cur);
-      var dash = s.dashed ? ' stroke-dasharray="5 4"' : '';
-      var op = s.dashed ? '0.75' : '1';
-      segs.forEach(function (seg) {
-        if (seg.length < 2) return;
-        var pts = seg.map(function (i) { return xAt(i).toFixed(1) + ',' + yAt(s.values[i]).toFixed(1); }).join(' ');
-        p.push('<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.dashed ? 1.5 : 2) + '"' + dash + ' opacity="' + op + '" stroke-linejoin="round" stroke-linecap="round"/>');
-      });
-      s.values.forEach(function (v, i) {
-        if (v == null || isNaN(v)) return;
-        var cx = xAt(i).toFixed(1), cy = yAt(v).toFixed(1);
-        var tip = escapeHtml(s.label + ' – ' + xLabels[i] + ': ' + fmt(v));
-        if (!s.dashed) p.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (n > 14 ? 2 : 3) + '" fill="' + s.color + '"/>');
-        var wk = opts.xKeys && opts.xKeys[i] ? ' data-cvz-week-detail="' + escapeHtml(opts.xKeys[i]) + '" class="cvz-chart-hit" style="cursor:pointer"' : '';
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="transparent"' + wk + '><title>' + tip + '</title></circle>');
-      });
-    });
-
-    p.push('</svg>');
-    return p.join('');
-  }
-
-  // Mittelwert bzw. Einzelkanal einer Phase je Woche (null = keine Messung)
-  function phaseValuesForChannel(seriesObj, phase, channel, nWeeks) {
-    var phaseSeries = (seriesObj || {})[phase] || {};
-    var channels = channel === 'avg' ? JOURNEY_PERCENT_CHANNELS : [channel];
-    var out = [];
-    for (var wi = 0; wi < nWeeks; wi++) {
-      var total = 0, count = 0;
-      channels.forEach(function (ch) {
-        var arr = phaseSeries[ch];
-        if (arr && arr[wi] != null) { total += arr[wi]; count++; }
-      });
-      out.push(count > 0 ? total / count : null);
-    }
-    return out;
-  }
-
-  function renderPhaseTrendSection(topicId, data, selectedWeeks, isLoading) {
-    var section = document.createElement('div');
-    section.className = 'cvz-section';
-
-    var head = document.createElement('div');
-    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;';
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.style.margin = '0';
-    heading.textContent = 'Sichtbarkeits-Verlauf pro Phase';
-    head.appendChild(heading);
-    head.appendChild(renderWeeksPresetPicker(topicId, selectedWeeks));
-    section.appendChild(head);
-
-    if (isLoading) {
-      var l = document.createElement('p');
-      l.className = 'cvz-card-placeholder-text';
-      l.innerHTML = '<span class="cvz-spinner"></span>Verlauf wird geladen…';
-      section.appendChild(l);
-      return section;
-    }
-    if (!data || !data.timeseries || !data.timeseries.weeks || data.timeseries.weeks.length < 2) {
-      var e = document.createElement('p');
-      e.className = 'cvz-card-placeholder-text';
-      e.textContent = 'Noch kein Verlauf verfügbar. Es werden mindestens zwei Wochen mit Analyse-Läufen benötigt.';
-      section.appendChild(e);
-      return section;
-    }
-
-    var ts = data.timeseries;
-    var weeks = ts.weeks;
-    var nW = weeks.length;
-    var channel = state.phaseTrendChannelByTopic[topicId] || 'avg';
-
-    // Kanal-Auswahl
-    var chipRow = document.createElement('div');
-    chipRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px;align-items:center;';
-    var chipLabel = document.createElement('span');
-    chipLabel.className = 'cvz-chart-caption';
-    chipLabel.style.margin = '0 4px 0 0';
-    chipLabel.textContent = 'Kanal:';
-    chipRow.appendChild(chipLabel);
-    [['avg', 'Ø ChatGPT + Gemini'], ['chat_gpt', CHANNEL_LABELS.chat_gpt || 'ChatGPT'], ['gemini', CHANNEL_LABELS.gemini || 'Gemini']].forEach(function (c) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cvz-weeks-preset-btn' + (channel === c[0] ? ' cvz-weeks-preset-btn-active' : '');
-      b.textContent = c[1];
-      b.setAttribute('data-cvz-phase-channel', c[0]);
-      b.setAttribute('data-cvz-phase-topic', topicId);
-      chipRow.appendChild(b);
-    });
-    section.appendChild(chipRow);
-
-    // Werte je Phase (gesamt + mit Link)
-    var all = {}, withUrl = {};
-    PHASE_ORDER.forEach(function (ph) {
-      all[ph] = phaseValuesForChannel(ts.series, ph, channel, nW);
-      withUrl[ph] = phaseValuesForChannel(ts.series_with_url, ph, channel, nW);
-    });
-
-    // Fuehrende Wochen ohne jede Messung abschneiden
-    var offset = 0;
-    while (offset < nW - 1) {
-      var any = PHASE_ORDER.some(function (ph) { return all[ph][offset] != null; });
-      if (any) break;
-      offset++;
-    }
-    var measuredWeeks = 0;
-    for (var wi = offset; wi < nW; wi++) {
-      if (PHASE_ORDER.some(function (ph) { return all[ph][wi] != null; })) measuredWeeks++;
-    }
-    if (measuredWeeks === 0) {
-      var none = document.createElement('p');
-      none.className = 'cvz-card-placeholder-text';
-      none.textContent = 'Für diesen Kanal gibt es im gewählten Zeitraum keine Messwerte.';
-      section.appendChild(none);
-      return section;
-    }
-
-    var usedWeeks = weeks.slice(offset);
-    var xLabels = usedWeeks.map(weekKeyToLabel);
-    var maxVal = 0;
-    PHASE_ORDER.forEach(function (ph) {
-      all[ph] = all[ph].slice(offset);
-      withUrl[ph] = withUrl[ph].slice(offset);
-      all[ph].concat(withUrl[ph]).forEach(function (v) { if (v != null && v > maxVal) maxVal = v; });
-    });
-    var maxY = niceChartMax(maxVal);
-    var markers = buildWeekMarkers(doneContentChanges(topicId), weeks, offset);
-
-    var grid = document.createElement('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px;';
-
-    PHASE_ORDER.forEach(function (ph) {
-      var vals = all[ph], link = withUrl[ph];
-      var lastIdx = -1, prevIdx = -1;
-      for (var i = vals.length - 1; i >= 0; i--) {
-        if (vals[i] != null) { if (lastIdx === -1) lastIdx = i; else { prevIdx = i; break; } }
-      }
-      var cur = lastIdx >= 0 ? vals[lastIdx] : null;
-      var curLink = lastIdx >= 0 ? link[lastIdx] : null;
-      var deltaHtml = '';
-      if (lastIdx >= 0 && prevIdx >= 0) {
-        var d = Math.round((vals[lastIdx] - vals[prevIdx]) * 10) / 10;
-        var col = d > 0 ? 'var(--cvz-teal)' : (d < 0 ? 'var(--cvz-red)' : 'var(--cvz-text-muted, #8b93a7)');
-        var arrow = d > 0 ? '▲' : (d < 0 ? '▼' : '–');
-        deltaHtml = '<span style="color:' + col + ';font-size:12px;margin-left:8px;">' + arrow + ' ' +
-          String(Math.abs(d)).replace('.', ',') + ' Pkt. ggü. ' + escapeHtml(xLabels[prevIdx]) + '</span>';
-      }
-      var card = document.createElement('div');
-      card.className = 'cvz-card';
-      card.innerHTML =
-        '<div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px;margin-bottom:4px;">' +
-          '<span class="cvz-legend-dot" style="background:' + PHASE_COLORS[ph] + ';margin-right:6px;"></span>' +
-          '<strong style="margin-right:8px;">' + escapeHtml(PHASE_LABELS[ph] || ph) + '</strong>' +
-          '<span style="font-size:20px;font-weight:600;">' + fmtPct(cur) + '</span>' + deltaHtml +
-        '</div>' +
-        '<div class="cvz-chart-caption" style="margin:0 0 6px;">davon mit Link: ' + fmtPct(curLink) + '</div>' +
-        buildPhaseTrendSvg([
-          { label: PHASE_LABELS[ph] || ph, values: vals, color: PHASE_COLORS[ph] },
-          { label: (PHASE_LABELS[ph] || ph) + ' (mit Link)', values: link, color: PHASE_COLORS[ph], dashed: true },
-        ], xLabels, { maxY: maxY, markers: markers });
-      grid.appendChild(card);
-    });
-    section.appendChild(grid);
-
-    var legend = document.createElement('div');
-    legend.className = 'cvz-chart-legend';
-    legend.innerHTML =
-      '<span class="cvz-chart-legend-item">— Domain steht in den Quellen</span>' +
-      '<span class="cvz-chart-legend-item">- - davon mit Link</span>' +
-      (markers.length ? '<span class="cvz-chart-legend-item"><span style="color:var(--cvz-amber, #e0a030)">◆</span> Content-Änderung</span>' : '');
-    section.appendChild(legend);
-
-    var cap = document.createElement('p');
-    cap.className = 'cvz-chart-caption';
-    cap.textContent = 'Anteil der Antworten in Prozent, alle vier Diagramme haben dieselbe Skala (0 bis ' + maxY + ' %), damit die Phasen vergleichbar bleiben. ' +
-      (channel === 'avg' ? 'Ø = Mittelwert aus ChatGPT und Gemini (Google AI liefert keine Werte pro Phase). ' : '') +
-      'Messdaten ab ' + weekKeyToLabel(usedWeeks[0]) + '.' +
-      (measuredWeeks < 4 ? ' Achtung: bisher nur ' + measuredWeeks + ' Messwochen, Ausschläge sind noch mit Vorsicht zu lesen.' : '');
-    section.appendChild(cap);
-    return section;
-  }
-
-  function renderVisibilityTrendSection(weeks, isLoading, changelogEntries) {
-    var section = document.createElement('div');
-    section.className = 'cvz-section';
-
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'Sichtbarkeits-Verlauf im Detail';
-    section.appendChild(heading);
-
-    if (isLoading) {
-      section.appendChild(createLoadingText('Verlauf wird geladen \u2026'));
-      return section;
-    }
-
-    // Wochen ohne ausgewertete Antworten ausblenden (leere Linie)
-    var used = (weeks || []).filter(function (w) { return w && w.total > 0; });
-    if (used.length < 2) {
-      var empty = document.createElement('p');
-      empty.className = 'cvz-card-placeholder-text';
-      empty.textContent = 'Noch kein Verlauf verfügbar, braucht mindestens zwei Wochen mit ausgewerteten Läufen.';
-      section.appendChild(empty);
-      return section;
-    }
-
-    function rate(num, tot) { return tot ? Math.round((num / tot) * 1000) / 10 : null; }
-    var xKeys = used.map(function (w) { return w.week; });
-    var xLabels = used.map(function (w) { return formatShortDate(w.week) || String(w.week); }).map(function (s) { return s.slice(0, 5); });
-    var mentioned = used.map(function (w) { return rate(w.mentioned, w.total); });
-    var cited = used.map(function (w) { return rate(w.cited, w.total); });
-    var recommended = used.map(function (w) { return rate(w.recommended, w.total); });
-    var maxVal = 0;
-    mentioned.concat(cited, recommended).forEach(function (v) { if (v != null && v > maxVal) maxVal = v; });
-    var maxY = niceChartMax(maxVal);
-    var markers = mapChangelogToMarkers(changelogEntries, xKeys);
-
-    var card = document.createElement('div');
-    card.className = 'cvz-card';
-    card.innerHTML =
-      buildPhaseTrendSvg([
-        { label: 'Erwähnt', values: mentioned, color: 'var(--cvz-amber)' },
-        { label: 'Verlinkt', values: cited, color: 'var(--cvz-teal)' },
-        { label: 'Empfohlen', values: recommended, color: 'var(--cvz-red)' },
-      ], xLabels, { width: 720, height: 220, maxY: maxY, markers: markers, xKeys: xKeys }) +
-      '<div class="cvz-chart-legend">' +
-        '<span class="cvz-chart-legend-item"><span class="cvz-legend-dot" style="background: var(--cvz-amber)"></span>Erwähnt</span>' +
-        '<span class="cvz-chart-legend-item"><span class="cvz-legend-dot" style="background: var(--cvz-teal)"></span>Verlinkt</span>' +
-        '<span class="cvz-chart-legend-item"><span class="cvz-legend-dot" style="background: var(--cvz-red)"></span>Empfohlen</span>' +
-      '</div>' +
-      '<p class="cvz-chart-caption">Anteil der ausgewerteten ChatGPT/Gemini-Antworten pro Woche (Skala 0 bis ' + maxY + ' %), in dem die eigene Domain erwähnt, verlinkt bzw. aktiv empfohlen wurde. Klickt auf einen Punkt oder eine Tabellenzeile für die Details dieser Woche.</p>';
-
-    // Tabelle mit absoluten Zahlen
-    var rows = used.slice().reverse().map(function (w) {
-      var sel = state.selectedWeekDetailKey === state.activeTopicId + '|' + w.week;
-      return '<tr data-cvz-week-detail="' + escapeHtml(w.week) + '" style="cursor:pointer;' + (sel ? 'background:rgba(255,255,255,0.05);' : '') + '">' +
-        '<td style="padding:5px 8px;">' + escapeHtml(formatShortDate(w.week) || String(w.week)) + '</td>' +
-        '<td style="padding:5px 8px;text-align:right;">' + w.total + '</td>' +
-        '<td style="padding:5px 8px;text-align:right;">' + w.mentioned + ' (' + fmtPct(rate(w.mentioned, w.total)) + ')</td>' +
-        '<td style="padding:5px 8px;text-align:right;">' + w.cited + ' (' + fmtPct(rate(w.cited, w.total)) + ')</td>' +
-        '<td style="padding:5px 8px;text-align:right;">' + w.recommended + ' (' + fmtPct(rate(w.recommended, w.total)) + ')</td>' +
-      '</tr>';
-    }).join('');
-    card.innerHTML +=
-      '<div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;font-size:12px;">' +
-        '<thead><tr style="text-align:right;color:var(--cvz-text-muted, #8b93a7);">' +
-          '<th style="padding:5px 8px;text-align:left;font-weight:500;">Woche vom</th>' +
-          '<th style="padding:5px 8px;font-weight:500;">Ausgewertete Antworten</th>' +
-          '<th style="padding:5px 8px;font-weight:500;">Erwähnt</th>' +
-          '<th style="padding:5px 8px;font-weight:500;">Verlinkt</th>' +
-          '<th style="padding:5px 8px;font-weight:500;">Empfohlen</th>' +
-        '</tr></thead><tbody>' + rows + '</tbody></table></div>';
-    section.appendChild(card);
-
-    if (state.selectedWeekDetailKey && state.selectedWeekDetailKey.indexOf(state.activeTopicId + '|') === 0) {
-      section.appendChild(renderWeekDetailPanel(state.activeTopicId, state.selectedWeekDetailKey.split('|')[1]));
-    }
-    return section;
-  }
-
   // NEU (14.11.2026): Tab "Maßnahmen" = Verlauf mit Markierungen oben, darunter Aktionsplan (Vorschläge,
   // eigene Einträge), danach Wirkung, Google-Verlauf und Chronik aus dem früheren Tab "Verlauf".
   function renderMassnahmenTab(topicId, detail) {
@@ -20783,6 +20316,8 @@
       var xEnd = lastIncomplete === n - 1 ? W - padR : (xAt(lastIncomplete) + xAt(lastIncomplete + 1)) / 2;
       p.push('<rect x="' + padL + '" y="' + padT + '" width="' + Math.max(0, xEnd - padL) + '" height="' + plotH + '" fill="var(--cvz-text-muted, #8b98a5)" opacity="0.06"/>');
     }
+
+    if (window.CvzPeriodFilter) p.push(CvzPeriodFilter.endMark(xAt(n - 1), padT, padT + plotH));
 
     // Marker (Content-Änderungen)
     (opts.markers || []).forEach(function (mk) {
@@ -21321,6 +20856,7 @@
         ' Antworten werden nicht gezeichnet. Eine Veränderung ist erst belegt, wenn sich die Schwankungsbereiche zweier Punkte nicht mehr überschneiden. ' +
         'Content-Änderungen wirken in KI-Antworten meist erst nach einigen Wochen.';
       section.appendChild(cap);
+      horizonCaption(section, points.length);
     }
 
     section.appendChild(renderRollingWeeklyTable(topicId, rt, ch));
