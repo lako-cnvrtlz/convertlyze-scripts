@@ -5815,7 +5815,7 @@
     var hasS = sources && sources.length > 0;
     if (!hasM && !hasS) return null;
     var box = el('div', { class: 'cvz-cs-geo' });
-    box.appendChild(el('h5', {}, ['Off-Site: wo KI-Assistenten stattdessen hinschauen']));
+    box.appendChild(el('h5', {}, ['Fremde Quellen, die KI-Assistenten statt dir verlinken']));
     box.appendChild(el('p', { class: 'cvz-cs-hint' }, [
       'Bei diesen Fragen wird statt deiner Domain immer wieder dieselbe fremde Quelle verlinkt. Eine Platzierung dort kann mehr bringen als eine weitere eigene Seite. Ob das klappt, ist eine Vermutung.',
     ]));
@@ -5869,7 +5869,7 @@
   }
 
   // GEÄNDERT (Sichtbarkeit Google und KI): Die GEO-Darstellung ist in Teile zerlegt, die der Abschnitt "Sichtbarkeit" nach drei Fragen ordnet
-  // (Wo stehst du? Wer wird stattdessen gezeigt? Was ihr tut). Jeder Teil sagt, ob er Google oder KI-Antworten betrifft.
+  // (Wo stehst du heute? Wer besetzt das Thema statt dir? Was du jetzt tun kannst). Jeder Teil sagt, ob er Google oder KI-Antworten betrifft.
   // NEU: Zu welcher Suchanfrage gehören die Google-Daten? Neue Berichte speichern sie (serp_keyword), ältere nicht: Dann ist es laut
   // Arbeitsanweisung das Kernthema, und das steht ausdrücklich so da.
   function geoSerpQuery(geo, result) {
@@ -5894,7 +5894,7 @@
     var aio = geo && geo.ai_overview;
     if (!aio) return null;
     var aioBox = el('div', { class: 'cvz-cs-aio' });
-    var aioTitle = 'AI Overview' + (q ? ' zu ' + geoQuoted(q) : '');
+    var aioTitle = 'Die KI-Antwort von Google';
     if (!aio.present) {
       aioBox.appendChild(el('h5', {}, [aioTitle]));
       aioBox.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Kein AI Overview für dieses Thema vorhanden.']));
@@ -5902,7 +5902,7 @@
       aioBox.appendChild(el('h5', {}, [aioTitle]));
       aioBox.appendChild(el('p', { class: 'cvz-cs-gsc-hint' }, ['AI Overview vorhanden, aber ohne Quellen-Links - Hinweis auf Commodity-Charakter dieses Themas.']));
     } else {
-      aioBox.appendChild(el('h5', {}, [aioTitle + ': diese Quellen werden verlinkt' + (aio.own_domain_cited ? ' (eure Domain ist dabei)' : ' (eure Domain fehlt noch)')]));
+      aioBox.appendChild(el('h5', {}, [aioTitle + ' verlinkt diese Seiten' + (aio.own_domain_cited ? ' (deine Domain ist dabei)' : ' (deine Domain fehlt noch)')]));
       var aioList = el('ul', {});
       aio.references.forEach(function (r) {
         aioList.appendChild(el('li', {}, [el('a', { href: r.url, target: '_blank', rel: 'noopener' }, [r.domain]), r.title ? ' – "' + r.title + '"' : '']));
@@ -5935,7 +5935,7 @@
       ]));
     });
     table.appendChild(tbody);
-    var box = el('div', {}, [el('h5', {}, ['Top-Ergebnisse bei Google' + (q ? ' für ' + geoQuoted(q) : '') + ' (organisch)']), el('div', { class: 'cvz-cs-table-wrap' }, [table])]);
+    var box = el('div', {}, [el('h5', {}, ['Die klassischen Treffer: Top ' + geo.top_serp_results.length + (q ? ' für ' + geoQuoted(q) : '')]), el('div', { class: 'cvz-cs-table-wrap' }, [table])]);
     if (limitedNote || unknown > 0) box.appendChild(el('p', { class: 'cvz-cs-hint' }, [limitedNote || 'Bei ' + unknown + (unknown === 1 ? ' Treffer' : ' Treffern') + ' liefert Google nur eine Weiterleitung, die Domain ist deshalb nicht erkennbar. Der Titel zeigt, um welche Seite es geht, der Link führt zur Seite.']));
     return box;
   }
@@ -5959,7 +5959,7 @@
     if (!geo) return null;
     var q = geoSerpQuery(geo, result);
     var basis = geo.portals_basis || null;
-    var box = el('div', {}, [el('h5', {}, ['Welche Domains Googles KI-Antworten als Quelle nennen' + (geo.own_domain_already_cited ? ' (eure Domain ist dabei)' : '')])]);
+    var box = el('div', {}, [el('h5', {}, ['Meistverlinkte Domains' + (geo.own_domain_already_cited ? ' (deine Domain ist dabei)' : '')])]);
     if (basis) {
       box.appendChild(el('p', { class: 'cvz-cs-vis-query' }, [
         'Grundlage: ' + basis.answers.toLocaleString('de-DE') + ' KI-Antworten von Google (AI Overviews, Deutschland), bei denen ' + (q ? geoQuoted(q) : 'der Begriff') + ' in der Frage des Nutzers steht' +
@@ -6005,7 +6005,7 @@
       var modelText = r.model_name ? ' [' + (providerLabel ? providerLabel + ', Modell: ' : 'Modell: ') + r.model_name + ']' : providerLabel ? ' [' + providerLabel + ']' : '';
       ptList.appendChild(el('li', {}, ['"' + r.prompt + '"' + modelText + ': eigene Domain verlinkt: ' + (r.own_domain_cited ? 'ja' : 'nein') + ' · verlinkte Domains: ' + citedText]));
     });
-    return el('div', {}, [el('h5', {}, ['Eure Testfragen: wer in der Antwort verlinkt wird']), el('p', { class: 'cvz-cs-hint' }, ['Jede Zeile ist eine Frage, die wir der KI gestellt haben, mit den Domains, die die Antwort als Quelle nennt.']), ptList]);
+    return el('div', {}, [el('h5', {}, ['Ergebnis je Testfrage']), el('p', { class: 'cvz-cs-hint' }, ['Jede Zeile ist eine Frage, die wir der KI gestellt haben, mit den Domains, die die Antwort als Quelle nennt.']), ptList]);
   }
 
   // Ein Block mit Kennzeichnung der Quelle (Google oder KI-Antworten), damit eine Momentaufnahme aus ChatGPT nicht wie ein Ranking gelesen wird.
@@ -6029,17 +6029,24 @@
       visBlock('google', 'Wofür eure Domain heute rankt', [renderCurrentStateSection(result.current_state)]),
       visBlock('ki', 'Wirst du in KI-Antworten genannt?', [renderVisibilitySection(session)]),
     ]));
-    out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['2. Wer wird stattdessen gezeigt?']));
-    var q2 = geoSerpQuery(geo, result); // NEU: Keyword in den Überschriften statt versteckt in einer Zeile
-    out.push(visBlock('google', q2 ? 'Google-Suche nach ' + geoQuoted(q2) : 'Suchergebnisse und AI Overview', geo && geo.serp_error ? [geoQueryLine(geo, result), el('p', { class: 'cvz-cs-hint' }, [geo.serp_error])] : [geoQueryLine(geo, result), geoAioBlock(geo, q2), geoSerpBlock(geo, q2), geoCompetitorBlock(geo)]));
-    out.push(visBlock('ki', q2 ? 'Googles KI-Antworten rund um ' + geoQuoted(q2) + ' und eure Testfragen' : 'Quellen, die KI-Assistenten verlinken', [geoPortalsBlock(geo, result), geoPromptTestsBlock(geo)]));
-    out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['3. Was ihr tut']));
-    out.push(visBlock('beides', 'Auf euren Seiten: Formate mit Chancen, verlinkt zu werden', [
+    out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['2. Wer besetzt das Thema statt dir?']));
+    var q2 = geoSerpQuery(geo, result); // Keyword steht in den Überschriften statt versteckt in einer Zeile
+    var aioBlock = geoAioBlock(geo, q2);
+    var serpBlock = geoSerpBlock(geo, q2);
+    // Zwei getrennte Listen mit unterschiedlichen Seiten: Das steht ausdrücklich da, sobald beide vorkommen.
+    var listsNote = aioBlock && serpBlock && geo.ai_overview && geo.ai_overview.references && geo.ai_overview.references.length > 0
+      ? el('p', { class: 'cvz-cs-hint' }, ['Das sind zwei getrennte Listen. Die KI-Antwort und die klassische Trefferliste können unterschiedliche Seiten nennen.'])
+      : null;
+    out.push(visBlock('google', q2 ? 'Google zu ' + geoQuoted(q2) + ': KI-Antwort und klassische Treffer' : 'Google: KI-Antwort und klassische Treffer', geo && geo.serp_error ? [geoQueryLine(geo, result), el('p', { class: 'cvz-cs-hint' }, [geo.serp_error])] : [geoQueryLine(geo, result), listsNote, aioBlock, serpBlock, geoCompetitorBlock(geo)]));
+    out.push(visBlock('ki', 'Google-KI-Antworten im Überblick: Diese Domains werden am häufigsten verlinkt', [geoPortalsBlock(geo, result)]));
+    out.push(visBlock('ki', 'Deine Testfragen an KI-Assistenten: Wer wird verlinkt?', [geoPromptTestsBlock(geo)]));
+    out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['3. Was du jetzt tun kannst']));
+    out.push(visBlock('beides', 'Auf deinen Seiten: Formate, die gern verlinkt werden', [
       geo && geo.citation_strategy_note ? renderProse(geo.citation_strategy_note, 'cvz-cs-citation-note') : null,
       el('p', { class: 'cvz-cs-hint' }, ['Welche Seiten das umsetzen, steht im Content-Plan.']),
     ]));
     var off = renderOffsiteSection(result.offsite_measures, result.offsite_sources);
-    out.push(visBlock('ki', 'Außerhalb eurer Seiten: Off-Site-Maßnahmen', [off || el('p', { class: 'cvz-cs-hint' }, ['Keine Off-Site-Maßnahmen für dieses Thema.']), renderTradeMedia(result.trade_media)])); // NEU: Fachmedien
+    out.push(visBlock('ki', 'Mögliche PR-Ziele außerhalb deiner Seiten', [off || el('p', { class: 'cvz-cs-hint' }, ['Keine PR-Ziele für dieses Thema.']), renderTradeMedia(result.trade_media)]));
     return out;
   }
 
