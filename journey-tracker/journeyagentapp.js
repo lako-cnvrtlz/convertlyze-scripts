@@ -48,7 +48,7 @@
   };
 
   // Zeitraum der KI-Auswertung: Standard 28 Tage, verglichen mit den 28 Tagen davor (Backend: window_days, date_from,
-  // date_to, compare). Fest bei 28 Tagen bleiben Prompt-Zahlen im Daten-Tab, Fan-out und Search Console.
+  // date_to, compare). Fest bleiben die Prompt-Zahlen im Daten-Tab und die Search-Console-Tabelle (90 Tage).
   var DEFAULT_WINDOW_DAYS = 28;
   // 0 = "Seit Start" (Backend: window_days=0, vom ersten Lauf bis heute, ohne Vorperiode)
   var WINDOW_PRESETS = [28, 90, 180, 0];
@@ -1143,7 +1143,7 @@
   }
 
   function gscHistoryKey(topicId, keyword) {
-    return topicId + '|' + (keyword || '').trim().toLowerCase();
+    return topicId + '|' + (keyword || '').trim().toLowerCase() + '|' + windowQuery(topicId);   // Zeitraum im Schlüssel: eine späte alte Antwort überschreibt nichts
   }
 
   async function maybeLoadGscHistory(topicId, keyword) {
@@ -1153,8 +1153,7 @@
     state.loadingGscHistory[key] = true;
     render();
     try {
-      var data = await apiFetch('/topics/' + topicId + '/gsc-history' +
-        (keyword ? '?keyword=' + encodeURIComponent(keyword) : ''));
+      var data = await apiFetch('/topics/' + topicId + '/gsc-history?' + (keyword ? 'keyword=' + encodeURIComponent(keyword) + '&' : '') + windowQuery(topicId));
       state.gscHistoryCache[key] = (data && data.rolling) || null;
       // NEU (06.11.2026): Fehler getrennt merken, damit "Abruf fehlgeschlagen" nicht wie "noch keine Daten" aussieht
       (state.gscHistoryError = state.gscHistoryError || {})[key] = !!(data && data.error);
@@ -5883,15 +5882,15 @@
     return nav;
   }
 
-  // Fan-out folgt dem globalen Zeitraum. Das Backend rechnet ohne window_days und Datum noch mit Wochen (Alt-Frontends),
-  // deshalb schickt der Standard (28 Tage) window_days=28 ausdrücklich mit.
-  function fanOutQuery(topicId) {
+  // Anfrage mit dem globalen Zeitraum für Fan-out und Search-Console-Verlauf. Das Backend rechnet ohne window_days und Datum
+  // noch mit Wochen (Fan-out) bzw. 28 Tagen (Alt-Frontends), deshalb schickt der Standard (28 Tage) window_days=28 ausdrücklich mit.
+  function windowQuery(topicId) {
     var q = periodQuery(topicId);
     return /window_days=|date_from=/.test(q) ? q : 'window_days=' + DEFAULT_WINDOW_DAYS + (q ? '&' + q : '');
   }
 
   function fanOutKey(topicId) {
-    return topicId + '|' + fanOutQuery(topicId);
+    return topicId + '|' + windowQuery(topicId);
   }
 
   // Satzteil für den Zeitraum der geladenen Auswertung (Form wie bei winp: last, Last, inLast, InLast).
@@ -5914,7 +5913,7 @@
     delete state.fanOutErrors[key];
     render();
     try {
-      state.fanOutCache[key] = await apiFetch('/topics/' + topicId + '/fan-out-queries?' + fanOutQuery(topicId));
+      state.fanOutCache[key] = await apiFetch('/topics/' + topicId + '/fan-out-queries?' + windowQuery(topicId));
     } catch (e) {
       console.error('[CVZ Visibility] Fan-out-Queries konnten nicht geladen werden:', e);
       state.fanOutErrors[key] = e.message || 'Unbekannter Fehler';
@@ -15648,7 +15647,7 @@
 
   var WINDOW_TIP = 'Gilt für die KI-Auswertung: Phasen, Quellen, Wettbewerber, Verlauf, Sichtbarkeit je Rolle und Fan-out. ' +
     'Verglichen wird mit dem gleich langen Zeitraum davor. „Seit Start“ reicht bis zur ersten Messung (höchstens 365 Tage) ' +
-    'und hat keinen Vergleich. Fest bei 28 Tagen bleibt die Search Console.';
+    'und hat keinen Vergleich. Fest bei 90 Tagen bleibt die Search-Console-Tabelle unter Daten.';
 
   function renderWindowSwitch(topicId) {
     var data = state.dashboardDataCache[topicId];
@@ -16634,13 +16633,13 @@
           var pct = Math.round((cur.clicks - prev.clicks) / prev.clicks * 100);
           var gSig = prev.clicks >= OV_GSC_MIN_PREV_CLICKS && Math.abs(pct) >= OV_GSC_MIN_CHANGE_PCT;
           gDelta = ovDelta((pct > 0 ? '+' : pct < 0 ? '−' : '±') + Math.abs(pct) + ' %', pct === 0 ? null : pct > 0,
-            gSig ? (pct > 0 ? 'good' : 'bad') : 'neutral', 'Vergleich mit den 28 Tagen davor (' + prev.clicks.toLocaleString('de-DE') + ' Klicks).');
+            gSig ? (pct > 0 ? 'good' : 'bad') : 'neutral', 'Vergleich mit den ' + rolling.window_days + ' Tagen davor (' + prev.clicks.toLocaleString('de-DE') + ' Klicks).');
         }
         grid.appendChild(ovCard('Klicks aus Google', cur.clicks.toLocaleString('de-DE'), gDelta,
           // GEÄNDERT (15.11.2026): mittlere Position dazu (erklärt z. B. viele Impressionen ohne Klick)
           // und Hinweis auf die Anonymisierung. Google lässt seltene Suchanfragen ganz weg (Klicks UND
           // Impressionen), die Zahlen der gezeigten Anfragen sind echt. Deshalb kein "0 wegen Anonymisierung".
-          'Search Console, Suchanfragen zum Thema, 28 Tage bis ' + ddmm(rolling.last_day) + ': ' +
+          'Search Console, Suchanfragen zum Thema, ' + rolling.window_days + ' Tage bis ' + ddmm(rolling.last_day) + ': ' +
           (cur.impressions || 0).toLocaleString('de-DE') + ' Impressionen' +
           (cur.position != null ? ', mittlere Position ' + cur.position.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '') +
           '. Seltene Suchanfragen weist Google aus Datenschutzgründen nicht einzeln aus, deren Klicks fehlen hier.'));
@@ -20418,6 +20417,7 @@
       if (xi !== n - 1 && n - 1 - xi < every / 2) continue;
       p.push('<text x="' + xAt(xi) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--cvz-text-muted, #8b98a5)">' + escapeHtml(String(xLabels[xi])) + '</text>');
     }
+    if (window.CvzPeriodFilter) p.push(CvzPeriodFilter.endMark(xAt(n - 1), padT, padT + plotH));
     (opts.markers || []).forEach(function (mk) {
       if (mk.index < 0 || mk.index >= n) return;
       var mx = xAt(mk.index);
@@ -20473,6 +20473,13 @@
     return '<span class="cvz-journey-channel-delta ' + (better ? 'cvz-delta-up' : 'cvz-delta-down') + '">' + text + '</span>';
   }
 
+  // Die Search Console liefert die letzten Tage verspätet (AK-13). Das Fenster endet am letzten Tag mit Daten, fehlende Tage zählen nicht als Null.
+  function gscLagText(r) {
+    if (!r || !(r.shifted_days > 0)) return '';
+    return ' Die Search Console liefert die letzten Tage verspätet: Die Zahlen reichen bis ' + formatShortDate(r.last_day) +
+      ', der Zeitraum endet ' + r.shifted_days + (r.shifted_days === 1 ? ' Tag' : ' Tage') + ' später. Fehlende Tage zählen nicht als Null.';
+  }
+
   function renderGscRollingBlock(rolling, topicId, opts) {
     opts = opts || {};
     var block = document.createElement('div');
@@ -20496,15 +20503,15 @@
     block.appendChild(tiles);
     var tilesNote = document.createElement('p');
     tilesNote.className = 'cvz-chart-caption';
-    tilesNote.textContent = 'Letzte ' + rolling.window_days + ' Tage bis ' + formatShortDate(rolling.last_day) +
-      (prev ? ', Pfeile im Vergleich zu den ' + rolling.window_days + ' Tagen davor. Pfeile erst ab 10 % bzw. einer halben Position.' : '.');
+    tilesNote.textContent = rolling.window_days + ' Tage bis ' + formatShortDate(rolling.last_day) +
+      (prev ? ', Pfeile im Vergleich zu den ' + rolling.window_days + ' Tagen davor. Pfeile erst ab 10 % bzw. einer halben Position.' : '.') + gscLagText(rolling);
     block.appendChild(tilesNote);
 
     if (points.length >= 2) {
       var clicksCard = document.createElement('div');
       clicksCard.className = 'cvz-card';
       clicksCard.style.marginTop = '10px';
-      clicksCard.innerHTML = '<p class="cvz-sit-tile-meta" style="margin:0 0 4px">Klicks (je 28 Tage)</p>' +
+      clicksCard.innerHTML = '<p class="cvz-sit-tile-meta" style="margin:0 0 4px">Klicks (je ' + rolling.window_days + ' Tage)</p>' +
         buildMetricSvg([{
           label: 'Klicks', color: CHANNEL_LINE_COLORS.all,
           values: series.map(function (s) { return s ? s.clicks : null; }),
@@ -20532,6 +20539,7 @@
         'Quelle: Google Search Console, Tageswerte ab ' + formatShortDate(rolling.first_day) + '.' +
         (markers.length ? ' Rauten: eingetragene Änderungen.' : '');
       block.appendChild(cap);
+      if (!opts.compact) horizonCaption(block, points.length);
     }
     return block;
   }
@@ -20548,13 +20556,12 @@
     head.appendChild(heading);
     head.appendChild(makeTip(
       'Ihr seht Klicks, Impressionen und die durchschnittliche Position aller aktiven Keywords dieses Themas, laut Google Search Console. ' +
-      'Jeder Punkt fasst die 28 Tage bis zu seinem Datum zusammen, ein Punkt pro Woche. ' +
+      'Jeder Punkt fasst so viele Tage bis zu seinem Datum zusammen, wie der gewählte Zeitraum lang ist, ein Punkt pro Woche. ' +
       'Die Position ist nach Impressionen gewichtet, wie in der Search Console selbst. ' +
       'Die Tabelle darunter zeigt die Keywords hinter dem letzten Punkt, per Klick auf eine Zeile seht ihr deren Verlauf. ' +
       'Sie weicht von der Tabelle unter Daten → GSC ab: Dort stehen Monatsstände, hier Tageswerte.'
     ));
     section.appendChild(head);
-    var pnGv = periodNote('gsc_verlauf'); if (pnGv) section.appendChild(pnGv);
 
     var key = gscHistoryKey(topicId, '');
     if (!(key in state.gscHistoryCache) && !state.loadingGscHistory[key] && !CONFIG.useMockData) {
@@ -20589,7 +20596,7 @@
   }
 
   // NEU (06.11.2026): Die Keywords hinter dem letzten Punkt der Kurve. Gleiche Regel wie die Kurve
-  // (nur aktive Keywords, 28 Tage, Position nach Impressionen gewichtet), deshalb entspricht die
+  // (nur aktive Keywords, Fenster des Zeitraums, Position nach Impressionen gewichtet), deshalb entspricht die
   // Summenzeile dem letzten Kurvenpunkt. Klick auf eine Zeile zeigt den Verlauf der Suchanfrage.
   var GSC_KW_TOP_ROWS = 10;
 
@@ -20603,6 +20610,7 @@
     heading.textContent = 'Diese Keywords stecken in der Kurve';
     wrap.appendChild(heading);
 
+    var kwDays = Math.round((new Date(kw.window.end) - new Date(kw.window.start)) / 86400000) + 1;
     var basis = document.createElement('p');
     basis.className = 'cvz-card-placeholder-text';
     basis.style.marginBottom = '10px';
@@ -20622,7 +20630,7 @@
     var table = document.createElement('table');
     table.className = 'cvz-table cvz-gk-table';
     table.innerHTML = '<thead><tr><th>Suchanfrage</th>' +
-      '<th class="cvz-gk-num">Impressionen</th><th class="cvz-gk-num" title="Impressionen in den 28 Tagen davor">Vorher</th>' +
+      '<th class="cvz-gk-num">Impressionen</th><th class="cvz-gk-num" title="Impressionen in den ' + kwDays + ' Tagen davor">Vorher</th>' +
       '<th class="cvz-gk-num">Klicks</th><th class="cvz-gk-num" title="Nach Impressionen gewichtet">Ø Position</th>' +
       '<th class="cvz-gk-num" title="Anteil an allen Impressionen der Kurve">Anteil</th></tr></thead>';
     var tbody = document.createElement('tbody');
@@ -20656,7 +20664,7 @@
         } else if (state.gscHistoryError && state.gscHistoryError[hKey]) {
           exTd.innerHTML = '<p class="cvz-card-placeholder-text">Der Verlauf konnte gerade nicht geladen werden.</p>';
         } else {
-          exTd.innerHTML = '<p class="cvz-card-placeholder-text">Für diese Suchanfrage liegen noch nicht genug Tageswerte für einen Verlauf vor (mindestens 28 Tage).</p>';
+          exTd.innerHTML = '<p class="cvz-card-placeholder-text">Für diese Suchanfrage liegen noch nicht genug Tageswerte für einen Verlauf vor (mindestens ' + kwDays + ' Tage).</p>';
         }
         exTr.appendChild(exTd);
         tbody.appendChild(exTr);
@@ -20692,7 +20700,7 @@
     var foot = document.createElement('p');
     foot.className = 'cvz-gk-foot';
     foot.textContent = 'Die Kurve zählt nur aktive Keywords. Deaktiviert ihr ein Keyword, verschwindet es auch rückwirkend aus der Kurve. ' +
-      'Klicks und Impressionen sind Summen über 28 Tage, „Vorher“ sind die 28 Tage davor.';
+      'Klicks und Impressionen sind Summen über ' + kwDays + ' Tage, „Vorher“ sind die ' + kwDays + ' Tage davor.';
     wrap.appendChild(foot);
     return wrap;
   }
