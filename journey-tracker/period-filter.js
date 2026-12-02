@@ -194,8 +194,9 @@
   // des Trackers (#cvz-visibility-app), keine neuen Farben und keine runden Ecken.
   var STYLE_ID = 'cvz-period-filter-styles';
   var CSS = [
-    // Die Leiste füllt die Breite und steht links, auch wenn der Container Kinder mittig setzt.
-    '.cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; text-align: left; }',
+    // Die Leiste füllt die Breite und steht links, auch wenn der Container Kinder mittig setzt. Eigener Klassenname, weil die
+    // Website schon eine Klasse "cvz-pf" hat (Spalte, mittig), die sonst auf die Leiste wirkt.
+    '.cvz-channel-switch.cvz-period-bar { width: 100%; box-sizing: border-box; flex-direction: row; justify-content: flex-start; text-align: left; }',
     '.cvz-pf-head { display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 0; max-width: 100%; }',
     '.cvz-pf-head .cvz-channel-switch-label { flex: 0 0 auto; width: auto; }',
     '.cvz-pf-anchor { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }',
@@ -236,7 +237,7 @@
     // Smartphone: Zeile über die ganze Breite, linksbündig. Die Auswahl ist so breit wie der Knopf, die Datumsfelder stehen
     // untereinander (Schrift 16 px, damit iOS nicht hineinzoomt) und der Zeitraum ist sofort lesbar.
     '@media (max-width: 600px) {',
-    '  .cvz-channel-switch.cvz-pf { width: 100%; box-sizing: border-box; justify-content: flex-start; align-items: flex-start; text-align: left; }',
+    '  .cvz-channel-switch.cvz-period-bar { width: 100%; box-sizing: border-box; flex-direction: row; justify-content: flex-start; align-items: flex-start; text-align: left; }',
     '  .cvz-pf-head { flex: 1 1 100%; }',
     '  .cvz-pf-anchor { flex: 1 1 100%; width: 100%; }',
     '  .cvz-pf-lines { flex: 1 1 100%; }',
@@ -375,7 +376,7 @@
     var period = loaded && loaded.period && loaded.period.from && loaded.period.to ? loaded.period : null;
     function apply(next) { if (typeof opts.onApply === 'function') opts.onApply(next); }
 
-    var root = el('div', 'cvz-channel-switch cvz-pf');
+    var root = el('div', 'cvz-channel-switch cvz-period-bar');
     root.setAttribute('data-cvz-period-filter', '');
     // Beschriftung und Fragezeichen bilden einen Block. So kann der Umbruch der Leiste sie nicht trennen: Auf dem Smartphone
     // füllt der Block die Zeile und der Knopf steht darunter über die ganze Breite.
