@@ -128,6 +128,8 @@
  * - Purchase Success Modal nach Kauf
  * - Aufbau-Sessions-Kontingent (Landingpage-Creation-Agent), Limit aus plans.page_agent_sessions_limit
  * - "Zuletzt aktiv": kombinierte Uebersicht aus Analysen, Aufbau-Projekten, KI-Agent-Chats
+ *   und Content-Strategien. Jede Zeile mit Status zeigt rechts ein Status-Badge (gelb "In Bearbeitung",
+ *   tuerkis fertig, rot Fehler), mit denselben Texten wie die Tabs. KI-Agent-Chats haben keinen Status.
  *
  * KRITISCH: PDF_SECRET liegt hier als Klartext.
  * Bei Rotation: dashboard-v8.js + Railway PDF Service ENV aktualisieren.
@@ -788,6 +790,11 @@
       '.cvz-ract-status{font-size:11px;font-weight:600;padding:4px 10px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;}' +
       '.cvz-ract-status-failed{color:#ef4444;background:rgba(239,68,68,0.12);}' +
       '.cvz-ract-status-running{color:#f59e0b;background:rgba(245,158,11,0.12);}' +
+      '.cvz-ract-status-done{color:var(--cvz-teal);background:var(--cvz-teal-dim);}' +
+      // Zeilen ohne Link (z.B. Strategie noch in Bearbeitung): kein Pointer, kein Hover-Effekt
+      '.cvz-ract-item.cvz-ract-static{cursor:default;}' +
+      '.cvz-ract-item.cvz-ract-static:hover{border-color:var(--cvz-border);background:var(--cvz-card);}' +
+      '.cvz-ract-item.cvz-ract-failed.cvz-ract-static:hover{border-color:rgba(239,68,68,0.45);background:var(--cvz-card);}' +
       '.cvz-p-meta-error{color:#f87171;}' +
       '.cvz-ract-item.cvz-ract-skel{height:56px;background:linear-gradient(90deg,#1a2133 25%,#252d3d 50%,#1a2133 75%);' +
         'background-size:400px 100%;animation:cvz-shimmer 1.4s infinite;pointer-events:none;}' +
@@ -2030,14 +2037,21 @@
         timestamp:  a.created_at,
         href:       '/analyse/resultat?id=' + encodeURIComponent(a.id),
         phase:      phase,
-        statusText: phase === 'failed' ? 'Fehlgeschlagen' : (phase === 'running' ? 'In Bearbeitung' : ''),
+        // Jede Zeile zeigt ihren Status. Fertige Analysen heissen wie in der Analysen-Tabelle "Abgeschlossen".
+        statusText: phase === 'failed' ? 'Fehlgeschlagen' : (phase === 'running' ? 'In Bearbeitung' : 'Abgeschlossen'),
+        statusPhase: phase,
         note:       phase === 'failed' ? 'Konnte nicht abgeschlossen werden. Bitte neu starten.' : '',
+        linkable:   phase !== 'running',
+        hint:       phase === 'running' ? 'Der Report ist verfügbar, sobald die Analyse fertig ist' : '',
       };
     });
   }
 
+  // Aufbau-Projekte bleiben auch "In Bearbeitung" klickbar: dort macht man weiter. Die Texte kommen
+  // aus AUFBAU_STATUS_MAP (gleiche Begriffe wie im Aufbau-Tab). Unbekannter Status: kein Badge statt Raten.
   function buildAufbauActivityItems(projects) {
     return projects.map(function (p) {
+      var info = AUFBAU_STATUS_MAP[p.status];
       return {
         type:      'aufbau',
         iconKey:   'aufbau',
@@ -2045,6 +2059,9 @@
         context:   truncate(p.name || 'Unbenanntes Projekt', 60),
         timestamp: p.updated_at,
         href:      buildAufbauProjectUrl(p.id),
+        statusText:  info ? info.text : '',
+        statusPhase: p.status === 'in_progress' ? 'running' : 'done',
+        linkable:  true,
       };
     });
   }
@@ -2074,6 +2091,11 @@
       return new Date(b.updated_at) - new Date(a.updated_at);
     });
     return sorted.slice(0, limit).map(function (s) {
+      // Gleiche Regel wie im Strategien-Tab (renderStrategyPage): fehlender Status gilt als 'done',
+      // nur fertige Strategien sind klickbar.
+      var status = s.status || 'done';
+      var info = STRATEGY_STATUS_MAP[status];
+      var phase = status === 'in_progress' ? 'running' : (status === 'error' ? 'failed' : 'done');
       return {
         type:      'strategie',
         iconKey:   'strategy',
@@ -2081,6 +2103,12 @@
         context:   truncate(s.seed_topic || s.domain || '-', 60),
         timestamp: s.updated_at,
         href:      strategySessionUrl(s.id),
+        phase:     phase === 'done' ? '' : phase,
+        statusText:  info ? info.text : '',
+        statusPhase: phase,
+        linkable:  status === 'done',
+        hint:      status === 'in_progress' ? 'Die Strategie ist verfügbar, sobald sie erstellt ist'
+                 : (status === 'error' ? 'Die Strategie konnte nicht erstellt werden' : ''),
       };
     });
   }
@@ -2110,20 +2138,22 @@
     items.forEach(function (item) {
       // v12.3: fehlgeschlagene (rot) und laufende (gelb) Eintraege sichtbar markieren
       var phaseClass = item.phase === 'failed' ? ' cvz-ract-failed' : (item.phase === 'running' ? ' cvz-ract-running' : '');
+      // Eintraege ohne Ziel (Report oder Strategie noch nicht da): kein Link, nur eine Zeile ohne Klick
+      var linkable = item.linkable !== false;
       html +=
-        // Laufende Analysen haben noch keinen Report: kein Link, nur eine Zeile ohne Klick
-        (item.phase === 'running'
-          ? '<div class="cvz-ract-item cvz-ract-running" aria-disabled="true" title="Der Report ist verfügbar, sobald die Analyse fertig ist">'
-          : '<a class="cvz-ract-item' + phaseClass + '" href="' + item.href + '" target="_blank" rel="noopener">') +
+        (linkable
+          ? '<a class="cvz-ract-item' + phaseClass + '" href="' + item.href + '" target="_blank" rel="noopener">'
+          : '<div class="cvz-ract-item cvz-ract-static' + phaseClass + '" aria-disabled="true"' +
+              (item.hint ? ' title="' + escapeHtml(item.hint) + '"' : '') + '>') +
           '<div class="cvz-ract-icon">' + ICONS[item.iconKey] + '</div>' +
           '<div class="cvz-ract-main">' +
             '<div class="cvz-ract-type">' + escapeHtml(item.title) + '</div>' +
             '<div class="cvz-ract-context">' + escapeHtml(item.context) + '</div>' +
             (item.note ? '<div class="cvz-ract-note">' + escapeHtml(item.note) + '</div>' : '') +
           '</div>' +
-          (item.statusText ? '<span class="cvz-ract-status cvz-ract-status-' + item.phase + '">' + escapeHtml(item.statusText) + '</span>' : '') +
+          (item.statusText ? '<span class="cvz-ract-status cvz-ract-status-' + (item.statusPhase || 'done') + '">' + escapeHtml(item.statusText) + '</span>' : '') +
           '<div class="cvz-ract-time">' + escapeHtml(formatRelativeTime(item.timestamp)) + '</div>' +
-        (item.phase === 'running' ? '</div>' : '</a>');
+        (linkable ? '</a>' : '</div>');
     });
     html += '</div>';
     wrap.innerHTML = html;
