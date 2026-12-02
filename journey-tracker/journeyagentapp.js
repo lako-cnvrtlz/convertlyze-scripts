@@ -14638,16 +14638,13 @@
       '.cvz-glossary dl { margin: 4px 0 0; display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; }' +
       '.cvz-glossary dt { font-weight: 600; } .cvz-glossary dd { margin: 0; color: var(--cvz-text-muted); line-height: 1.5; }' +
       '@media (max-width: 640px) { .cvz-glossary dl { grid-template-columns: 1fr; } .cvz-glossary dd { margin-bottom: 8px; } }' +
-      '.cvz-presence-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }' +
-      '.cvz-presence-kpi { border: 1px solid var(--cvz-border); padding: 16px; display: flex; flex-direction: column; gap: 4px; }' +
-      '.cvz-presence-kpi.main { border-color: var(--cvz-teal); background: var(--cvz-navy-raised); }' +
-      '.cvz-presence-kpi .lbl, .cvz-presence-step .lbl { font-size: 12px; color: var(--cvz-text-muted); }' +
-      '.cvz-presence-kpi .val { font-size: 28px; font-weight: 600; }' +
-      '.cvz-presence-kpi.main .val { color: var(--cvz-teal); font-size: 32px; }' +
-      '.cvz-presence-kpi .det, .cvz-presence-step .det { font-size: 12px; color: var(--cvz-text-muted); line-height: 1.4; }' +
+      '.cvz-presence-main { border: 1px solid var(--cvz-teal); background: var(--cvz-navy-raised); padding: 12px; display: flex; flex-direction: column; gap: 3px; }' +
+      '.cvz-presence-main .val { font-size: 24px; font-weight: 600; color: var(--cvz-teal); }' +
+      '.cvz-presence-main .lbl, .cvz-presence-step .lbl { font-size: 12px; color: var(--cvz-text-muted); }' +
+      '.cvz-presence-main .det, .cvz-presence-step .det { font-size: 12px; color: var(--cvz-text-muted); line-height: 1.4; }' +
       '.cvz-presence-gap { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #5a4422; background: rgba(224,164,88,.08); font-size: 13px; line-height: 1.5; }' +
       '.cvz-presence-sub { margin: 4px 0 8px; font-size: 14px; font-weight: 600; }' +
-      '.cvz-presence-funnel { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }' +
+      '.cvz-presence-funnel { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }' +
       '.cvz-presence-step { border: 1px solid var(--cvz-border); padding: 12px; display: flex; flex-direction: column; gap: 3px; }' +
       '.cvz-presence-step .val { font-size: 20px; font-weight: 600; }' +
       '.cvz-presence-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }' +
@@ -16423,16 +16420,6 @@
       if (back >= 0 && tt[back] >= ROLLING_MIN_ANSWERS) trendNote = ' · vor 4 Wochen ' + fmtPct(oo[back] / tt[back] * 100);
     }
 
-    var kpis = document.createElement('div');
-    kpis.className = 'cvz-presence-kpis';
-    kpis.innerHTML =
-      '<div class="cvz-presence-kpi main"><span class="lbl">Präsenz</span><span class="val">' + fmtPct(ownRow.rate || 0) + '</span>' +
-        '<span class="det">' + escapeHtml(presenceCountText(ownRow.present, total.runs) + trendNote) + '</span></div>' +
-      '<div class="cvz-presence-kpi"><span class="lbl">davon genannt</span><span class="val">' + fmtPct(ownRow.named_rate || 0) + '</span>' +
-        '<span class="det">' + escapeHtml(ownRow.named + (ownRow.named === 1 ? ' Antwort nennt ' : ' Antworten nennen ') + ownDomain.replace(/\.[a-z]+$/, '') + ' im Text') + '</span></div>' +
-      '<div class="cvz-presence-kpi"><span class="lbl">davon als Quelle verlinkt</span><span class="val">' + fmtPct(ownRow.cited_rate || 0) + '</span>' +
-        '<span class="det">' + escapeHtml(presenceCountText(ownRow.cited, total.runs) + (f.text_link_known ? ' · im Text verlinkt: ' + f.text_linked : '')) + '</span></div>';
-    section.appendChild(kpis);
 
     // Lücke: Quelle ohne Nennung, und der Wettbewerber mit dem umgekehrten Muster
     var citedOnly = Math.max(0, ownRow.cited - Math.max(0, ownRow.named + ownRow.cited - ownRow.present));
@@ -16454,10 +16441,13 @@
     if (f.retrieval_known) steps.push(['In der Suche gefunden', f.retrieved, f.retrieval_known, presenceCountText(f.retrieved, f.retrieval_known).replace('Antworten', 'ChatGPT-Antworten') + ' mit eurer Seite in den Suchergebnissen', GLOSSARY.gefunden, 'retrieved']);
     steps.push(['Als Quelle verlinkt', f.cited, f.runs, presenceCountText(f.cited, f.runs), GLOSSARY.quelle, 'cited']);
     if (f.text_link_known) steps.push(['Im Text verlinkt', f.text_linked, f.text_link_known, presenceCountText(f.text_linked, f.text_link_known) + ': Link direkt im Antworttext', GLOSSARY.imText, 'text_linked']);
-    steps.push(['Genannt', f.named, f.runs, presenceCountText(f.named, f.runs), GLOSSARY.genannt, 'named']);
+    steps.push(['Genannt', f.named, f.runs, presenceCountText(f.named, f.runs).replace(/ Antwort(en)?$/, function (m, pl) { return pl ? ' Antworten nennen ' : ' Antwort nennt '; }) + ownDomain.replace(/\.[a-z]+$/, '') + ' im Text', GLOSSARY.genannt, 'named']);
     var fun = document.createElement('div');
     var chg = jc.period_changes && jc.period_changes.funnel && jc.period_changes.funnel[ch];
-    fun.innerHTML = '<p class="cvz-presence-sub">Euer Weg in die Antwort ' + periodNoCompare(dashData, chg) + '</p><div class="cvz-presence-funnel">' + steps.map(function (st, i) {
+    var noCmp = periodNoCompare(dashData, chg);
+    fun.innerHTML = (noCmp ? '<p class="cvz-presence-sub">' + noCmp + '</p>' : '') + '<div class="cvz-presence-funnel">' +
+      '<div class="cvz-presence-main"><span class="lbl">Präsenz</span><span class="val">' + fmtPct(ownRow.rate || 0) + '</span>' +
+        '<span class="det">' + escapeHtml(presenceCountText(ownRow.present, total.runs) + trendNote) + '</span></div>' + steps.map(function (st, i) {
       return '<div class="cvz-presence-step"><span class="lbl">' + (i + 1) + ' · ' + escapeHtml(st[0]) + (st[4] ? ' ' + tipHtml(st[4]) : '') + '</span>' +
         '<span class="val">' + fmtPct(st[2] ? st[1] / st[2] * 100 : 0) + '</span>' + periodChange(chg && chg[st[5]]) + '<span class="det">' + escapeHtml(st[3]) + '</span></div>';
     }).join('') + '</div>';
