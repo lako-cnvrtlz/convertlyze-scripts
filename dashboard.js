@@ -243,6 +243,10 @@
     memberToken:        null,
     hasStrategyAccess:  false,
     hasAufbauAccess:    false,
+    // Es gibt schon Strategien bzw. Aufbau-Sessions: Tab, Eintraege und Karte bleiben sichtbar,
+    // auch wenn Plan-Kontingent und Pay-per-Use-Guthaben aufgebraucht sind.
+    hasStrategyHistory: false,
+    hasAufbauHistory:   false,
     activeTab:          'analysen',
     strategySessions:   [],
     strategyLoadFailed: false,
@@ -1228,7 +1232,7 @@
     // Datum nur in der Karte zeigen, wenn es nicht schon in der Plan-Kopfzeile steht.
     var aufbauMeta = (aufbauRenewalSub !== '-' && (!isPaid || aufbauRenewalDate !== renewalDate)) ? aufbauRenewalSub : '';
     var aufbauTotal = sessionsLeft + ppuAufbauAvailable;
-    var showAufbauCard = showAufbauCards || ppuAufbauCredits > 0;
+    var showAufbauCard = showAufbauCards || ppuAufbauCredits > 0 || state.hasAufbauHistory;
     setToolCard('aufbau', {
       show:    showAufbauCard,
       value:   aufbauTotal,
@@ -1260,7 +1264,7 @@
     }
     var strategyMeta = (strategyRenewalSub !== '-' && (!isPaid || strategyRenewalDate !== renewalDate)) ? strategyRenewalSub : '';
     var strategyTotal = strategyLeft + ppuStrategyAvailable;
-    var showStrategyCard = showStrategyCards || ppuStrategyCredits > 0;
+    var showStrategyCard = showStrategyCards || ppuStrategyCredits > 0 || state.hasStrategyHistory;
     setToolCard('strategie', {
       show:    showStrategyCard,
       value:   strategyTotal,
@@ -2183,10 +2187,10 @@
         '</div>';
     }
 
-    // Content-Strategie-Sessions nur laden, wenn der User ueberhaupt Zugriff
-    // hat (state.hasStrategyAccess wird in initDashboard VOR diesem Aufruf
-    // gesetzt) - sonst waere es ein Fetch gegen die Node-API ins Leere.
-    var strategyPromise = state.hasStrategyAccess && state.memberToken
+    // Content-Strategie-Sessions immer laden, auch ohne Zugriff laut Plan oder Guthaben: Wer schon
+    // Strategien hat, soll sie weiter sehen (siehe strategyHistory unten). Ohne Strategien kommt
+    // eine leere Liste zurueck und nichts aendert sich.
+    var strategyPromise = state.memberToken
       ? fetchContentStrategySessions(state.memberToken)
       : Promise.resolve([]);
     var results = await Promise.all([
@@ -2201,6 +2205,19 @@
     // (renderStrategyTabFromCache) paginiert spaeter ueber genau diesen Array,
     // ohne selbst nochmal zu fetchen (siehe WHY-Kommentar bei
     // fetchContentStrategySessions weiter oben).
+    // WHY der Zugriff an vorhandenen Eintraegen haengt: Das Gating in initDashboard schaut auf das
+    // Restguthaben. Ist das Pay-per-Use-Guthaben verbraucht und der Plan enthaelt nichts, waeren
+    // sonst Tab, Eintraege und Kontingent-Karte samt Kaufhinweis verschwunden.
+    var strategyHistory = Array.isArray(results[2]) && results[2].length > 0;
+    var aufbauHistory   = results[0].length > 0;
+    if ((strategyHistory && !state.hasStrategyHistory) || (aufbauHistory && !state.hasAufbauHistory)) {
+      state.hasStrategyHistory = state.hasStrategyHistory || strategyHistory;
+      state.hasAufbauHistory   = state.hasAufbauHistory   || aufbauHistory;
+      state.hasStrategyAccess  = state.hasStrategyAccess  || state.hasStrategyHistory;
+      state.hasAufbauAccess    = state.hasAufbauAccess    || state.hasAufbauHistory;
+      applyTabVisibility();
+      refreshCredits();
+    }
     // WHY strategyLoadFailed separat: null (Fetch-Fehler) und [] (echt keine
     // Sessions) sehen nach "|| []" gleich aus - ohne das Flag wuerde ein
     // API-Fehler im Strategien-Tab faelschlich als "Noch keine Content-
