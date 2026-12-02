@@ -8010,14 +8010,7 @@
     compInputHint.textContent = 'max. 100 Zeichen';
     section.appendChild(compInputHint);
 
-    // NEU (15.09.2026): Kundenwunsch (siehe Chat-Verlauf 15.09.2026):
-    // klarstellen, ab wann für einen Wettbewerber tatsächlich Daten
-    // vorliegen. Zitationsdaten existieren rückwirkend NUR, wenn die
-    // Domain in bisherigen Läufen bereits (unabhängig vom Wettbewerber-
-    // Status) zitiert wurde. Eine neu hinzugefügte, bisher nie zitierte
-    // Domain taucht im Wettbewerber-Tab erst ab dem nächsten Datenlauf
-    // auf, in dem sie tatsächlich vorkommt. Direkt über dem
-    // Speichern-Button, damit die Erwartung VOR dem Klick gesetzt wird.
+    // Direkt über dem Speichern-Knopf, damit klar ist, ab wann eine neue Domain Daten zeigt.
     var dataWindowNote = document.createElement('p');
     dataWindowNote.className = 'cvz-card-placeholder-text';
     dataWindowNote.style.marginTop = '8px';
@@ -8027,15 +8020,15 @@
       'tats\u00e4chlich passiert, nicht sofort nach dem Speichern.';
     section.appendChild(dataWindowNote);
 
-    var submitBtn = document.createElement('button');
-    submitBtn.type = 'button';
-    submitBtn.className = 'cvz-changelog-submit-btn';
-    submitBtn.setAttribute('data-cvz-competitor-submit', topicId);
-    submitBtn.disabled = state.isSubmittingCompetitors;
-    submitBtn.textContent = state.isSubmittingCompetitors
-      ? 'Wird gespeichert \u2026'
-      : 'Speichern (' + draft.length + ' ausgew\u00e4hlt)';
-    section.appendChild(submitBtn);
+    // Speichern nur bei echter \u00c4nderung (Reihenfolge, www. und Schreibweise z\u00e4hlen nicht), sonst rechnet der Server
+    // umsonst neu. Schlie\u00dfen klappt ohne Speichern zu, wie der Knopf oben.
+    var domKey = function (list) { return list.map(function (d) { return String(d).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''); }).filter(Boolean).sort().filter(function (d, i, a) { return a.indexOf(d) === i; }).join(' '); };
+    var unchanged = domKey(draft) === domKey(activeDomains);
+    var actionRow = document.createElement('div');
+    actionRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+    actionRow.innerHTML = '<button type="button" class="cvz-changelog-submit-btn" data-cvz-competitor-submit="' + escapeHtml(topicId) + '"' + (state.isSubmittingCompetitors || unchanged ? ' disabled' : '') + '>' + (state.isSubmittingCompetitors ? 'Wird gespeichert \u2026' : 'Speichern (' + draft.length + ' ausgew\u00e4hlt)') + '</button>' +
+      '<button type="button" class="cvz-create-toggle-btn" data-cvz-competitor-manage-toggle="' + escapeHtml(topicId) + '">Schlie\u00dfen</button>' + (unchanged && !state.isSubmittingCompetitors ? '<span class="cvz-card-placeholder-text">Keine \u00c4nderung</span>' : '');
+    section.appendChild(actionRow);
 
     return section;
   }
@@ -13002,8 +12995,11 @@
       var text = document.createElement('p');
       text.className = 'cvz-collecting-banner-text';
       if (busy) {
-        text.innerHTML = '<span class="cvz-spinner"></span>' + escapeHtml(entry.label) +
-          ' wird gerade erstellt. Diese Seite aktualisiert sich automatisch.';
+        // Gibt es schon ein Ergebnis, bleibt es sichtbar, bis das neue fertig ist. Dann "aktualisiert", nicht "erstellt".
+        var shownStand = area && detail.refresh && detail.refresh[entry.step] && notice.formatDate(detail.refresh[entry.step].stand);
+        text.innerHTML = '<span class="cvz-spinner"></span>' + escapeHtml(entry.label) + (shownStand
+          ? ' wird gerade aktualisiert. Bis dahin siehst du den Stand vom ' + escapeHtml(shownStand) + '.' : ' wird gerade erstellt.') +
+          ' Diese Seite aktualisiert sich automatisch.';
         box.appendChild(text);
         if (area) {
           // Gesperrt, damit kein zweiter Lauf startet (SPEC-006 AK-21).
