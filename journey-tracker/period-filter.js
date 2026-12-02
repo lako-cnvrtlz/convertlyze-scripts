@@ -66,7 +66,6 @@
   // Blöcke, die dem gewählten Zeitraum nicht folgen, und das Zeitfenster, das sie heute rechnen (belegt im Code, SPEC-013 T6).
   // Wird ein Block auf den gewählten Zeitraum umgestellt, fliegt sein Schlüssel hier und der Aufruf im Tracker gemeinsam raus.
   var FIXED_BLOCKS = {
-    gsc_verlauf: 'je 28 Tage bis zu jedem Punkt',
     gsc_daten: 'die letzten 90 Tage',
     quellen_uebersicht: 'die letzten 30 Tage',
     prompt_tabelle: 'die letzten 28 Tage',
