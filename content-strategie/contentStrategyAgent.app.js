@@ -5061,26 +5061,27 @@
     state.flowStore = flowStoreCreate(sessionId, result, session); // NEU: ein Diagramm-Stand für Liste und Content-Flow
     var listView = el('div', { class: 'cvz-cs-plan-view' }, buildClusterSectionChildren(sessionId, result));
     var diagramView = el('div', { class: 'cvz-cs-plan-view', style: 'display:none' });
-    var diagramBuilt = false;
-    // GEÄNDERT: Der Content-Flow heißt wieder so und ist als gleichwertige Ansicht erkennbar (ein grauer Textreiter wurde übersehen).
+    var diagramBuilt = false, planSwitch = null;
+    // Ansicht Zielgruppen (Matrix aus eigenem Skript, danach der Block Fragen): nur da, wenn es etwas zu zeigen gibt. Fehlen die Skripte, fehlt nur die Ansicht.
+    var audienceNodes = (window.CVZ_CS_AUDIENCE ? window.CVZ_CS_AUDIENCE.build(result, el, openPageCard) : []).concat(window.CVZ_CS_QUESTIONS ? window.CVZ_CS_QUESTIONS.build(result, el) : []);
+    var audienceView = el('div', { class: 'cvz-cs-plan-view', style: 'display:none' }, audienceNodes);
     var btnList = el('button', { type: 'button', class: 'cvz-cs-plan-tab is-active' }, ['Seitenliste']);
     var btnDiagram = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Content-Flow (Diagramm bearbeiten)']);
+    var btnAudience = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Zielgruppen']);
     function show(which) {
-      var diag = which === 'diagram';
+      var diag = which === 'diagram', aud = which === 'audience' && audienceNodes.length > 0;
       if (diag && !diagramBuilt) {
         diagramBuilt = true;
         diagramView.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Dieselben Seiten als Baum. Hier ergänzt, verschiebst und verknüpfst du Seiten. Eigene Seiten zählen in der Bauliste unten mit.']));
         diagramView.appendChild(renderFlowSection(sessionId, result, session));
       }
-      listView.style.display = diag ? 'none' : '';
-      diagramView.style.display = diag ? '' : 'none';
-      btnList.classList.toggle('is-active', !diag);
-      btnDiagram.classList.toggle('is-active', diag);
+      [[listView, !diag && !aud, btnList], [diagramView, diag, btnDiagram], [audienceView, aud, btnAudience]].forEach(function (v) {
+        v[0].style.display = v[1] ? '' : 'none';
+        v[2].classList.toggle('is-active', v[1]);
+      });
     }
     state.showPlanView = show; // NEU: "Im Content-Flow bearbeiten" aus der Liste
-    var planSwitch = null;
-    // NEU: zum Diagramm wechseln, an den Anfang des Content-Plans scrollen (sonst bleibt die Scroll-Position und man landet weiter unten,
-    // weil die Liste ausgeblendet wird) und die Seite im Diagramm auswählen.
+    // Zum Diagramm wechseln, an den Anfang des Content-Plans scrollen (sonst bliebe die Scroll-Position weiter unten) und die Seite im Diagramm auswählen.
     state.openInFlow = function (nodeId) {
       show('diagram');
       if (planSwitch) {
@@ -5089,14 +5090,13 @@
       }
       if (nodeId && state.flowStore && state.flowStore.api && state.flowStore.api.focusNode) state.flowStore.api.focusNode(nodeId);
     };
-    btnList.addEventListener('click', function () { show('list'); });
-    btnDiagram.addEventListener('click', function () { show('diagram'); });
+    [[btnList, 'list'], [btnDiagram, 'diagram'], [btnAudience, 'audience']].forEach(function (b) { b[0].addEventListener('click', function () { show(b[1]); }); });
     var children = [
       planSwitch = el('div', { class: 'cvz-cs-plan-switch' }, [
-        el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, [btnList, btnDiagram]),
-        el('p', { class: 'cvz-cs-hint' }, ['Zwei Ansichten derselben Seiten: als Liste mit Content-Briefs oder als Content-Flow, in dem du Seiten ergänzt, verschiebst und verknüpfst.']),
+        el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, [btnList, btnDiagram].concat(audienceNodes.length ? [btnAudience] : [])),
+        el('p', { class: 'cvz-cs-hint' }, ['Ansichten derselben Seiten: als Liste mit Content-Briefs, als Content-Flow zum Ergänzen, Verschieben und Verknüpfen' + (audienceNodes.length ? ' und nach Zielgruppen mit den Fragen.' : '.')]),
       ]),
-      listView, diagramView,
+      listView, diagramView, audienceView,
     ];
     children.push(renderFunnelSection(result));
     paintPhaseStatus(result.funnel_check, listView); // direkt in der Liste, sie hängt noch nicht im Dokument
@@ -5356,7 +5356,7 @@
       children.push(group);
     });
     var ownBox = el('div', { class: 'cvz-cs-own' }); // NEU: eigene Seiten aus dem Content-Flow, auch in der Liste
-    children.push.apply(children, [ownBox].concat(window.CVZ_CS_QUESTIONS ? window.CVZ_CS_QUESTIONS.build(result, el) : [])); // Block Fragen (eigenes Skript)
+    children.push(ownBox);
     var notPlanned = renderNotPlanned(result.not_planned, state.flowStore); // NEU: Bewusst nicht im Plan, unter den Seiten
     if (notPlanned) children.push(notPlanned);
     if (state.flowStore) {
