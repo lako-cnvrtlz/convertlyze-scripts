@@ -5051,6 +5051,8 @@
   // NEU (Content-Plan): früher drei Abschnitte (Cluster, Content-Flow, Funnel). Jetzt einer: oben der Umschalter zwischen Liste und Diagramm,
   // darunter die Bauliste. Das Diagramm entsteht erst beim ersten Öffnen, weil es zum Einpassen eine sichtbare Fläche braucht.
   function buildContentPlanChildren(sessionId, result, session) {
+    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
+    if (ov) return ov;
     state.flowStore = flowStoreCreate(sessionId, result, session); // NEU: ein Diagramm-Stand für Liste und Content-Flow
     var listView = el('div', { class: 'cvz-cs-plan-view' }, buildClusterSectionChildren(sessionId, result));
     var diagramView = el('div', { class: 'cvz-cs-plan-view', style: 'display:none' });
