@@ -403,6 +403,52 @@
     // dem Speichern des Content-Flows neu. Eine Marke im neu gefüllten Bereich zeigt, ob schon verteilt wurde, damit eigene Änderungen nichts löschen.
     function drop(node) { if (node && node.parentNode) node.parentNode.removeChild(node); }
     function setCount(title, n) { var t = title && title.firstChild; if (t && t.nodeType === 3) t.nodeValue = t.nodeValue.replace(/\(\d+\)/, '(' + n + ')'); }
+    // Übernehmen ins Diagramm (SPEC-024): Lead-Magneten als eigene Seite oder Checklistenpunkt, Aufgaben und fehlende Kernfelder als Checklistenpunkt.
+    // Seitentyp je Format des Lead-Magneten. Formate ohne passenden Seitentyp (Mini-Kurs, Webinar) bleiben offen, der Knopf sagt das.
+    var MAGNET_TYPE = { rechner: 'calculator_tool', check_ohne_anmeldung: 'calculator_tool', generator: 'calculator_tool', quiz: 'calculator_tool', vorlage: 'template_download', checkliste: 'template_download', beispielsammlung: 'template_download', datenstudie: 'template_download', benchmark_report: 'template_download' };
+    function normT(t) { return String(t == null ? '' : t).toLowerCase().replace(/\s+/g, ' ').trim(); }
+    function refByTopic(topic) {
+      if (!topic) return null;
+      if (normT(topic) === normT(convTopic)) return -1;
+      for (var i = 0; i < pages.length; i++) if (pages[i] && normT(pages[i].topic) === normT(topic)) return i;
+      return null;
+    }
+    function targetsFor(ph, prefer) {
+      var inPh = [];
+      pages.forEach(function (p, i) { if (p && p.messy_middle_phase === ph) inPh.push(i); });
+      if (inPh.length === 0 && ph === 'comparison') pages.forEach(function (p, i) { if (p) inPh.push(i); });
+      if (prefer != null && prefer !== -1 && inPh.indexOf(prefer) === -1) inPh.unshift(prefer);
+      return inPh.map(function (i) { return { ref: i, label: topicOf(i) }; }).concat(result.conversion_page ? [{ ref: -1, label: 'Conversion-Seite: ' + convTopic }] : []);
+    }
+    function adoptBox(title, item, targets, defaultRef, page) {
+      if (!CK || !CK.adopt || !store) return null;
+      return CK.adopt({ el: el, store: store, title: title, item: item, targets: targets, defaultRef: defaultRef, page: page,
+        addOwnPage: typeof ctx.addOwnPage === 'function' ? function (label, note, extra) { return ctx.addOwnPage(store, label, note, extra); } : null,
+        nodeOf: nodeOf, commit: function () { if (typeof ctx.commitFlow === 'function') ctx.commitFlow(store); } });
+    }
+    function magnetAdopt(card, ph) {
+      if (card.nextElementSibling && card.nextElementSibling.classList.contains('cvz-ck-adopt')) return;
+      var h = card.querySelector('.cvz-cs-page-card-topic'), title = h ? h.textContent : '';
+      var m = (Array.isArray(result.lead_magnets) ? result.lead_magnets : []).filter(function (x) { return x && x.phase === ph && normT(x.title) === normT(title); })[0];
+      if (!m) return;
+      var anchor = m.anchor_page && m.anchor_page.page_topic ? String(m.anchor_page.page_topic) : '';
+      var type = MAGNET_TYPE[m.format];
+      var page = { label: String(m.title), note: (m.promise ? String(m.promise) + ' ' : '') + (anchor ? 'Wird beworben auf der Seite „' + anchor + '“.' : ''), extra: { page_type: type, phase: ph },
+        hint: type ? '' : 'Für dieses Format gibt es keinen passenden Seitentyp. So zählt die Seite nicht als Zwischenschritt, wähle den Seitentyp im Content-Diagramm.' };
+      var aRef = refByTopic(anchor);
+      var box = adoptBox(String(m.title), { text: 'Lead-Magnet: ' + m.title, source: 'lead_magnet', key: 'magnet:' + normT(m.title) }, targetsFor(ph, aRef), aRef, page);
+      if (box) card.parentNode.insertBefore(box, card.nextSibling);
+    }
+    function todoAdopt(li, ph) {
+      if (li.querySelector('.cvz-ck-adopt')) return;
+      var s0 = li.querySelector('strong'), what = s0 ? s0.textContent : '';
+      var todos = result.funnel_check && Array.isArray(result.funnel_check.todos) ? result.funnel_check.todos : [];
+      var t = todos.filter(function (x) { return x && x.phase === ph && normT(x.what) === normT(what); })[0];
+      if (!t) return;
+      var ref = refByTopic(t.page_topic);
+      var box = adoptBox(String(t.what), { text: String(t.what), source: 'aufgabe', key: 'aufgabe:' + ph + ':' + normT(t.what) }, ref !== null ? [{ ref: ref, label: topicOf(ref) }] : targetsFor(ph, null), ref, null);
+      if (box) li.appendChild(box);
+    }
     function tidyFunnel(fn) {
       var head = fn.querySelector('.cvz-cs-build-title');
       if (head && head.firstChild && head.firstChild.nodeType === 3) head.firstChild.nodeValue = 'Für alle Phasen';
@@ -424,8 +470,15 @@
         Array.prototype.forEach.call(row.querySelectorAll('.cvz-ov-extra'), drop);
         var b = per[ph];
         if (!b) return;
+        b.gaps.forEach(function (g) { Array.prototype.forEach.call(g.querySelectorAll('details.cvz-cs-page-acc[data-phase]'), function (c) { magnetAdopt(c, ph); }); });
+        b.ideas.forEach(function (c) { magnetAdopt(c, ph); });
+        b.todos.forEach(function (li) { todoAdopt(li, ph); });
         var extra = el('div', { class: 'cvz-ov-extra' }, b.gaps);
-        if (b.ideas.length > 0) extra.appendChild(el('details', { class: 'cvz-ov-more' }, [el('summary', {}, ['Weitere Ideen (' + b.ideas.length + ')'])].concat(b.ideas)));
+        if (b.ideas.length > 0) {
+          var moreBox = el('details', { class: 'cvz-ov-more' }, [el('summary', {}, ['Weitere Ideen (' + b.ideas.length + ')'])]);
+          b.ideas.forEach(function (c) { var a = c.nextElementSibling && c.nextElementSibling.classList.contains('cvz-ck-adopt') ? c.nextElementSibling : null; moreBox.appendChild(c); if (a) moreBox.appendChild(a); });
+          extra.appendChild(moreBox);
+        }
         if (b.todos.length > 0) { extra.appendChild(el('p', { class: 'cvz-ov-sub' }, ['Zu tun'])); extra.appendChild(el('ul', { class: 'cvz-ov-todo' }, b.todos)); }
         var need = row.querySelector('.cvz-ov-need');
         if (need) row.insertBefore(extra, need); else row.appendChild(extra);
@@ -486,7 +539,11 @@
         var carriers = carriersOf(ph, fd.key);
         if (userCov[fd.key]) li.appendChild(document.createTextNode('vom Nutzer zugeordnet (' + String(userCov[fd.key].url || '') + ')'));
         else if ((gapKeys[fd.key] || carriers.length === 0) && CK && CK.doneKey(ctx.state.flowStore, KERN + fd.key)) li.appendChild(el('span', { class: 'cvz-ov-need-checked' }, ['abgehakt, nicht geprüft']));
-        else if (gapKeys[fd.key] || carriers.length === 0) li.appendChild(el('span', { class: 'cvz-ov-need-gap' }, ['fehlt im Plan']));
+        else if (gapKeys[fd.key] || carriers.length === 0) {
+          li.appendChild(el('span', { class: 'cvz-ov-need-gap' }, ['fehlt im Plan']));
+          var kBox = adoptBox(String(fd.label || fd.key), { text: 'Kernfeld: ' + (fd.label || fd.key), source: 'kernfeld', key: KERN + fd.key }, targetsFor(ph, null).filter(function (t, i, a) { return a.map(function (x) { return x.ref; }).indexOf(t.ref) === i; }), null, null);
+          if (kBox) li.appendChild(kBox);
+        }
         else carriers.forEach(function (ref, i) {
           if (i > 0) li.appendChild(document.createTextNode(', '));
           var a = el('a', { href: '#', class: 'cvz-ov-need-link' }, ['auf ' + topicOf(ref)]);
@@ -551,7 +608,7 @@
     }
     try { paintChecklists(); paintNeeds(); } catch (e) { /* ohne Checkliste bleibt der Pfad nutzbar */ }
     // Ein Haken an der Karte zeichnet nur die Kernfelder neu (die Liste selbst ist schon aktuell, der Fokus bleibt auf dem Kästchen).
-    if (store && Array.isArray(store.listeners)) store.listeners.push(function () { try { if (!selfChange) paintChecklists(); paintNeeds(); } catch (e) { /* siehe oben */ } });
+    if (store && Array.isArray(store.listeners)) store.listeners.push(function () { try { if (!selfChange) paintChecklists(); paintNeeds(); if (CK && CK.refreshAll) CK.refreshAll(); } catch (e) { /* siehe oben */ } });
 
     function ensureDiagram() {
       if (built) return true;
