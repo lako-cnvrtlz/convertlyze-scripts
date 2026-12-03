@@ -175,6 +175,20 @@
     return text + (when ? ', voraussichtlich ' + when : '') + '.';
   }
 
+  // Texte der Prompt-Ansicht für ein KI-System (id wie im Backend: chat_gpt, gemini): tab (Zeile im Reiter), hint
+  // (Tooltip am Reiter, auch wenn schon Antworten vorliegen) und empty (leerer Antwortbereich). Null ohne Ausfall.
+  function engineOutage(providerStatus, id, label, hasRuns) {
+    var info = providerStatus && providerStatus[id];
+    if (!info || info.state !== 'unavailable') return null;
+    var when = outageTimeWord(info.next_attempt_at);
+    return {
+      tab: 'zurzeit nicht erreichbar',
+      hint: label + ': zurzeit nicht erreichbar, wird nachgeholt, sobald wieder verfügbar.',
+      empty: label + ' antwortet zurzeit nicht. Sobald ' + label + ' wieder verfügbar ist, fragen wir automatisch erneut ab' +
+        (when ? ', voraussichtlich ' + when : '') + '.' + (hasRuns ? ' Deine bisherigen Antworten bleiben erhalten.' : ''),
+    };
+  }
+
   var ENGINE_NAMES = { chatgpt: 'ChatGPT', gemini: 'Gemini' };
 
   function stepEntry(detail, step) {
@@ -210,10 +224,11 @@
   }
 
   window.CVZRefreshNotice = {
-    version: 4,
+    version: 5,
     silentText: silentText,
     outageText: outageText,
     outageFor: outageFor,
+    engineOutage: engineOutage,
     catchUpFor: catchUpFor,
     catchUpText: catchUpText,
     outageNames: outageNames,
