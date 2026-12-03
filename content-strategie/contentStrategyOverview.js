@@ -68,6 +68,17 @@
       '.cvz-ov-cann-keeper{grid-column:3;align-self:stretch;display:flex;}',
       '.cvz-ov-cann-keeper>button{border-color:var(--cvz-teal);}',
       '.cvz-ov-cann-keeper-label{display:block;margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cvz-teal);}',
+      // Leere Phase: Verweise auf die Seiten, die sie abdecken, Hinweis und Kernfelder mit Stand (SPEC-023)
+      '.cvz-ov-ref{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;text-align:left;background:var(--cvz-bg);color:var(--cvz-text);border:1px dashed var(--cvz-ov-ph, var(--cvz-border-strong));font:inherit;font-size:14px;line-height:1.4;cursor:pointer;}',
+      '.cvz-ov-ref:hover,.cvz-ov-ref:focus-visible{background:var(--cvz-surface-hover);}',
+      '.cvz-ov-ref-label{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cvz-ov-ph, var(--cvz-muted));}',
+      '.cvz-ov-note{margin:0;font-size:13px;color:var(--cvz-muted);}',
+      '.cvz-ov-empty{margin:0;padding:10px 12px;border:1px dashed var(--cvz-amber);color:var(--cvz-amber);font-size:14px;}',
+      '.cvz-ov-need{padding:12px 14px;border:1px solid var(--cvz-border);background:var(--cvz-surface);font-size:13px;line-height:1.5;}',
+      '.cvz-ov-need-title{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cvz-muted);}',
+      '.cvz-ov-need ul{margin:0;padding:0 0 0 18px;}',
+      '.cvz-ov-need-gap{color:var(--cvz-amber);font-weight:700;}',
+      '.cvz-ov-need-link{color:var(--cvz-teal);}',
       // Lücke einer Phase steht in der Zeile ihrer Phase
       '.cvz-ov-path-steps .cvz-cs-build-gap{margin:0;padding:12px 14px;border:1px dashed var(--cvz-amber);background:var(--cvz-surface);}',
       '.cvz-ov-cann-act-m{display:none;}',
@@ -293,15 +304,19 @@
         if (colors[phase]) row.style.setProperty('--cvz-ov-ph', colors[phase]);
         track.appendChild(row);
       }
-      PHASES.concat(['']).forEach(function (ph) {
+      // Alle vier Phasen stehen im Pfad (SPEC-023). Eine Phase ohne eigene Seite zeigt, wer sie abdeckt (phase_coverage vom Server),
+      // Vergleich und Entscheidung zeigen dazu ihre Kernfelder mit Stand.
+      PHASES.forEach(function (ph) {
         var cards = [];
-        pages.forEach(function (p, i) {
-          var inPhase = ph ? (p && p.messy_middle_phase === ph) : PHASES.indexOf(p && p.messy_middle_phase) === -1;
-          var c = inPhase ? cardOf(i) : null;
-          if (c) cards.push(c);
-        });
-        if (cards.length > 0) addRow(ph || 'ohne', ph ? PHASE_LABELS[ph] : 'Weitere Seiten', cards.length === 1 ? '1 Seite' : cards.length + ' Seiten', cards);
+        pages.forEach(function (p, i) { var c = p && p.messy_middle_phase === ph ? cardOf(i) : null; if (c) cards.push(c); });
+        var items = cards.length > 0 ? cards : emptyPhase(ph);
+        var need = needList(ph);
+        if (need) items = items.concat([need]);
+        addRow(ph, PHASE_LABELS[ph], cards.length === 0 ? 'keine eigene Seite' : (cards.length === 1 ? '1 Seite' : cards.length + ' Seiten'), items);
       });
+      var others = [];
+      pages.forEach(function (p, i) { var c = p && PHASES.indexOf(p.messy_middle_phase) === -1 ? cardOf(i) : null; if (c) others.push(c); });
+      if (others.length > 0) addRow('ohne', 'Weitere Seiten', others.length === 1 ? '1 Seite' : others.length + ' Seiten', others);
       // Zielaktion: Die Karte der Conversion-Seite ist im Hauptskript immer offen. Hier steckt sie in einer aufklappbaren Zeile wie die übrigen Seiten.
       var conv = listHolder.querySelector('.cvz-cs-conversion-card');
       var goal = el('details', { class: 'cvz-ov-goal' }, [el('summary', {}, [String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite')])].concat(conv ? [conv] : []));
@@ -382,6 +397,60 @@
         row.appendChild(g);
         if (block && !block.querySelector('*')) block.parentNode.removeChild(block);
       });
+    }
+
+    // Abdeckung einer Phase ohne eigene Seite. Ohne phase_coverage (ältere Berichte) übernimmt die Conversion-Seite die Entscheidung, sonst bleibt die Phase leer.
+    var coverage = {};
+    (Array.isArray(result.phase_coverage) ? result.phase_coverage : []).forEach(function (c) { if (c && c.phase) coverage[c.phase] = c; });
+    var convTopic = String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite');
+    function topicOf(ref) { return ref === -1 ? convTopic : String((pages[ref] && pages[ref].topic) || ('Seite ' + (ref + 1))); }
+    function refRow(ref, label) {
+      var b = el('button', { type: 'button', class: 'cvz-ov-ref' }, [el('span', { class: 'cvz-ov-ref-label' }, [label]), el('span', {}, [topicOf(ref)])]);
+      b.addEventListener('click', function () { jump(ref); });
+      return b;
+    }
+    function emptyPhase(ph) {
+      var c = coverage[ph] || { carried_by: [], via_conversion: ph === 'decision' && !!result.conversion_page, note: null };
+      var out = [];
+      if (c.note) out.push(el('p', { class: 'cvz-ov-note' }, [String(c.note)]));
+      if (c.via_conversion) out.push(refRow(-1, 'Übernimmt die Conversion-Seite'));
+      (Array.isArray(c.carried_by) ? c.carried_by : []).forEach(function (ref) {
+        if (c.via_conversion && ref === -1) return;
+        out.push(refRow(ref, ref === -1 ? 'Trägt Inhalte dieser Phase (Conversion-Seite)' : 'Trägt Inhalte dieser Phase (aus ' + (PHASE_LABELS[pages[ref] && pages[ref].messy_middle_phase] || 'anderer Phase') + ')'));
+      });
+      if (out.filter(function (n) { return n.tagName === 'BUTTON'; }).length === 0) out.push(el('p', { class: 'cvz-ov-empty' }, ['Keine Seite in dieser Phase']));
+      return out;
+    }
+    // "Das müssen Interessenten hier finden": Kernfelder der Phase mit Stand. Gedeckt heißt: eine Seite im Bereich der Prüfung trägt den Schlüssel
+    // (Seiten der Phase, bei Vergleich ohne eigene Seite alle Seiten und die Conversion-Seite, wie beim Server). Rechnet nur Anzeige, keine Regel.
+    var core = result.required_content_core && typeof result.required_content_core === 'object' ? result.required_content_core : null;
+    function carriersOf(ph, key) {
+      var all = pages.map(function (p, i) { return { ref: i, p: p }; }).concat(result.conversion_page ? [{ ref: -1, p: result.conversion_page }] : []);
+      var inPhase = all.filter(function (x) { return x.p && (x.ref === -1 ? (x.p.messy_middle_phase || 'decision') : x.p.messy_middle_phase) === ph; });
+      var scope = ph === 'comparison' && inPhase.length === 0 ? all : inPhase;
+      return scope.filter(function (x) { return x.p && Array.isArray(x.p.required_content) && x.p.required_content.some(function (it) { return it && it.core_key === key; }); }).map(function (x) { return x.ref; });
+    }
+    function needList(ph) {
+      var fields = core && core.fields && Array.isArray(core.fields[ph]) ? core.fields[ph] : [];
+      if (fields.length === 0) return null;
+      var gapKeys = {}, userCov = {};
+      (Array.isArray(core.gaps) ? core.gaps : []).forEach(function (g) { if (g && g.key) gapKeys[g.key] = true; });
+      (Array.isArray(core.user_covered) ? core.user_covered : []).forEach(function (u) { if (u && u.key) userCov[u.key] = u; });
+      var ul = el('ul', {});
+      fields.forEach(function (fd) {
+        var li = el('li', {}, [el('strong', {}, [String(fd.label || fd.key)]), ': ']);
+        var carriers = carriersOf(ph, fd.key);
+        if (userCov[fd.key]) li.appendChild(document.createTextNode('vom Nutzer zugeordnet (' + String(userCov[fd.key].url || '') + ')'));
+        else if (gapKeys[fd.key] || carriers.length === 0) li.appendChild(el('span', { class: 'cvz-ov-need-gap' }, ['fehlt im Plan']));
+        else carriers.forEach(function (ref, i) {
+          if (i > 0) li.appendChild(document.createTextNode(', '));
+          var a = el('a', { href: '#', class: 'cvz-ov-need-link' }, ['auf ' + topicOf(ref)]);
+          a.addEventListener('click', function (e) { e.preventDefault(); jump(ref); });
+          li.appendChild(a);
+        });
+        ul.appendChild(li);
+      });
+      return el('div', { class: 'cvz-ov-need' }, [el('p', { class: 'cvz-ov-need-title' }, ['Das müssen Interessenten hier finden']), ul]);
     }
 
     // Pfadansicht zusammensetzen: Bedienleiste der Liste (Alle aufklappen, Reihenfolge), der Pfad, danach die übrigen Blöcke der Liste
@@ -496,7 +565,8 @@
       }
     }
     if (window.CVZ_CS_OBJECTIONS) { (window.CVZ_CS_OBJECTIONS.build(result, el, jump) || []).forEach(function (n) { children.push(n); }); }
-    var rcCore = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.core(el, result, jump) : null;
+    var hasNeedLists = !!(core && core.fields && ((core.fields.comparison || []).length + (core.fields.decision || []).length) > 0);
+    var rcCore = window.CVZ_CS_REQUIRED && !hasNeedLists ? window.CVZ_CS_REQUIRED.core(el, result, jump) : null; // mit Kernfeldern stehen sie je Phase im Pfad
     if (rcCore) children.push(rcCore);
     show(current);
     return children;
