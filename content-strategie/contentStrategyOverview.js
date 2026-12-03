@@ -4,8 +4,11 @@
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Der Abschnitt "Content-Plan & Flow" als Übersicht (SPEC-022 Scheibe 6): Am Desktop ist das Content-Diagramm die erste Ansicht, mobil (unter 820 Pixel)
   // die Seitenliste. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen der Filter
-  // "nur Seiten mit Lücke, Kannibalisierung oder ohne Link" und ein Rollenfilter (Seiten anderer Rollen werden abgeblendet). Der Conversion-Pfad ist eine
-  // hervorgehobene Kette. Ein Klick auf einen Knoten zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel.
+  // "nur Seiten mit Lücke, Kannibalisierung oder ohne Link", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
+  // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (Hauptseite, Abgrenzen, Zusammenlegen), damit eine
+  // empfohlene Seite nicht widersprüchlich wirkt. Der Conversion-Pfad steht als Grafik über dem Diagramm (Spalten je Kaufphase, dann die Zielaktion) und ist
+  // im Diagramm hervorgehoben. Ein Klick auf einen Knoten oder Schritt zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel.
+  // Die Phasenfarben kommen aus dem Hauptskript (ctx.phaseColors), damit Pfad und Diagramm gleich aussehen.
   // Das Hauptskript ruft window.CVZ_CS_OVERVIEW.build(ctx) am Anfang von buildContentPlanChildren auf und übergibt seine Bauteile. Gibt build null zurück (oder fehlt
   // dieses Skript), baut das Hauptskript die bisherige Ansicht. Das Skript rechnet nichts nach: Lücken, Zuordnungen und Matrix kommen fertig vom Server.
   // Texte gehen nur als Textknoten in die Seite, nie als HTML.
@@ -20,16 +23,30 @@
     var line = 'var(--cvz-border, rgba(148,163,184,.25))';
     var css = [
       '.cvz-ov-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;}',
-      '.cvz-ov-bar button{min-height:44px;padding:8px 14px;cursor:pointer;box-sizing:border-box;}',
-      '.cvz-ov-bar button[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700;}',
-      '.cvz-ov-bar select{min-height:44px;padding:8px 10px;max-width:100%;box-sizing:border-box;}',
-      '.cvz-ov-bar label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}',
-      '.cvz-ov-path{margin:0 0 12px;padding:10px 14px;border:1px solid ' + line + ';overflow-wrap:anywhere;}',
-      '.cvz-ov-path-title{margin:0 0 6px;font-weight:700;}',
-      '.cvz-ov-path ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;}',
-      '.cvz-ov-path li{display:inline-flex;align-items:center;}',
-      '.cvz-ov-path li+li::before{content:"\\2192";margin:0 8px;}',
-      '.cvz-ov-path-phase{opacity:.75;margin-right:4px;}',
+      // Knöpfe und Auswahl wie die Knöpfe des Diagramms (dunkle Fläche, Rahmen), gedrückt in Teal
+      '.cvz-ov-bar button{min-height:44px;padding:8px 14px;cursor:pointer;box-sizing:border-box;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border-strong);font:inherit;font-size:14px;}',
+      '.cvz-ov-bar button:hover{background:var(--cvz-surface-hover);}',
+      '.cvz-ov-bar button[aria-pressed="true"]{border-color:var(--cvz-teal);color:var(--cvz-teal);font-weight:700;}',
+      '.cvz-ov-bar select{min-height:44px;padding:8px 10px;max-width:100%;box-sizing:border-box;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border-strong);font:inherit;font-size:14px;}',
+      '.cvz-ov-bar label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--cvz-muted);font-size:14px;}',
+      '.cvz-ov-legend{margin:0 0 14px;padding:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13px;line-height:1.5;}',
+      '.cvz-ov-legend dt{margin:0;font-weight:700;color:var(--cvz-text);white-space:nowrap;}',
+      '.cvz-ov-legend dt.is-gap{color:var(--cvz-amber);}',
+      '.cvz-ov-legend dd{margin:0;color:var(--cvz-muted);}',
+      // Conversion-Pfad: Spalten je Kaufphase mit farbiger Kante, Pfeile dazwischen, Zielaktion in Teal
+      '.cvz-ov-path{margin:0 0 16px;padding:16px;border:1px solid ' + line + ';background:var(--cvz-surface);overflow-wrap:anywhere;}',
+      '.cvz-ov-path-title{margin:0 0 12px;font-weight:700;color:var(--cvz-heading);}',
+      '.cvz-ov-path-track{display:flex;align-items:stretch;gap:0;}',
+      '.cvz-ov-path-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px;border-top:3px solid var(--cvz-border-strong);background:var(--cvz-bg);}',
+      '.cvz-ov-path-col[data-phase="ziel"]{border-top-color:var(--cvz-teal);}',
+      '.cvz-ov-path-head{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--cvz-muted);}',
+      '.cvz-ov-path-arrow{flex:0 0 22px;display:flex;align-items:center;justify-content:center;color:var(--cvz-muted);font-size:16px;}',
+      '.cvz-ov-path-step{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:8px;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;overflow-wrap:break-word;}',
+      '.cvz-ov-path-step:hover,.cvz-ov-path-step:focus-visible{border-color:var(--cvz-teal);}',
+      '.cvz-ov-path-step>span:last-child{min-width:0;flex:1 1 auto;}',
+      '.cvz-ov-path-num{flex:0 0 auto;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--cvz-bg);background:var(--cvz-muted);}',
+      '.cvz-ov-path-col[data-phase="ziel"] .cvz-ov-path-num{background:var(--cvz-teal);}',
+      '@media (max-width: 819px){.cvz-ov-path-track{flex-direction:column;}.cvz-ov-path-arrow{flex-basis:22px;transform:rotate(90deg);}.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
       '.cvz-ov-panel{margin:12px 0 0;}',
       '.cvz-ov-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;}',
@@ -63,7 +80,7 @@
     var core = result && result.required_content_core;
     (core && Array.isArray(core.gaps) ? core.gaps : []).forEach(function (g) { if (g && num(g.page_ref) && g.page_ref >= 0) f.gap[g.page_ref] = true; });
     var items = result && result.cannibalization && Array.isArray(result.cannibalization.items) ? result.cannibalization.items : [];
-    items.forEach(function (it) { (Array.isArray(it && it.pages) ? it.pages : []).forEach(function (p) { if (p && num(p.ref) && p.ref >= 0) f.cann[p.ref] = true; }); });
+    items.forEach(function (it) { (Array.isArray(it && it.pages) ? it.pages : []).forEach(function (p) { if (p && num(p.ref) && p.ref >= 0) f.cann[p.ref] = CANN_MARKS[p.action] ? p.action : true; }); });
     var lp = result && result.link_plan;
     (lp && Array.isArray(lp.orphans) ? lp.orphans : []).forEach(function (i) { if (num(i)) f.orphan[i] = true; });
     var ro = result && result.rollout;
@@ -73,11 +90,27 @@
   }
   function hasIssue(f, ref) { return !!(f.gap[ref] || f.cann[ref] || f.orphan[ref]); }
 
+  // Kannibalisierung: Der Marker nennt die Aktion des Servers. "Hauptseite" ist keine Warnung, die anderen schon. Ohne Aktion (ältere Berichte) "Kannibalisierung".
+  var CANN_MARKS = {
+    hauptseite: { t: 'Hauptseite', gap: false }, ausbauen: { t: 'Wird Hauptseite', gap: false },
+    abgrenzen: { t: 'Abgrenzen', gap: true }, zusammenlegen: { t: 'Zusammenlegen', gap: true },
+  };
+  var LEGEND = {
+    'Zuerst': 'Empfohlene Reihenfolge: Mit diesen Seiten anfangen. „Später“ kommt danach.',
+    'Später': 'Empfohlene Reihenfolge: Nach den Seiten mit „Zuerst“ umsetzen.',
+    'Kernlücke': 'Ein Inhalt, den Käufer in dieser Kaufphase erwarten, fehlt im Plan oder auf der Seite. Was genau, steht in der Karte.',
+    'Link fehlt': 'Keine andere Seite im Plan verlinkt auf diese Seite. Ohne eingehenden Link finden Leser und Suchmaschinen sie schwer.',
+    'Hauptseite': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage. Diese Seite bleibt die Seite dafür, die anderen verlinken auf sie.',
+    'Wird Hauptseite': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage. Diese URL wird zur Seite dafür ausgebaut.',
+    'Abgrenzen': 'Konkurriert mit einer Hauptseite um dieselbe Suchanfrage. Die Seite bleibt, behandelt das Thema nur kurz und verlinkt auf die Hauptseite.',
+    'Zusammenlegen': 'Beantwortet dieselbe Frage wie die Hauptseite. Inhalte dorthin übernehmen, dann per 301 weiterleiten.',
+    'Kannibalisierung': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage und nehmen sich gegenseitig die Wirkung. Was zu tun ist, steht in der Karte.',
+  };
   function marksFor(f, ref) {
     var out = [];
     if (f.step[ref]) out.push({ t: f.step[ref] === 'zuerst' ? 'Zuerst' : 'Später', gap: false });
     if (f.gap[ref]) out.push({ t: 'Kernlücke', gap: true });
-    if (f.cann[ref]) out.push({ t: 'Kannibalisierung', gap: true });
+    if (f.cann[ref]) out.push(CANN_MARKS[f.cann[ref]] || { t: 'Kannibalisierung', gap: true });
     if (f.orphan[ref]) out.push({ t: 'Link fehlt', gap: true });
     var n = (f.roles[ref] || []).length;
     if (n > 0) out.push({ t: (n === 1 ? 'Zielgruppe: ' : 'Zielgruppen: ') + n, gap: false });
@@ -196,6 +229,42 @@
       roleBar.parentNode.insertBefore(roleNote, roleBar.nextSibling);
     }
 
+    // Legende: erklärt nur die Marker, die in diesem Bericht vorkommen, in der Reihenfolge von LEGEND.
+    function buildLegend() {
+      var seen = {};
+      pages.forEach(function (_, ref) { marksFor(f, ref).forEach(function (m) { if (LEGEND[m.t]) seen[m.t] = m.gap; }); });
+      var keys = Object.keys(LEGEND).filter(function (k) { return Object.prototype.hasOwnProperty.call(seen, k); });
+      if (keys.length === 0) return null;
+      var dl = el('dl', { class: 'cvz-ov-legend', 'aria-label': 'Was die Marker bedeuten' });
+      keys.forEach(function (k) { dl.appendChild(el('dt', { class: seen[k] ? 'is-gap' : '' }, [k])); dl.appendChild(el('dd', {}, [LEGEND[k]])); });
+      return dl;
+    }
+
+    // Conversion-Pfad als Grafik: je vorkommender Kaufphase eine Spalte in der Farbe des Diagramms, Schritte durchnummeriert, zuletzt die Zielaktion.
+    function buildPath() {
+      var colors = ctx.phaseColors || {};
+      var track = el('div', { class: 'cvz-ov-path-track' });
+      var n = 0;
+      function addCol(phase, label, steps) {
+        if (track.firstChild) track.appendChild(el('span', { class: 'cvz-ov-path-arrow', 'aria-hidden': 'true' }, ['\u2192']));
+        var col = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [el('p', { class: 'cvz-ov-path-head' }, [label])]);
+        if (colors[phase]) col.style.borderTopColor = colors[phase];
+        steps.forEach(function (st) {
+          n++;
+          var b = el('button', { type: 'button', class: 'cvz-ov-path-step' }, [el('span', { class: 'cvz-ov-path-num' }, [String(n)]), el('span', {}, [st.topic])]);
+          b.addEventListener('click', function () { if (st.ref === -1) jump(-1); else openCard(st.ref); });
+          col.appendChild(b);
+        });
+        track.appendChild(col);
+      }
+      PHASES.concat(['']).forEach(function (ph) {
+        var steps = chain.filter(function (st) { return ph ? st.phase === ph : PHASES.indexOf(st.phase) === -1; });
+        if (steps.length > 0) addCol(ph || 'ohne', ph ? PHASE_LABELS[ph] : 'Ohne Phase', steps);
+      });
+      addCol('ziel', 'Zielaktion', [{ ref: -1, topic: String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite') }]);
+      return el('div', { class: 'cvz-ov-path', role: 'group', 'aria-label': 'Conversion-Pfad' }, [el('p', { class: 'cvz-ov-path-title' }, ['Conversion-Pfad']), track]);
+    }
+
     function ensureDiagram() {
       if (built) return true;
       if (!diagramView.isConnected) return false; // das Diagramm braucht zum Einpassen eine sichtbare Fläche
@@ -212,11 +281,9 @@
       }
       diagramView.appendChild(bar);
       roleBar = bar;
-      if (chain.length > 0) {
-        var items = chain.map(function (s) { return el('li', {}, [el('span', { class: 'cvz-ov-path-phase' }, [(PHASE_LABELS[s.phase] || '') + ':']), s.topic]); });
-        items.push(el('li', {}, [el('span', { class: 'cvz-ov-path-phase' }, ['Zielaktion:']), String((result.conversion_page && result.conversion_page.topic) || '')]));
-        diagramView.appendChild(el('div', { class: 'cvz-ov-path' }, [el('p', { class: 'cvz-ov-path-title' }, ['Conversion-Pfad']), el('ol', {}, items)]));
-      }
+      var legend = buildLegend();
+      if (legend) diagramView.appendChild(legend);
+      if (chain.length > 0) diagramView.appendChild(buildPath());
       flowRoot = ctx.renderFlow(sessionId, result, ctx.session);
       diagramView.appendChild(flowRoot);
       panel = el('div', { class: 'cvz-ov-panel' });
