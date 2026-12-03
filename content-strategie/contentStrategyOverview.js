@@ -52,6 +52,27 @@
       '.cvz-ov-goal{border:1px solid var(--cvz-teal);background:var(--cvz-bg);}',
       '.cvz-ov-goal>summary{padding:12px 14px;font-weight:700;color:var(--cvz-heading);cursor:pointer;}',
       '.cvz-ov-goal>.cvz-cs-conversion-card{margin:0;border:0;}',
+      // Kannibalisierung als Grafik: links die Seiten, die abgeben, Pfeil mit Aktion, rechts die Hauptseite
+      '.cvz-ov-cann{margin:0 0 16px;padding:16px;border:1px solid var(--cvz-amber);background:var(--cvz-surface);}',
+      '.cvz-ov-cann-title{margin:0 0 4px;font-weight:700;color:var(--cvz-heading);}',
+      '.cvz-ov-cann-item{margin:14px 0 0;}',
+      '.cvz-ov-cann-q{margin:0 0 8px;font-size:13px;color:var(--cvz-muted);}',
+      '.cvz-ov-cann-q strong{color:var(--cvz-text);}',
+      '.cvz-ov-cann-grid{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:8px 0;align-items:center;}',
+      '.cvz-ov-cann-from{display:contents;}',
+      '.cvz-ov-cann-from>button,.cvz-ov-cann-keeper>button{width:100%;text-align:left;padding:10px 12px;background:var(--cvz-bg);color:var(--cvz-text);border:1px solid var(--cvz-border-strong);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;overflow-wrap:break-word;}',
+      '.cvz-ov-cann-from>button[disabled],.cvz-ov-cann-keeper>button[disabled]{cursor:default;}',
+      '.cvz-ov-cann-url{display:block;font-size:12px;color:var(--cvz-muted);}',
+      '.cvz-ov-cann-arrow{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--cvz-amber);}',
+      '.cvz-ov-cann-arrow::after{content:"";display:block;width:56px;height:10px;margin-top:3px;background:var(--cvz-amber);clip-path:polygon(0 40%,80% 40%,80% 0,100% 50%,80% 100%,80% 60%,0 60%);}',
+      '.cvz-ov-cann-keeper{grid-column:3;align-self:stretch;display:flex;}',
+      '.cvz-ov-cann-keeper>button{border-color:var(--cvz-teal);}',
+      '.cvz-ov-cann-keeper-label{display:block;margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cvz-teal);}',
+      // Lücke einer Phase steht in der Zeile ihrer Phase
+      '.cvz-ov-path-steps .cvz-cs-build-gap{margin:0;padding:12px 14px;border:1px dashed var(--cvz-amber);background:var(--cvz-surface);}',
+      '.cvz-ov-cann-act-m{display:none;}',
+      // Smartphone: Seiten untereinander, die Aktion steht an der Seite, ein Pfeil nach unten zur Hauptseite
+      '@media (max-width: 819px){.cvz-ov-cann-grid{grid-template-columns:1fr;}.cvz-ov-cann-arrow{display:none;}.cvz-ov-cann-act-m{display:inline;}.cvz-ov-cann-keeper{grid-column:auto;grid-row:auto !important;flex-direction:column;align-items:center;}.cvz-ov-cann-keeper::before{content:"";display:block;width:10px;height:22px;margin:0 0 8px;background:var(--cvz-teal);clip-path:polygon(40% 0,60% 0,60% 70%,100% 70%,50% 100%,0 70%,40% 70%);}}',
       '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}.cvz-ov-path-col{grid-template-columns:1fr;}.cvz-ov-path-col+.cvz-ov-path-col{margin-top:4px;}.cvz-ov-path-seg{min-height:0;}.cvz-ov-path-steps{padding:0 0 8px;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
       '.cvz-ov-panel{margin:12px 0 0;}',
@@ -256,6 +277,7 @@
     function buildPath() {
       var colors = ctx.phaseColors || {};
       var track = el('div', { class: 'cvz-ov-path-track' });
+      pathRows = {};
       function cardOf(ref) { return listHolder.querySelector('details.cvz-cs-page-acc[data-ref="' + ref + '"]'); }
       function statusOf(phase) { return listHolder.querySelector('.cvz-cs-phase-status[data-phase="' + phase + '"]'); }
       function addRow(phase, label, count, items) {
@@ -266,6 +288,7 @@
         var badge = statusOf(phase); // Status der Phase aus dem Funnel-Befund, falls das Hauptskript ihn gesetzt hat
         if (badge && badge.style.display !== 'none' && badge.textContent) seg.appendChild(badge);
         var list = el('div', { class: 'cvz-ov-path-steps' }, items);
+        pathRows[phase] = list;
         var row = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [seg, list]);
         if (colors[phase]) row.style.setProperty('--cvz-ov-ph', colors[phase]);
         track.appendChild(row);
@@ -292,6 +315,75 @@
       return el('div', { class: 'cvz-ov-path', role: 'group', 'aria-label': 'Conversion-Pfad' }, [track]);
     }
 
+    var pathRows = {};
+    function shortUrl(u) { return String(u || '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, ''); }
+    var CANN_ARROW = { zusammenlegen: '301', abgrenzen: 'verlinkt', hauptseite: '', ausbauen: '' };
+
+    // Kannibalisierung als Grafik (Lako 03.12.2026): je umkämpfter Suchanfrage links die Seiten, die abgeben, ein Pfeil mit der Aktion
+    // ("301" beim Zusammenlegen, "verlinkt" beim Abgrenzen) und rechts die Hauptseite. Seiten mit Karte springen per Klick zu ihr.
+    function buildCannibal() {
+      var items = result.cannibalization && Array.isArray(result.cannibalization.items) ? result.cannibalization.items : [];
+      if (items.length === 0) return null;
+      function pageBox(ref, url, extra) {
+        var hasCard = num(ref) && (ref === -1 || pages[ref]);
+        var name = ref === -1 ? String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite') : (num(ref) && pages[ref] ? String(pages[ref].topic || '') : '');
+        var kids = (extra || []).concat(name ? [el('span', {}, [name])] : []).concat(url ? [el('span', { class: 'cvz-ov-cann-url' }, [shortUrl(url)])] : []);
+        var b = el('button', { type: 'button' }, kids);
+        if (hasCard) b.addEventListener('click', function () { jump(ref); }); else b.setAttribute('disabled', '');
+        return b;
+      }
+      var box = el('div', { class: 'cvz-ov-cann' }, [
+        el('p', { class: 'cvz-ov-cann-title' }, ['Zuerst aufräumen: Seiten zusammenlegen oder abgrenzen (' + items.length + ')']),
+        el('p', { class: 'cvz-cs-hint' }, ['Für diese Suchanfragen erscheinen mehrere eigene Seiten in Google und nehmen sich gegenseitig die Wirkung. Das kostet wenig und stärkt die Seite, die bleibt.']),
+      ]);
+      items.forEach(function (it) {
+        var all = Array.isArray(it.pages) ? it.pages : [];
+        var k = it.keeper || {};
+        var givers = all.filter(function (p) { return p && p.action !== 'hauptseite' && p.action !== 'ausbauen'; });
+        var keeperPage = all.filter(function (p) { return p && (p.action === 'hauptseite' || p.action === 'ausbauen'); })[0];
+        var grid = el('div', { class: 'cvz-ov-cann-grid' });
+        givers.forEach(function (p, i) {
+          var arrowText = CANN_ARROW[p.action] || '';
+          grid.appendChild(el('div', { class: 'cvz-ov-cann-from', style: 'grid-row:' + (i + 1) }, [
+            pageBox(p.ref, p.url, [el('span', { class: 'cvz-ov-cann-keeper-label', style: 'color:var(--cvz-amber)' }, [p.action === 'zusammenlegen' ? 'Zusammenlegen' : 'Abgrenzen', arrowText ? el('span', { class: 'cvz-ov-cann-act-m' }, [' · ' + arrowText]) : null])]),
+            el('span', { class: 'cvz-ov-cann-arrow' }, [arrowText]),
+          ]));
+        });
+        var kRef = k.kind === 'neu' ? k.ref : (keeperPage ? keeperPage.ref : k.ref);
+        var kUrl = k.kind === 'neu' ? (k.base_url || '') : (k.url || (keeperPage && keeperPage.url) || '');
+        var kLabel = k.kind === 'neu' || (keeperPage && keeperPage.action === 'ausbauen') ? 'Wird Hauptseite' : 'Hauptseite';
+        var keeper = el('div', { class: 'cvz-ov-cann-keeper', style: 'grid-row:1 / span ' + Math.max(1, givers.length) }, [pageBox(kRef, kUrl, [el('span', { class: 'cvz-ov-cann-keeper-label' }, [kLabel])])]);
+        grid.appendChild(keeper);
+        var q = Array.isArray(it.queries) ? it.queries : [];
+        box.appendChild(el('div', { class: 'cvz-ov-cann-item' }, [
+          el('p', { class: 'cvz-ov-cann-q' }, [el('strong', {}, ['„' + q.join('“, „') + '“']), ' · ' + all.length + ' eigene Seiten, zusammen ' + (it.impressions || 0) + ' Impressionen']),
+          grid,
+        ]));
+      });
+      return box;
+    }
+
+    // Bauliste des Hauptskripts aufräumen: Kannibalisierung steht jetzt als Grafik über dem Pfad, die Lücke einer Phase in der Zeile ihrer Phase.
+    // Das Hauptskript baut die Liste nach dem Speichern des Content-Flows neu, deshalb läuft das nach jeder Änderung erneut.
+    function tidyFunnel(fn) {
+      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-cannibal'), function (c) {
+        var block = c.closest ? c.closest('.cvz-cs-build-block') : null;
+        (block || c).parentNode.removeChild(block || c);
+      });
+      var gapEls = fn.querySelectorAll('.cvz-cs-build-gap');
+      if (gapEls.length === 0) return;
+      var funnel = result.funnel_check;
+      var gapPhases = (funnel && Array.isArray(funnel.phases) ? funnel.phases : []).filter(function (r) { return r && r.needs_magnet; }).map(function (r) { return r.phase; });
+      Array.prototype.forEach.call(gapEls, function (g, i) {
+        var row = pathRows[gapPhases[i]];
+        if (!row) return; // Phase ohne Seiten im Pfad: die Lücke bleibt in der Bauliste
+        Array.prototype.forEach.call(row.querySelectorAll('.cvz-cs-build-gap'), function (old) { old.parentNode.removeChild(old); });
+        var block = g.closest ? g.closest('.cvz-cs-build-block') : null;
+        row.appendChild(g);
+        if (block && !block.querySelector('*')) block.parentNode.removeChild(block);
+      });
+    }
+
     // Pfadansicht zusammensetzen: Bedienleiste der Liste (Alle aufklappen, Reihenfolge), der Pfad, danach die übrigen Blöcke der Liste
     // (eigene Seiten, Bewusst nicht im Plan). Überschrift, alte Pfad-Kurzfassung und die leeren Phasengruppen entfallen.
     function buildPathView() {
@@ -301,7 +393,8 @@
         if (n.matches && (n.matches('h5') || n.matches('.cvz-cs-path') || n.matches('.cvz-cs-phase-group') || n.matches('.cvz-cs-conversion-card'))) return;
         if (n.matches && (n.matches('.cvz-cs-cluster-toolbar') || n.matches('.cvz-cs-rollout-note'))) before.push(n); else after.push(n);
       });
-      before.concat([path]).concat(after).forEach(function (n) { pathView.appendChild(n); });
+      var cann = buildCannibal();
+      before.concat(cann ? [cann] : []).concat([path]).concat(after).forEach(function (n) { pathView.appendChild(n); });
       // Der Filter "Nur Zuerst / Nur Später" des Hauptskripts blendet Karten aus. Zeilen ohne sichtbare Karte verschwinden mit.
       pathView.addEventListener('click', function (e) {
         if (!e.target || !e.target.closest || !e.target.closest('.cvz-cs-rollout-filter')) return;
@@ -393,7 +486,15 @@
         el('ul', {}, free.map(function (r) { return el('li', {}, [String(r.prompt || '')]); })),
       ]));
     }
-    if (typeof ctx.renderFunnel === 'function') { var fn = ctx.renderFunnel(result); if (fn) children.push(fn); }
+    if (typeof ctx.renderFunnel === 'function') {
+      var fn = ctx.renderFunnel(result);
+      if (fn) {
+        tidyFunnel(fn);
+        var tidying = false;
+        if (typeof MutationObserver === 'function') new MutationObserver(function () { if (tidying) return; tidying = true; tidyFunnel(fn); tidying = false; }).observe(fn, { childList: true, subtree: true });
+        children.push(fn);
+      }
+    }
     if (window.CVZ_CS_OBJECTIONS) { (window.CVZ_CS_OBJECTIONS.build(result, el, jump) || []).forEach(function (n) { children.push(n); }); }
     var rcCore = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.core(el, result, jump) : null;
     if (rcCore) children.push(rcCore);
