@@ -2,8 +2,8 @@
   'use strict';
   if (window.CVZ_CS_OVERVIEW) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
-  // Der Abschnitt "Content-Plan & Flow" als Übersicht (SPEC-022 Scheibe 6): Am Desktop ist das Content-Diagramm die erste Ansicht, mobil (unter 820 Pixel)
-  // die Seitenliste. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen der Filter
+  // Der Abschnitt "Content-Plan & Flow" als Übersicht (SPEC-022 Scheibe 6): Zwei Ansichten, Conversion-Pfad (erste Ansicht auf jeder Breite) und
+  // Content-Diagramm. Der Pfad ersetzt die frühere Seitenliste: je Kaufphase ein Pfeil, daneben die Karten aller Seiten der Phase. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen der Filter
   // "Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
   // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (Hauptseite, Abgrenzen, Zusammenlegen), damit eine
   // empfohlene Seite nicht widersprüchlich wirkt. Unter dem Diagramm stehen Legende und Conversion-Pfad (je Kaufphase ein Pfeil links, die Seiten rechts, dann die Zielaktion); der Pfad ist
@@ -35,8 +35,8 @@
       '.cvz-ov-legend dd{margin:0;color:var(--cvz-muted);}',
       // Conversion-Pfad: je Kaufphase eine Zeile, links ein Pfeil nach unten in der Phasenfarbe (--cvz-ov-ph) mit Phase und Zahl der Seiten, rechts die Seiten.
       // Die Pfeile greifen ineinander und zeigen die Richtung bis zur Zielaktion.
-      '.cvz-ov-path{margin:16px 0;padding:20px;border:1px solid ' + line + ';background:var(--cvz-surface);}',
-      '.cvz-ov-path-title{margin:0 0 16px;font-weight:700;color:var(--cvz-heading);}',
+      '.cvz-ov-path{margin:12px 0 16px;}',
+
       '.cvz-ov-path-track{display:flex;flex-direction:column;}',
       '.cvz-ov-path-col{display:grid;grid-template-columns:170px 1fr;gap:6px 16px;align-items:stretch;}',
       '.cvz-ov-path-col+.cvz-ov-path-col{margin-top:-8px;}',
@@ -46,17 +46,12 @@
       '.cvz-ov-path-col:last-child .cvz-ov-path-seg{clip-path:polygon(0 0,50% 14px,100% 0,100% 100%,0 100%);padding-bottom:12px;}',
       '.cvz-ov-path-seg-name{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;}',
       '.cvz-ov-path-seg-count{font-size:12px;opacity:.85;}',
-      '.cvz-ov-path-steps{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px 0;}',
-      '.cvz-ov-path-step{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;text-align:left;background:var(--cvz-bg);color:var(--cvz-text);border:1px solid var(--cvz-border);font:inherit;font-size:14px;line-height:1.45;cursor:pointer;overflow-wrap:break-word;}',
-      '.cvz-ov-path-step:hover,.cvz-ov-path-step:focus-visible{border-color:var(--cvz-ov-ph, var(--cvz-teal));background:var(--cvz-surface-hover);}',
-      '.cvz-ov-path-col[data-phase="ziel"] .cvz-ov-path-step{border-color:var(--cvz-teal);font-weight:700;}',
-      // Pfeil rechts am Schritt: zeigt nach rechts, aufgeklappt nach unten. Die Karte der Seite klappt direkt darunter auf.
-      '.cvz-ov-path-chev{flex:0 0 auto;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--cvz-muted);border-bottom:2px solid var(--cvz-muted);transform:rotate(-45deg);transition:transform .15s;}',
-      '.cvz-ov-path-step[aria-expanded="true"]{border-color:var(--cvz-ov-ph, var(--cvz-teal));}',
-      '.cvz-ov-path-step[aria-expanded="true"] .cvz-ov-path-chev{transform:rotate(45deg);border-color:var(--cvz-ov-ph, var(--cvz-teal));}',
-      '.cvz-ov-path-card{margin:0 0 6px;}',
-      '.cvz-ov-path-card[hidden]{display:none;}',
-      '@media (prefers-reduced-motion: reduce){.cvz-ov-path-chev{transition:none;}}',
+      '.cvz-ov-path-steps{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px 0;min-width:0;}',
+      '.cvz-ov-path-steps>details{margin:0;}',
+      '.cvz-ov-path-seg .cvz-cs-phase-status{margin-top:6px;}',
+      '.cvz-ov-goal{border:1px solid var(--cvz-teal);background:var(--cvz-bg);}',
+      '.cvz-ov-goal>summary{padding:12px 14px;font-weight:700;color:var(--cvz-heading);cursor:pointer;}',
+      '.cvz-ov-goal>.cvz-cs-conversion-card{margin:0;border:0;}',
       '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}.cvz-ov-path-col{grid-template-columns:1fr;}.cvz-ov-path-col+.cvz-ov-path-col{margin-top:4px;}.cvz-ov-path-seg{min-height:0;}.cvz-ov-path-steps{padding:0 0 8px;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
       '.cvz-ov-panel{margin:12px 0 0;}',
@@ -161,19 +156,22 @@
       (card.querySelector('.cvz-cs-page-acc-body') || card).appendChild(q);
     }
 
-    // Seitenliste: alle Karten eingeklappt, Fragen in der Karte der Seite.
-    var listView = el('div', { class: 'cvz-cs-plan-view cvz-ov-list' }, ctx.buildList(sessionId, result));
-    Array.prototype.forEach.call(listView.querySelectorAll('details.cvz-cs-page-acc'), function (card) {
+    // Pfadansicht (ersetzt die Seitenliste, Lako 03.12.2026): Die Karten baut weiter das Hauptskript (buildList). Dieses Skript hängt sie in die Zeilen
+    // des Conversion-Pfads um, so bleiben alle Funktionen der Karte erhalten und openPageCard des Hauptskripts findet sie. Alle Karten eingeklappt,
+    // Fragen in der Karte der Seite.
+    var listHolder = el('div', {}, ctx.buildList(sessionId, result));
+    Array.prototype.forEach.call(listHolder.querySelectorAll('details.cvz-cs-page-acc'), function (card) {
       card.removeAttribute('open');
       var ref = Number(card.getAttribute('data-ref'));
       if (num(ref) && card.getAttribute('data-ref') !== null && ref >= 0) addQuestions(card, ref);
     });
-    if (typeof ctx.paintPhaseStatus === 'function') ctx.paintPhaseStatus(result.funnel_check, listView);
+    if (typeof ctx.paintPhaseStatus === 'function') ctx.paintPhaseStatus(result.funnel_check, listHolder);
+    var pathView = el('div', { class: 'cvz-cs-plan-view cvz-ov-pathview' });
 
     var diagramView = el('div', { class: 'cvz-cs-plan-view cvz-ov-diagram' });
-    var btnList = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Seitenliste']);
+    var btnList = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Conversion-Pfad']);
     var btnDiagram = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Content-Diagramm']);
-    var current = isMobile() ? 'list' : 'diagram';
+    var current = 'list'; // der Pfad ist überall die erste Ansicht (Lako 03.12.2026)
     var built = false, flowRoot = null, panel = null, roleNote = null, roleBar = null;
     var filterOn = false, roleSel = '';
 
@@ -253,53 +251,68 @@
       return dl;
     }
 
-    // Conversion-Pfad: je vorkommender Kaufphase eine Zeile mit Pfeil in der Farbe des Diagramms und ihren Seiten, zuletzt die Zielaktion.
+    // Conversion-Pfad: je Kaufphase eine Zeile mit Pfeil in der Farbe des Diagramms und den Karten aller Seiten dieser Phase (auch ohne Zwischenziel,
+    // damit keine Seite verloren geht), zuletzt die Zielaktion mit der Karte der Conversion-Seite.
     function buildPath() {
       var colors = ctx.phaseColors || {};
       var track = el('div', { class: 'cvz-ov-path-track' });
-      function addCol(phase, label, steps) {
+      function cardOf(ref) { return listHolder.querySelector('details.cvz-cs-page-acc[data-ref="' + ref + '"]'); }
+      function statusOf(phase) { return listHolder.querySelector('.cvz-cs-phase-status[data-phase="' + phase + '"]'); }
+      function addRow(phase, label, count, items) {
         var seg = el('div', { class: 'cvz-ov-path-seg' }, [
           el('span', { class: 'cvz-ov-path-seg-name' }, [label]),
-          el('span', { class: 'cvz-ov-path-seg-count' }, [phase === 'ziel' ? 'Ziel' : (steps.length === 1 ? '1 Seite' : steps.length + ' Seiten')]),
+          el('span', { class: 'cvz-ov-path-seg-count' }, [count]),
         ]);
-        var list = el('div', { class: 'cvz-ov-path-steps' });
-        steps.forEach(function (st) {
-          // Zielaktion: springt zur Karte der Conversion-Seite (die baut nur die Seitenliste). Seiten: Karte klappt hier auf, gebaut beim ersten Öffnen.
-          if (st.ref === -1) {
-            var goal = el('button', { type: 'button', class: 'cvz-ov-path-step' }, [el('span', {}, [st.topic])]);
-            goal.addEventListener('click', function () { jump(-1); });
-            list.appendChild(goal);
-            return;
-          }
-          var b = el('button', { type: 'button', class: 'cvz-ov-path-step', 'aria-expanded': 'false' }, [el('span', {}, [st.topic]), el('span', { class: 'cvz-ov-path-chev', 'aria-hidden': 'true' })]);
-          var wrap = null;
-          b.addEventListener('click', function () {
-            if (!wrap) {
-              var page = pages[st.ref];
-              if (!page) return;
-              var card = ctx.renderPageCard(sessionId, page, st.ref);
-              card.setAttribute('open', '');
-              addQuestions(card, st.ref);
-              wrap = el('div', { class: 'cvz-ov-path-card' }, [card]);
-              wrap.hidden = true;
-              b.parentNode.insertBefore(wrap, b.nextSibling);
-            }
-            wrap.hidden = !wrap.hidden;
-            b.setAttribute('aria-expanded', wrap.hidden ? 'false' : 'true');
-          });
-          list.appendChild(b);
-        });
-        var col = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [seg, list]);
-        if (colors[phase]) col.style.setProperty('--cvz-ov-ph', colors[phase]);
-        track.appendChild(col);
+        var badge = statusOf(phase); // Status der Phase aus dem Funnel-Befund, falls das Hauptskript ihn gesetzt hat
+        if (badge && badge.style.display !== 'none' && badge.textContent) seg.appendChild(badge);
+        var list = el('div', { class: 'cvz-ov-path-steps' }, items);
+        var row = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [seg, list]);
+        if (colors[phase]) row.style.setProperty('--cvz-ov-ph', colors[phase]);
+        track.appendChild(row);
       }
       PHASES.concat(['']).forEach(function (ph) {
-        var steps = chain.filter(function (st) { return ph ? st.phase === ph : PHASES.indexOf(st.phase) === -1; });
-        if (steps.length > 0) addCol(ph || 'ohne', ph ? PHASE_LABELS[ph] : 'Ohne Phase', steps);
+        var cards = [];
+        pages.forEach(function (p, i) {
+          var inPhase = ph ? (p && p.messy_middle_phase === ph) : PHASES.indexOf(p && p.messy_middle_phase) === -1;
+          var c = inPhase ? cardOf(i) : null;
+          if (c) cards.push(c);
+        });
+        if (cards.length > 0) addRow(ph || 'ohne', ph ? PHASE_LABELS[ph] : 'Weitere Seiten', cards.length === 1 ? '1 Seite' : cards.length + ' Seiten', cards);
       });
-      addCol('ziel', 'Zielaktion', [{ ref: -1, topic: String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite') }]);
-      return el('div', { class: 'cvz-ov-path', role: 'group', 'aria-label': 'Conversion-Pfad' }, [el('p', { class: 'cvz-ov-path-title' }, ['Conversion-Pfad']), track]);
+      // Zielaktion: Die Karte der Conversion-Seite ist im Hauptskript immer offen. Hier steckt sie in einer aufklappbaren Zeile wie die übrigen Seiten.
+      var conv = listHolder.querySelector('.cvz-cs-conversion-card');
+      var goal = el('details', { class: 'cvz-ov-goal' }, [el('summary', {}, [String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite')])].concat(conv ? [conv] : []));
+      // openPageCard(-1) des Hauptskripts markiert die Karte kurz (cvz-cs-flash). Dann klappt die Zeile auf, damit die Karte sichtbar ist.
+      if (conv && typeof MutationObserver === 'function') {
+        new MutationObserver(function () {
+          if (conv.classList.contains('cvz-cs-flash') && !goal.open) { goal.open = true; if (typeof conv.scrollIntoView === 'function') conv.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        }).observe(conv, { attributes: true, attributeFilter: ['class'] });
+      }
+      addRow('ziel', 'Zielaktion', 'Ziel', [goal]);
+      return el('div', { class: 'cvz-ov-path', role: 'group', 'aria-label': 'Conversion-Pfad' }, [track]);
     }
+
+    // Pfadansicht zusammensetzen: Bedienleiste der Liste (Alle aufklappen, Reihenfolge), der Pfad, danach die übrigen Blöcke der Liste
+    // (eigene Seiten, Bewusst nicht im Plan). Überschrift, alte Pfad-Kurzfassung und die leeren Phasengruppen entfallen.
+    function buildPathView() {
+      var path = buildPath();
+      var before = [], after = [];
+      Array.prototype.slice.call(listHolder.children).forEach(function (n) {
+        if (n.matches && (n.matches('h5') || n.matches('.cvz-cs-path') || n.matches('.cvz-cs-phase-group') || n.matches('.cvz-cs-conversion-card'))) return;
+        if (n.matches && (n.matches('.cvz-cs-cluster-toolbar') || n.matches('.cvz-cs-rollout-note'))) before.push(n); else after.push(n);
+      });
+      before.concat([path]).concat(after).forEach(function (n) { pathView.appendChild(n); });
+      // Der Filter "Nur Zuerst / Nur Später" des Hauptskripts blendet Karten aus. Zeilen ohne sichtbare Karte verschwinden mit.
+      pathView.addEventListener('click', function (e) {
+        if (!e.target || !e.target.closest || !e.target.closest('.cvz-cs-rollout-filter')) return;
+        Array.prototype.forEach.call(path.querySelectorAll('.cvz-ov-path-col'), function (row) {
+          if (row.getAttribute('data-phase') === 'ziel') return;
+          var any = Array.prototype.some.call(row.querySelectorAll('details.cvz-cs-page-acc'), function (c) { return c.style.display !== 'none'; });
+          row.style.display = any ? '' : 'none';
+        });
+      });
+    }
+    buildPathView();
 
     function ensureDiagram() {
       if (built) return true;
@@ -317,14 +330,13 @@
       }
       diagramView.appendChild(bar);
       roleBar = bar;
-      // Reihenfolge: Diagramm, darunter die Karte des angeklickten Knotens, dann Legende und Conversion-Pfad.
+      // Reihenfolge: Diagramm, darunter die Karte des angeklickten Knotens, dann die Legende.
       flowRoot = ctx.renderFlow(sessionId, result, ctx.session);
       diagramView.appendChild(flowRoot);
       panel = el('div', { class: 'cvz-ov-panel' });
       diagramView.appendChild(panel);
       var legend = buildLegend();
       if (legend) diagramView.appendChild(legend);
-      if (chain.length > 0) diagramView.appendChild(buildPath());
       flowRoot.addEventListener('click', function (e) {
         var t = e.target && e.target.closest ? e.target.closest('g[data-node-id]') : null;
         if (!t || (e.target.closest && e.target.closest('[data-add-node]'))) return;
@@ -354,7 +366,7 @@
     function show(which, fromClick) {
       current = which === 'diagram' ? 'diagram' : 'list';
       var diag = current === 'diagram';
-      listView.style.display = diag ? 'none' : '';
+      pathView.style.display = diag ? 'none' : '';
       diagramView.style.display = diag ? '' : 'none';
       btnList.classList.toggle('is-active', !diag);
       btnDiagram.classList.toggle('is-active', diag);
@@ -365,7 +377,7 @@
     ctx.state.showPlanView = show;
     var planSwitch = el('div', { class: 'cvz-cs-plan-switch' }, [
       el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, [btnList, btnDiagram]),
-      el('p', { class: 'cvz-cs-hint' }, ['Das Diagramm ist die Übersicht, die Seitenkarte ist das Detail. Marker zeigen, wo etwas fehlt. Ein Klick auf einen Knoten öffnet die Karte.']),
+      el('p', { class: 'cvz-cs-hint' }, ['Der Conversion-Pfad zeigt alle Seiten nach Kaufphase, ein Klick öffnet die Karte. Im Diagramm siehst und bearbeitest du die Verbindungen, Marker zeigen, wo etwas fehlt.']),
     ]);
     ctx.state.openInFlow = function (nodeId) {
       show('diagram');
@@ -373,7 +385,7 @@
       if (nodeId && ctx.state.flowStore && ctx.state.flowStore.api && ctx.state.flowStore.api.focusNode) ctx.state.flowStore.api.focusNode(nodeId);
     };
 
-    var children = [planSwitch, listView, diagramView];
+    var children = [planSwitch, pathView, diagramView];
     var free = qrows.filter(function (r) { return !Array.isArray(r.pages) || r.pages.length === 0; });
     if (free.length > 0) {
       children.push(el('div', { class: 'cvz-ov-free-questions' }, [
