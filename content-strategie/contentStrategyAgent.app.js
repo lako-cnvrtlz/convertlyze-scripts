@@ -4656,7 +4656,7 @@
     if (gaps.length === 0) return null;
     var wrap = el('div', { class: 'cvz-cs-build-block' });
     gaps.forEach(function (r) {
-      var gap = el('div', { class: 'cvz-cs-build-gap' }, [
+      var gap = el('div', { class: 'cvz-cs-build-gap', 'data-phase': r.phase }, [
         el('p', { class: 'cvz-cs-build-gap-title' }, ['Lücke in der Phase ' + r.label + ': ' + (r.status === 'schwach' ? 'die Seiten führen nur weiter' : 'kein Zwischenschritt')]),
         el('p', { class: 'cvz-cs-hint' }, ['Wer hier ankommt, geht ohne Spur wieder. Werte eine dieser Seiten mit einem Angebot auf, das dem Besucher etwas für seine Lage gibt: ' + (r.items || []).map(function (i) { return '„' + i.topic + '“'; }).join(', ') + '.']),
       ]);
@@ -4859,7 +4859,7 @@
       var ul = el('ul', { class: 'cvz-cs-build-list' });
       list.forEach(function (t) {
         var R = window.CVZ_CS_CARDREFS, ref = R && t.page_topic ? R.refForTopic(state.planResult, t.page_topic) : null; // mit Karte: nur Sprung, das Danach steht dort im Zwischenziel
-        var li = el('li', {}, [
+        var li = el('li', { 'data-phase': t.phase }, [
           el('strong', {}, [t.what]),
           el('span', { class: 'cvz-cs-funnel-todo-meta' }, [(t.phase_label || '') + (t.page_topic && ref === null ? ' · auf „' + t.page_topic + '“' : '')]),
         ]);
@@ -4888,7 +4888,7 @@
   }
 
   function renderLeadMagnetCard(m) {
-    var card = el('details', { class: 'cvz-cs-page-card cvz-cs-fold cvz-cs-page-acc' });
+    var card = el('details', { class: 'cvz-cs-page-card cvz-cs-fold cvz-cs-page-acc', 'data-phase': m.phase });
     var badges = [
       el('span', { class: 'cvz-cs-badge' }, [optionLabel(MESSY_MIDDLE_PHASES, m.phase)]),
       el('span', { class: 'cvz-cs-badge' }, [m.format_label || m.format]),
@@ -4980,8 +4980,8 @@
       var lp = state.linkPlan || linkPlanOf(result);
       if (lp && (lp.orphans || []).length > 0) {
         var sup = result.supporting_pages || [];
-        holder.appendChild(el('p', { class: 'cvz-cs-build-group-title' }, ['Seiten ohne eingehenden Link (' + lp.orphans.length + ')', tip('Kein Link aus dem Plan zeigt auf diese Seiten. Ohne Link aus einer passenden Seite finden Besucher und Google sie nur über Navigation oder Sitemap. Am einfachsten ergänzt du Links im Content-Flow. Unterseiten einer Pillar Page gelten als verlinkt.', 'Warum ist das eine Aufgabe?')]));
-        var ol = el('ul', { class: 'cvz-cs-build-list' });
+        holder.appendChild(el('p', { class: 'cvz-cs-build-group-title', 'data-orphans': '1' }, ['Seiten ohne eingehenden Link (' + lp.orphans.length + ')', tip('Kein Link aus dem Plan zeigt auf diese Seiten. Ohne Link aus einer passenden Seite finden Besucher und Google sie nur über Navigation oder Sitemap. Am einfachsten ergänzt du Links im Content-Flow. Unterseiten einer Pillar Page gelten als verlinkt.', 'Warum ist das eine Aufgabe?')]));
+        var ol = el('ul', { class: 'cvz-cs-build-list', 'data-orphans': '1' });
         lp.orphans.forEach(function (i) { var nm = (sup[i] && sup[i].topic) || ('Seite ' + (i + 1)); ol.appendChild(el('li', {}, [el('strong', {}, [window.CVZ_CS_CARDREFS ? window.CVZ_CS_CARDREFS.link(el, nm, i, openPageCard, result) : nm])])); });
         holder.appendChild(ol);
       }

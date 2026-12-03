@@ -51,6 +51,13 @@
       // Status im farbigen Pfeil: Dunkelblau wie Name und Anzahl, die Statusfarben wären auf den Phasenfarben kaum lesbar
       '.cvz-ov-path-seg .cvz-cs-phase-status{margin:6px 0 0;color:var(--cvz-bg);background:transparent;border-color:var(--cvz-bg);}',
       '.cvz-ov-goal{border:1px solid var(--cvz-teal);background:var(--cvz-bg);}',
+      // Was eine Phase zusätzlich braucht (SPEC-024): Lücke mit Lead-Magneten, weitere Ideen eingeklappt, Aufgaben
+      '.cvz-ov-extra{display:flex;flex-direction:column;gap:8px;min-width:0;}',
+      '.cvz-ov-sub{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cvz-muted);}',
+      '.cvz-ov-todo{margin:0;padding-left:18px;color:var(--cvz-text);}',
+      '.cvz-ov-todo li{margin:4px 0;overflow-wrap:break-word;}',
+      '.cvz-ov-more>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--cvz-text);font-weight:600;}',
+      '.cvz-ov-orphan{color:var(--cvz-amber);border-color:var(--cvz-amber);}',
       '.cvz-ov-goal>summary{padding:12px 14px;font-weight:700;color:var(--cvz-heading);cursor:pointer;}',
       '.cvz-ov-goal>.cvz-cs-conversion-card{margin:0;border:0;}',
       // Kannibalisierung als Grafik: links die Seiten, die abgeben, Pfeil mit Aktion, rechts die Seite, die für die Anfrage ranken soll
@@ -197,6 +204,11 @@
       card.removeAttribute('open');
       var ref = Number(card.getAttribute('data-ref'));
       if (num(ref) && card.getAttribute('data-ref') !== null && ref >= 0) addQuestions(card, ref);
+      if (num(ref) && ref >= 0 && f.orphan[ref]) {
+        var sum = card.querySelector('summary');
+        var spot = sum ? (sum.querySelector('.cvz-cs-page-card-badges') || sum) : null;
+        if (spot) spot.appendChild(el('span', { class: 'cvz-cs-badge cvz-ov-orphan', title: 'Kein Link zeigt auf diese Seite' }, ['Link fehlt']));
+      }
     });
     if (typeof ctx.paintPhaseStatus === 'function') ctx.paintPhaseStatus(result.funnel_check, listHolder);
     var pathView = el('div', { class: 'cvz-cs-plan-view cvz-ov-pathview' });
@@ -307,12 +319,18 @@
       }
       // Alle vier Phasen stehen im Pfad (SPEC-023). Eine Phase ohne eigene Seite zeigt, wer sie abdeckt (phase_coverage vom Server),
       // Vergleich und Entscheidung zeigen dazu ihre Kernfelder mit Stand.
+      // Ein Fehler in einer Zeile darf die Strategie nicht blockieren: Die Karten bleiben, die Zeile sagt, dass etwas fehlt.
       PHASES.forEach(function (ph) {
         var cards = [];
         pages.forEach(function (p, i) { var c = p && p.messy_middle_phase === ph ? cardOf(i) : null; if (c) cards.push(c); });
-        var items = cards.length > 0 ? cards : emptyPhase(ph);
-        var need = needList(ph);
-        if (need) items = items.concat([need]);
+        var items;
+        try {
+          items = cards.length > 0 ? cards : emptyPhase(ph);
+          var need = needList(ph);
+          if (need) items = items.concat([need]);
+        } catch (e) {
+          items = cards.concat([el('p', { class: 'cvz-ov-empty' }, ['Diese Phase konnte nicht angezeigt werden.'])]);
+        }
         addRow(ph, PHASE_LABELS[ph], cards.length === 0 ? 'keine eigene Seite' : (cards.length === 1 ? '1 Seite' : cards.length + ' Seiten'), items);
       });
       var others = [];
@@ -379,27 +397,49 @@
       return box;
     }
 
-    // Bauliste des Hauptskripts aufräumen: Kannibalisierung steht jetzt als Grafik über dem Pfad, die Lücke einer Phase in der Zeile ihrer Phase.
-    // Das Hauptskript baut die Liste nach dem Speichern des Content-Flows neu, deshalb läuft das nach jeder Änderung erneut.
+    // Bauliste des Hauptskripts verteilen (SPEC-024): Kannibalisierung steht als Grafik über dem Pfad, Lücke, Lead-Magneten und Aufgaben einer Phase
+    // in deren Zeile, Seiten ohne eingehenden Link als Hinweis an der Karte. Übrig bleibt „Für alle Phasen“. Das Hauptskript baut die Liste nach
+    // dem Speichern des Content-Flows neu. Eine Marke im neu gefüllten Bereich zeigt, ob schon verteilt wurde, damit eigene Änderungen nichts löschen.
     function drop(node) { if (node && node.parentNode) node.parentNode.removeChild(node); }
+    function setCount(title, n) { var t = title && title.firstChild; if (t && t.nodeType === 3) t.nodeValue = t.nodeValue.replace(/\(\d+\)/, '(' + n + ')'); }
     function tidyFunnel(fn) {
-      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-cannibal'), function (c) {
-        var block = c.closest ? c.closest('.cvz-cs-build-block') : null;
-        drop(block || c); // mehrere Einträge liegen im selben Block, der ist nach dem ersten schon entfernt
-      });
-      var gapEls = fn.querySelectorAll('.cvz-cs-build-gap');
-      if (gapEls.length === 0) return;
+      var head = fn.querySelector('.cvz-cs-build-title');
+      if (head && head.firstChild && head.firstChild.nodeType === 3) head.firstChild.nodeValue = 'Für alle Phasen';
+      var area = (head && head.nextElementSibling) || fn;
+      var marked = !!area.querySelector('.cvz-ov-tidied');
+      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-cannibal'), function (c) { drop((c.closest ? c.closest('.cvz-cs-build-block') : null) || c); });
+      Array.prototype.forEach.call(fn.querySelectorAll('[data-orphans]'), drop);
       var funnel = result.funnel_check;
       var gapPhases = (funnel && Array.isArray(funnel.phases) ? funnel.phases : []).filter(function (r) { return r && r.needs_magnet; }).map(function (r) { return r.phase; });
-      Array.prototype.forEach.call(gapEls, function (g, i) {
-        var row = pathRows[gapPhases[i]];
-        if (!row) return; // Phase ohne Seiten im Pfad: die Lücke bleibt in der Bauliste
-        Array.prototype.forEach.call(row.querySelectorAll('.cvz-cs-build-gap'), function (old) { drop(old); });
-        var block = g.closest ? g.closest('.cvz-cs-build-block') : null;
-        row.appendChild(g);
-        if (block && !block.querySelector('*')) drop(block);
+      var per = {};
+      function bucket(ph) { return pathRows[ph] && ph !== 'ziel' ? (per[ph] = per[ph] || { gaps: [], ideas: [], todos: [] }) : null; }
+      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-build-gap'), function (g, i) { var b = bucket(g.getAttribute('data-phase') || gapPhases[i]); if (b) b.gaps.push(g); });
+      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-build-more details.cvz-cs-page-acc[data-phase]'), function (c) { var b = bucket(c.getAttribute('data-phase')); if (b) b.ideas.push(c); });
+      Array.prototype.forEach.call(fn.querySelectorAll('li[data-phase]'), function (li) { var b = bucket(li.getAttribute('data-phase')); if (b) b.todos.push(li); });
+      if (marked && Object.keys(per).length === 0) return; // nur eigene Änderung, nichts Neues zu verteilen
+      PHASES.forEach(function (ph) {
+        var row = pathRows[ph];
+        if (!row) return;
+        Array.prototype.forEach.call(row.querySelectorAll('.cvz-ov-extra'), drop);
+        var b = per[ph];
+        if (!b) return;
+        var extra = el('div', { class: 'cvz-ov-extra' }, b.gaps);
+        if (b.ideas.length > 0) extra.appendChild(el('details', { class: 'cvz-ov-more' }, [el('summary', {}, ['Weitere Ideen (' + b.ideas.length + ')'])].concat(b.ideas)));
+        if (b.todos.length > 0) { extra.appendChild(el('p', { class: 'cvz-ov-sub' }, ['Zu tun'])); extra.appendChild(el('ul', { class: 'cvz-ov-todo' }, b.todos)); }
+        var need = row.querySelector('.cvz-ov-need');
+        if (need) row.insertBefore(extra, need); else row.appendChild(extra);
       });
+      // Leere Reste: Ideen-Block ohne Ideen, Gruppen ohne Aufgaben (Zahl im Titel passt sich an), leere Blöcke
+      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-build-more'), function (m) { if (!m.querySelector('details')) drop(m); });
+      Array.prototype.forEach.call(fn.querySelectorAll('ul.cvz-cs-build-list'), function (ul) {
+        var title = ul.previousElementSibling && ul.previousElementSibling.classList.contains('cvz-cs-build-group-title') ? ul.previousElementSibling : null;
+        var n = ul.querySelectorAll('li').length;
+        if (n === 0) { drop(title); drop(ul); } else setCount(title, n);
+      });
+      Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-build-block'), function (blk) { if (!blk.querySelector('*')) drop(blk); });
+      if (!marked) area.appendChild(el('span', { class: 'cvz-ov-tidied', hidden: '' }));
     }
+    function tidySafe(fn) { try { tidyFunnel(fn); } catch (e) { /* die Bauliste bleibt dann unverteilt sichtbar */ } }
 
     // Abdeckung einer Phase ohne eigene Seite. Ohne phase_coverage (ältere Berichte) übernimmt die Conversion-Seite die Entscheidung, sonst bleibt die Phase leer.
     var coverage = {};
@@ -560,9 +600,8 @@
     if (typeof ctx.renderFunnel === 'function') {
       var fn = ctx.renderFunnel(result);
       if (fn) {
-        tidyFunnel(fn);
-        var tidying = false;
-        if (typeof MutationObserver === 'function') new MutationObserver(function () { if (tidying) return; tidying = true; tidyFunnel(fn); tidying = false; }).observe(fn, { childList: true, subtree: true });
+        tidySafe(fn);
+        if (typeof MutationObserver === 'function') new MutationObserver(function () { tidySafe(fn); }).observe(fn, { childList: true, subtree: true });
         children.push(fn);
       }
     }
