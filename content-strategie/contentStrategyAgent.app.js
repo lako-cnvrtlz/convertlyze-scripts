@@ -384,6 +384,7 @@
       '.cvz-cs-group-fold{margin:24px 0 0;border:1px solid var(--cvz-border);background:var(--cvz-surface);}',
       '.cvz-cs-group-fold>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 16px;font-weight:600;color:var(--cvz-heading);}','.cvz-cs-group-fold>summary::-webkit-details-marker{display:none;}','.cvz-cs-group-fold>summary::before{content:"\\25B8";flex-shrink:0;color:var(--cvz-teal);font-size:14px;}','.cvz-cs-group-fold[open]>summary::before{content:"\\25BE";}',
       '.cvz-cs-group-fold>.cvz-cs-report-section{padding:0 16px 8px;}',
+      '.cvz-cs-summary-fold{display:block;margin:12px 0 0;}', '.cvz-cs-summary-fold>summary{font-size:15px;font-weight:600;min-height:44px;}', '.cvz-cs-summary-fold[open]>summary{margin-bottom:8px;}',
       '@media print{.cvz-cs-anchor-nav{display:none !important;}}',
       /* ---- Content-Flow-Diagramm ---- */
       '#cvz-content-strategy-agent .cvz-flow{border:1px solid var(--cvz-border);background:rgba(255,255,255,.02);}',
@@ -4034,13 +4035,13 @@
     // GEÄNDERT (Übersicht): Reihenfolge Überblick, Plan, Grundlagen. Die Grundlagen sind eingeklappt, die Sprungleiste öffnet sie bei Bedarf.
     // NEU: Ziel der Strategie vor allem anderen. Fehlt nur bei sehr alten Berichten ohne Zielaktion, Phasen und Seiten.
     var sec_goal = secNo.goal ? renderReportSection(secNo.goal, 'Ziel der Strategie', [renderGoalOverview(result, session)]) : null;
-    var sec_summary = renderReportSection(secNo.summary, 'Executive Summary', [el('div', { class: 'cvz-cs-executive-summary' }, [renderProse(result.executive_summary)]), renderTrafficBlock(result), renderProfileWarnings(result)]);
+    // Executive Summary und Ausgangslage oben in einem Abschnitt, beide eingeklappt (Lako 03.12.2026). Warnungen zum Produktprofil bleiben sichtbar.
+    var sec_summary = renderReportSection(secNo.summary, 'Zusammenfassung', [el('details', { class: 'cvz-cs-expand cvz-cs-summary-fold' }, [el('summary', {}, ['Executive Summary']), el('div', { class: 'cvz-cs-executive-summary' }, [renderProse(result.executive_summary)]), renderTrafficBlock(result)]), el('details', { class: 'cvz-cs-expand cvz-cs-summary-fold' }, [el('summary', {}, ['Ausgangslage']), renderTrackerSourceNote(session), renderProse(result.ausgangslage), renderProfileBox(result)]), renderProfileWarnings(result)]);
     var sec_roadmap = renderReportSection(secNo.roadmap, 'Maßnahmen', [renderRoadmapSection(result.roadmap, result)]);
     var sec_cluster = renderReportSection(secNo.cluster, 'Content-Plan: Seiten, Content-Flow und was ihr bauen müsst', buildContentPlanChildren(sessionId, result, session));
     var sec_touchpoints = secNo.touchpoints ? renderReportSection(secNo.touchpoints, 'Touchpoint-Plan: wie Interessenten zu den Zwischenschritten kommen', [renderTouchpointSection(sessionId, result, session)]) : null;
     var sec_geo = renderReportSection(secNo.geo, 'Sichtbarkeit: Google und KI-Antworten', renderVisibilityOverview(result, session)); // GEÄNDERT: SEO und GEO zusammen, Ist-Zustand integriert
     var sec_validation = renderReportSection(secNo.validation, 'Themen-Check', [renderTopicValidationSection(result.topic_validation, result.seed_topic)]);
-    var sec_ausgangslage = renderReportSection(secNo.ausgangslage, 'Ausgangslage', [renderTrackerSourceNote(session), renderProse(result.ausgangslage), renderProfileBox(result)]);
     wrap.appendChild(el('p', { class: 'cvz-cs-group-label' }, ['Überblick']));
     if (sec_goal) wrap.appendChild(sec_goal);
     wrap.appendChild(sec_summary);
@@ -4049,9 +4050,8 @@
     wrap.appendChild(sec_cluster);
     if (sec_touchpoints) wrap.appendChild(sec_touchpoints);
     wrap.appendChild(sec_geo);
-    var foundations = el('details', { class: 'cvz-cs-group-fold' }, [el('summary', {}, ['Grundlagen: Themen-Check und Ausgangslage', tip('Hier steht, worauf die Strategie aufbaut: das geprüfte Thema und die Ausgangslage mit deinem Produktprofil. Wer heute schon für das Thema rankt, steht jetzt im Abschnitt Sichtbarkeit. Zum Arbeiten brauchst du die Grundlagen selten, zum Nachvollziehen schon.', 'Was steht in den Grundlagen?')])]);
+    var foundations = el('details', { class: 'cvz-cs-group-fold' }, [el('summary', {}, ['Grundlagen: Themen-Check', tip('Hier steht, worauf die Strategie aufbaut: das geprüfte Thema. Ausgangslage und Produktprofil stehen oben in der Zusammenfassung. Wer heute schon für das Thema rankt, steht jetzt im Abschnitt Sichtbarkeit. Zum Arbeiten brauchst du die Grundlagen selten, zum Nachvollziehen schon.', 'Was steht in den Grundlagen?')])]);
     foundations.appendChild(sec_validation);
-    foundations.appendChild(sec_ausgangslage);
     wrap.appendChild(foundations);
     var fundingText = fundedBy
       ? 'Finanziert aus: ' + (fundedBy === 'ppu_strategy' ? 'Pay-per-Use-Credit' : 'Plan-Kontingent')
@@ -4081,7 +4081,7 @@
   // GEÄNDERT: Die Nummern ergeben sich aus dem, was der Bericht enthält. Der Abschnitt "Funnel" fehlt bei älteren Berichten,
   // dann rücken GEO und Roadmap auf und die Sprungleiste zeigt keinen toten Link.
   // GEÄNDERT (Übersicht): Der Bericht folgt jetzt der Arbeit statt der Entstehung. Überblick (Zusammenfassung, Roadmap), Plan (Cluster, Flow,
-  // Funnel, Touchpoints, GEO), Grundlagen (Themen-Check, Ausgangslage, Ist-Zustand, eingeklappt). GEO liegt im Plan, weil dort Maßnahmen stehen.
+  // Funnel, Touchpoints, GEO), Grundlagen (Themen-Check, eingeklappt), Ausgangslage in der Zusammenfassung. GEO liegt im Plan, weil dort Maßnahmen stehen.
   var REPORT_NAV_BASE = [
     { key: 'goal', label: 'Ziel', optional: true }, // NEU: Ziel der Strategie
     { key: 'summary', label: 'Zusammenfassung' },
@@ -4090,7 +4090,6 @@
     { key: 'touchpoints', label: 'Touchpoints', optional: true },
     { key: 'geo', label: 'Sichtbarkeit' }, // GEÄNDERT: Google und KI-Antworten zusammen
     { key: 'validation', label: 'Themen-Check' },
-    { key: 'ausgangslage', label: 'Ausgangslage' },
   ];
 
   function buildReportNavItems(result, session) {
