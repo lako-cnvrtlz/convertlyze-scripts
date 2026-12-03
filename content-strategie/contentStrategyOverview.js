@@ -58,6 +58,7 @@
       '.cvz-ov-todo li{margin:4px 0;overflow-wrap:break-word;}',
       '.cvz-ov-more>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--cvz-text);font-weight:600;}',
       '.cvz-ov-orphan{color:var(--cvz-amber);border-color:var(--cvz-amber);}',
+      '.cvz-ov-need-checked{color:var(--cvz-muted);}',
       '.cvz-ov-goal>summary{padding:12px 14px;font-weight:700;color:var(--cvz-heading);cursor:pointer;}',
       '.cvz-ov-goal>.cvz-cs-conversion-card{margin:0;border:0;}',
       // Kannibalisierung als Grafik: links die Seiten, die abgeben, Pfeil mit Aktion, rechts die Seite, die für die Anfrage ranken soll
@@ -466,6 +467,7 @@
     // "Das müssen Interessenten hier finden": Kernfelder der Phase mit Stand. Gedeckt heißt: eine Seite im Bereich der Prüfung trägt den Schlüssel
     // (Seiten der Phase, bei Vergleich ohne eigene Seite alle Seiten und die Conversion-Seite, wie beim Server). Rechnet nur Anzeige, keine Regel.
     var core = result.required_content_core && typeof result.required_content_core === 'object' ? result.required_content_core : null;
+    var CK = window.CVZ_CS_CHECKLIST || null, KERN = 'kernfeld:'; // Schlüssel eines Kernfelds in der Checkliste einer Seite
     function carriersOf(ph, key) {
       var all = pages.map(function (p, i) { return { ref: i, p: p }; }).concat(result.conversion_page ? [{ ref: -1, p: result.conversion_page }] : []);
       var inPhase = all.filter(function (x) { return x.p && (x.ref === -1 ? (x.p.messy_middle_phase || 'decision') : x.p.messy_middle_phase) === ph; });
@@ -483,6 +485,7 @@
         var li = el('li', {}, [el('strong', {}, [String(fd.label || fd.key)]), ': ']);
         var carriers = carriersOf(ph, fd.key);
         if (userCov[fd.key]) li.appendChild(document.createTextNode('vom Nutzer zugeordnet (' + String(userCov[fd.key].url || '') + ')'));
+        else if ((gapKeys[fd.key] || carriers.length === 0) && CK && CK.doneKey(ctx.state.flowStore, KERN + fd.key)) li.appendChild(el('span', { class: 'cvz-ov-need-checked' }, ['abgehakt, nicht geprüft']));
         else if (gapKeys[fd.key] || carriers.length === 0) li.appendChild(el('span', { class: 'cvz-ov-need-gap' }, ['fehlt im Plan']));
         else carriers.forEach(function (ref, i) {
           if (i > 0) li.appendChild(document.createTextNode(', '));
@@ -517,6 +520,38 @@
       });
     }
     buildPathView();
+
+    // Checkliste je Seite an der Karte im Pfad (SPEC-024): nur abhaken, bearbeitet wird im Seitenfenster des Diagramms. Derselbe Diagramm-Stand,
+    // deshalb gilt ein Haken an beiden Stellen. Ändert sich der Stand (Diagramm oder Karte), werden Listen und Kernfelder neu gezeichnet.
+    var store = ctx.state.flowStore;
+    function nodeOf(ref) {
+      var nodes = store && store.diagram && Array.isArray(store.diagram.nodes) ? store.diagram.nodes : [];
+      return nodes.filter(function (n) { return n && (ref === -1 ? n.kind === 'conversion' : n.kind === 'page' && n.page_ref === ref); })[0] || null;
+    }
+    var selfChange = false;
+    function paintChecklists() {
+      if (!CK) return;
+      var cards = Array.prototype.slice.call(pathView.querySelectorAll('.cvz-ov-path details.cvz-cs-page-acc[data-ref]')).map(function (c) { return { ref: Number(c.getAttribute('data-ref')), box: c.querySelector('.cvz-cs-page-acc-body') || c }; });
+      var conv = pathView.querySelector('.cvz-ov-goal .cvz-cs-conversion-card');
+      if (conv) cards.push({ ref: -1, box: conv });
+      cards.forEach(function (c) {
+        Array.prototype.forEach.call(c.box.querySelectorAll('.cvz-ck'), drop);
+        var node = num(c.ref) ? nodeOf(c.ref) : null;
+        var list = node ? CK.list({ el: el, node: node, editable: false, onChange: function () { if (typeof ctx.commitFlow !== 'function') return; selfChange = true; try { ctx.commitFlow(store); } finally { selfChange = false; } } }) : null;
+        if (list) c.box.appendChild(list);
+      });
+    }
+    function paintNeeds() {
+      PHASES.forEach(function (ph) {
+        var row = pathRows[ph], old = row && row.querySelector('.cvz-ov-need');
+        if (!old) return;
+        var fresh = needList(ph);
+        if (fresh) old.parentNode.replaceChild(fresh, old);
+      });
+    }
+    try { paintChecklists(); paintNeeds(); } catch (e) { /* ohne Checkliste bleibt der Pfad nutzbar */ }
+    // Ein Haken an der Karte zeichnet nur die Kernfelder neu (die Liste selbst ist schon aktuell, der Fokus bleibt auf dem Kästchen).
+    if (store && Array.isArray(store.listeners)) store.listeners.push(function () { try { if (!selfChange) paintChecklists(); paintNeeds(); } catch (e) { /* siehe oben */ } });
 
     function ensureDiagram() {
       if (built) return true;

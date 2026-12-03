@@ -3730,6 +3730,7 @@
         scheduleSave();
       });
       panel.appendChild(field('Notiz', noteInput));
+      if (window.CVZ_CS_CHECKLIST) window.CVZ_CS_CHECKLIST.panel({ el: el, panel: panel, node: node, save: scheduleSave });
 
       var actions = el('div', { class: 'cvz-flow-actions' });
       actions.appendChild(tbButton('+ Unterseite', 'Neue Seite unter dieser anlegen', function () { addNode(node); }));
@@ -5051,7 +5052,7 @@
   // NEU (Content-Plan): früher drei Abschnitte (Cluster, Content-Flow, Funnel). Jetzt einer: oben der Umschalter zwischen Liste und Diagramm,
   // darunter die Bauliste. Das Diagramm entsteht erst beim ersten Öffnen, weil es zum Einpassen eine sichtbare Fläche braucht.
   function buildContentPlanChildren(sessionId, result, session) {
-    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus, phaseColors: FLOW_PHASE_COLORS }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
+    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus, phaseColors: FLOW_PHASE_COLORS, commitFlow: flowStoreCommit }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
     if (ov) return ov;
     state.flowStore = flowStoreCreate(sessionId, result, session); // NEU: ein Diagramm-Stand für Liste und Content-Flow
     var listView = el('div', { class: 'cvz-cs-plan-view' }, buildClusterSectionChildren(sessionId, result));
