@@ -48,7 +48,8 @@
       '.cvz-ov-path-seg-count{font-size:12px;opacity:.85;}',
       '.cvz-ov-path-steps{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px 0;min-width:0;}',
       '.cvz-ov-path-steps>details{margin:0;}',
-      '.cvz-ov-path-seg .cvz-cs-phase-status{margin-top:6px;}',
+      // Status im farbigen Pfeil: Dunkelblau wie Name und Anzahl, die Statusfarben wären auf den Phasenfarben kaum lesbar
+      '.cvz-ov-path-seg .cvz-cs-phase-status{margin:6px 0 0;color:var(--cvz-bg);background:transparent;border-color:var(--cvz-bg);}',
       '.cvz-ov-goal{border:1px solid var(--cvz-teal);background:var(--cvz-bg);}',
       '.cvz-ov-goal>summary{padding:12px 14px;font-weight:700;color:var(--cvz-heading);cursor:pointer;}',
       '.cvz-ov-goal>.cvz-cs-conversion-card{margin:0;border:0;}',
