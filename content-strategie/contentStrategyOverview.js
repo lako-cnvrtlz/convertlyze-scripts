@@ -36,8 +36,19 @@
       '.cvz-ov-path{margin:16px 0;padding:20px 20px 8px;border:1px solid ' + line + ';background:var(--cvz-surface);}',
       '.cvz-ov-path-title{margin:0 0 16px;font-weight:700;color:var(--cvz-heading);}',
       '.cvz-ov-path-track{display:flex;flex-direction:column;}',
-      '.cvz-ov-path-col{position:relative;margin-left:11px;padding:0 0 14px 24px;border-left:2px solid var(--cvz-ov-ph, var(--cvz-border-strong));}',
-      '.cvz-ov-path-col:last-child{border-left-color:transparent;}',
+      '.cvz-ov-path-col{position:relative;margin-left:11px;padding:0 0 22px 26px;}',
+      // Linie im Farbverlauf zur nächsten Phase, am Ende eine Pfeilspitze in der Farbe der nächsten Phase
+      '.cvz-ov-path-col::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(var(--cvz-ov-ph, var(--cvz-border-strong)), var(--cvz-ov-ph-next, var(--cvz-ov-ph, var(--cvz-border-strong))));}',
+      '.cvz-ov-path-col::after{content:"";position:absolute;left:-6px;bottom:2px;width:14px;height:9px;clip-path:polygon(0 0,100% 0,50% 100%);background:var(--cvz-ov-ph-next, var(--cvz-ov-ph, var(--cvz-border-strong)));}',
+      '.cvz-ov-path-col:last-child::before,.cvz-ov-path-col:last-child::after{display:none;}',
+      // Pfeilband über der Zeitleiste: ein Segment je Phase, Klick springt zum Abschnitt. Auf dem Smartphone reicht die Zeitleiste.
+      '.cvz-ov-path-ribbon{display:flex;gap:4px;margin:0 0 20px;}',
+      '.cvz-ov-path-seg{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;padding:6px 18px;border:0;cursor:pointer;font:inherit;line-height:1.2;text-align:center;color:var(--cvz-bg);background:var(--cvz-ov-ph, var(--cvz-muted));clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);}',
+      '.cvz-ov-path-seg:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);}',
+      '.cvz-ov-path-seg:last-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14px 50%);}',
+      '.cvz-ov-path-seg:hover,.cvz-ov-path-seg:focus-visible{filter:brightness(1.12);}',
+      '.cvz-ov-path-seg-name{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}',
+      '.cvz-ov-path-seg-count{font-size:12px;opacity:.85;}',
       '.cvz-ov-path-col[data-phase="ziel"]{--cvz-ov-ph:var(--cvz-teal);}',
       '.cvz-ov-path-head{position:relative;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cvz-ov-ph, var(--cvz-muted));}',
       '.cvz-ov-path-head::before{content:"";position:absolute;left:-30px;top:50%;width:10px;height:10px;margin-top:-5px;background:var(--cvz-ov-ph, var(--cvz-muted));}',
@@ -45,7 +56,7 @@
       '.cvz-ov-path-step:hover,.cvz-ov-path-step:focus-visible{border-color:var(--cvz-ov-ph, var(--cvz-teal));background:var(--cvz-surface-hover);}',
       '.cvz-ov-path-num{position:absolute;left:-37px;top:9px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--cvz-bg);background:var(--cvz-ov-ph, var(--cvz-muted));}',
       '.cvz-ov-path-col[data-phase="ziel"] .cvz-ov-path-step{border-color:var(--cvz-teal);font-weight:700;}',
-      '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}}',
+      '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}.cvz-ov-path-ribbon{display:none;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
       '.cvz-ov-panel{margin:12px 0 0;}',
       '.cvz-ov-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;}',
@@ -244,6 +255,8 @@
     function buildPath() {
       var colors = ctx.phaseColors || {};
       var track = el('div', { class: 'cvz-ov-path-track' });
+      var ribbon = el('div', { class: 'cvz-ov-path-ribbon', 'aria-hidden': 'true' });
+      var cols = [];
       var n = 0;
       function addCol(phase, label, steps) {
         var col = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [el('p', { class: 'cvz-ov-path-head' }, [label])]);
@@ -254,6 +267,15 @@
           b.addEventListener('click', function () { if (st.ref === -1) jump(-1); else openCard(st.ref); });
           col.appendChild(b);
         });
+        var seg = el('button', { type: 'button', class: 'cvz-ov-path-seg', tabindex: '-1' }, [
+          el('span', { class: 'cvz-ov-path-seg-name' }, [label]),
+          el('span', { class: 'cvz-ov-path-seg-count' }, [phase === 'ziel' ? 'Ziel' : (steps.length === 1 ? '1 Seite' : steps.length + ' Seiten')]),
+        ]);
+        if (colors[phase]) seg.style.setProperty('--cvz-ov-ph', colors[phase]);
+        else if (phase === 'ziel') seg.style.setProperty('--cvz-ov-ph', 'var(--cvz-teal)');
+        seg.addEventListener('click', function () { if (typeof col.scrollIntoView === 'function') col.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+        ribbon.appendChild(seg);
+        cols.push({ col: col, color: colors[phase] || (phase === 'ziel' ? 'var(--cvz-teal)' : '') });
         track.appendChild(col);
       }
       PHASES.concat(['']).forEach(function (ph) {
@@ -261,7 +283,9 @@
         if (steps.length > 0) addCol(ph || 'ohne', ph ? PHASE_LABELS[ph] : 'Ohne Phase', steps);
       });
       addCol('ziel', 'Zielaktion', [{ ref: -1, topic: String((result.conversion_page && result.conversion_page.topic) || 'Conversion-Seite') }]);
-      return el('div', { class: 'cvz-ov-path', role: 'group', 'aria-label': 'Conversion-Pfad' }, [el('p', { class: 'cvz-ov-path-title' }, ['Conversion-Pfad']), track]);
+      // Linie und Pfeilspitze laufen in die Farbe der nächsten Phase
+      cols.forEach(function (c, i) { var next = cols[i + 1]; if (next && next.color) c.col.style.setProperty('--cvz-ov-ph-next', next.color); });
+      return el('div', { class: 'cvz-ov-path', role: 'group', 'aria-label': 'Conversion-Pfad' }, [el('p', { class: 'cvz-ov-path-title' }, ['Conversion-Pfad']), ribbon, track]);
     }
 
     function ensureDiagram() {
