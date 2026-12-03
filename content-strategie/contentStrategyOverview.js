@@ -7,7 +7,8 @@
   // "Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
   // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (Hauptseite, Abgrenzen, Zusammenlegen), damit eine
   // empfohlene Seite nicht widersprüchlich wirkt. Unter dem Diagramm stehen Legende und Conversion-Pfad (je Kaufphase ein Pfeil links, die Seiten rechts, dann die Zielaktion); der Pfad ist
-  // im Diagramm hervorgehoben. Ein Klick auf einen Knoten oder Schritt zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel.
+  // im Diagramm hervorgehoben. Ein Klick auf einen Knoten zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel unter dem Diagramm,
+  // ein Klick auf eine Seite im Pfad klappt sie direkt dort auf.
   // Die Phasenfarben kommen aus dem Hauptskript (ctx.phaseColors), damit Pfad und Diagramm gleich aussehen.
   // Das Hauptskript ruft window.CVZ_CS_OVERVIEW.build(ctx) am Anfang von buildContentPlanChildren auf und übergibt seine Bauteile. Gibt build null zurück (oder fehlt
   // dieses Skript), baut das Hauptskript die bisherige Ansicht. Das Skript rechnet nichts nach: Lücken, Zuordnungen und Matrix kommen fertig vom Server.
@@ -46,14 +47,22 @@
       '.cvz-ov-path-seg-name{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;}',
       '.cvz-ov-path-seg-count{font-size:12px;opacity:.85;}',
       '.cvz-ov-path-steps{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px 0;}',
-      '.cvz-ov-path-step{display:block;width:100%;padding:10px 12px;text-align:left;background:var(--cvz-bg);color:var(--cvz-text);border:1px solid var(--cvz-border);font:inherit;font-size:14px;line-height:1.45;cursor:pointer;overflow-wrap:break-word;}',
+      '.cvz-ov-path-step{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;text-align:left;background:var(--cvz-bg);color:var(--cvz-text);border:1px solid var(--cvz-border);font:inherit;font-size:14px;line-height:1.45;cursor:pointer;overflow-wrap:break-word;}',
       '.cvz-ov-path-step:hover,.cvz-ov-path-step:focus-visible{border-color:var(--cvz-ov-ph, var(--cvz-teal));background:var(--cvz-surface-hover);}',
       '.cvz-ov-path-col[data-phase="ziel"] .cvz-ov-path-step{border-color:var(--cvz-teal);font-weight:700;}',
+      // Pfeil rechts am Schritt: zeigt nach rechts, aufgeklappt nach unten. Die Karte der Seite klappt direkt darunter auf.
+      '.cvz-ov-path-chev{flex:0 0 auto;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--cvz-muted);border-bottom:2px solid var(--cvz-muted);transform:rotate(-45deg);transition:transform .15s;}',
+      '.cvz-ov-path-step[aria-expanded="true"]{border-color:var(--cvz-ov-ph, var(--cvz-teal));}',
+      '.cvz-ov-path-step[aria-expanded="true"] .cvz-ov-path-chev{transform:rotate(45deg);border-color:var(--cvz-ov-ph, var(--cvz-teal));}',
+      '.cvz-ov-path-card{margin:0 0 6px;}',
+      '.cvz-ov-path-card[hidden]{display:none;}',
+      '@media (prefers-reduced-motion: reduce){.cvz-ov-path-chev{transition:none;}}',
       '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}.cvz-ov-path-col{grid-template-columns:1fr;}.cvz-ov-path-col+.cvz-ov-path-col{margin-top:4px;}.cvz-ov-path-seg{min-height:0;}.cvz-ov-path-steps{padding:0 0 8px;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
       '.cvz-ov-panel{margin:12px 0 0;}',
       '.cvz-ov-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;}',
-      '.cvz-ov-panel-head button{min-height:44px;padding:8px 14px;cursor:pointer;}',
+      '.cvz-ov-panel-head button{min-height:44px;padding:8px 14px;cursor:pointer;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border-strong);font:inherit;font-size:14px;}',
+      '.cvz-ov-panel-head button:hover{background:var(--cvz-surface-hover);}',
       '.cvz-ov-questions{margin:12px 0 0;padding:10px 14px;border:1px solid ' + line + ';overflow-wrap:anywhere;}',
       '.cvz-ov-questions ul{margin:6px 0 0;padding:0 0 0 18px;}',
       '.cvz-ov-free-questions{margin:16px 0;}',
@@ -255,8 +264,29 @@
         ]);
         var list = el('div', { class: 'cvz-ov-path-steps' });
         steps.forEach(function (st) {
-          var b = el('button', { type: 'button', class: 'cvz-ov-path-step' }, [st.topic]);
-          b.addEventListener('click', function () { if (st.ref === -1) jump(-1); else openCard(st.ref); });
+          // Zielaktion: springt zur Karte der Conversion-Seite (die baut nur die Seitenliste). Seiten: Karte klappt hier auf, gebaut beim ersten Öffnen.
+          if (st.ref === -1) {
+            var goal = el('button', { type: 'button', class: 'cvz-ov-path-step' }, [el('span', {}, [st.topic])]);
+            goal.addEventListener('click', function () { jump(-1); });
+            list.appendChild(goal);
+            return;
+          }
+          var b = el('button', { type: 'button', class: 'cvz-ov-path-step', 'aria-expanded': 'false' }, [el('span', {}, [st.topic]), el('span', { class: 'cvz-ov-path-chev', 'aria-hidden': 'true' })]);
+          var wrap = null;
+          b.addEventListener('click', function () {
+            if (!wrap) {
+              var page = pages[st.ref];
+              if (!page) return;
+              var card = ctx.renderPageCard(sessionId, page, st.ref);
+              card.setAttribute('open', '');
+              addQuestions(card, st.ref);
+              wrap = el('div', { class: 'cvz-ov-path-card' }, [card]);
+              wrap.hidden = true;
+              b.parentNode.insertBefore(wrap, b.nextSibling);
+            }
+            wrap.hidden = !wrap.hidden;
+            b.setAttribute('aria-expanded', wrap.hidden ? 'false' : 'true');
+          });
           list.appendChild(b);
         });
         var col = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [seg, list]);
