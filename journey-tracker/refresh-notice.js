@@ -18,6 +18,10 @@
  * Zusätzlich liefert es die Texte für den Hinweis bei einer fehlgeschlagenen oder laufenden Aktualisierung
  * (failureText, RETRY_LABEL, RUNNING_LABEL) und für Schritte ohne Knopf (silentText). Den Hinweis selbst zeichnet
  * renderStepNotice im Tracker.
+ *
+ * Fällt ein KI-System (ChatGPT, Gemini, Google) aus, liefert das Backend "provider_status" (je System: state,
+ * next_attempt_at) und je Schritt "blocked_by". outageText und outageTimeWord machen daraus den Hinweis ohne Knopf.
+ * Fehlt "provider_status" (altes Backend), bleiben die bisherigen Texte.
  */
 (function () {
   'use strict';
@@ -109,6 +113,93 @@
     return diff <= 0 ? 'heute' : diff === 1 ? 'morgen' : dateFormat.format(d);
   }
 
+  var PROVIDER_LABELS = { chat_gpt: 'ChatGPT', gemini: 'Gemini', google_ai_overview: 'Google' };
+  var NEAR_HOURS = 3;
+
+  // Zeitangabe für die nächste Wiederholung, ohne Uhrzeit: "in den nächsten Stunden" (innerhalb von 3 Stunden),
+  // "heute", "morgen" oder TT.MM.JJJJ. Ohne lesbaren Zeitpunkt null, dann steht keine Zusage im Text.
+  function outageTimeWord(iso) {
+    if (!iso) return null;
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    if (d.getTime() - Date.now() <= NEAR_HOURS * 3600000) return 'in den nächsten Stunden';
+    return dayWord(iso);
+  }
+
+  function joinNames(names) {
+    if (names.length <= 1) return names.join('');
+    return names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1];
+  }
+
+  // Namen der ausfallenden Systeme eines Schritts (entry.blocked_by), unbekannte Typen fallen weg.
+  function outageNames(entry) {
+    var list = (entry && Array.isArray(entry.blocked_by)) ? entry.blocked_by : [];
+    return list.map(function (t) { return PROVIDER_LABELS[t]; }).filter(Boolean);
+  }
+
+  // Früheste Wiederholung über alle ausfallenden Systeme des Schritts (ISO-Zeit oder null).
+  function outageNextAttempt(entry, providerStatus) {
+    var earliest = null;
+    ((entry && entry.blocked_by) || []).forEach(function (t) {
+      var info = providerStatus && providerStatus[t];
+      var d = info && info.next_attempt_at ? new Date(info.next_attempt_at) : null;
+      if (d && !isNaN(d.getTime()) && (earliest === null || d < earliest)) earliest = d;
+    });
+    return earliest ? earliest.toISOString() : null;
+  }
+
+  // Hinweistext bei Ausfall eines KI-Systems, ohne Knopf. Null, wenn der Schritt nicht betroffen ist.
+  // standIso: Stand des weiterhin angezeigten Ergebnisses, shownNames: Systeme, für die er noch gilt (beide optional).
+  function outageText(entry, providerStatus, standIso, shownNames) {
+    var names = outageNames(entry);
+    if (!names.length) return null;
+    var plural = names.length > 1;
+    var text = entry.label + ': ' + joinNames(names) + (plural ? ' antworten' : ' antwortet') + ' zurzeit nicht.';
+    var stand = formatDate(standIso);
+    if (stand) {
+      text += ' Angezeigt wird die Auswertung ' + (shownNames && shownNames.length ? 'für ' + joinNames(shownNames) + ' ' : '') +
+        'vom ' + stand + '.';
+    }
+    return text + ' ' + catchUpText(entry, providerStatus);
+  }
+
+  // "Sobald Gemini wieder verfügbar ist, holen wir die Abfrage automatisch nach, voraussichtlich heute." Leer, wenn
+  // der Schritt von keinem Ausfall betroffen ist.
+  function catchUpText(entry, providerStatus) {
+    var names = outageNames(entry);
+    if (!names.length) return '';
+    var plural = names.length > 1;
+    var text = 'Sobald ' + joinNames(names) + (plural ? ' wieder verfügbar sind' : ' wieder verfügbar ist') +
+      ', holen wir die Abfrage automatisch nach';
+    var when = outageTimeWord(outageNextAttempt(entry, providerStatus));
+    return text + (when ? ', voraussichtlich ' + when : '') + '.';
+  }
+
+  var ENGINE_NAMES = { chatgpt: 'ChatGPT', gemini: 'Gemini' };
+
+  function stepEntry(detail, step) {
+    return ((detail && detail.step_status) || []).filter(function (e) { return e.step === step; })[0] || null;
+  }
+
+  // Hinweis für einen Schritt aus den Daten der Themenseite (detail). Null ohne provider_status (altes Backend),
+  // ohne Ausfall oder für einen Schritt, der nicht betroffen ist. Läuft der Schritt gerade, gibt es keinen Hinweis.
+  // Bei ai_knowledge nennt er auch die Systeme, für die das angezeigte Ergebnis noch gilt (alle außer engines_failed).
+  function outageFor(detail, entry) {
+    if (!detail || !entry || !detail.provider_status || entry.state === 'running') return null;
+    var failed = (detail.ai_knowledge && detail.ai_knowledge.engines_failed) || [];
+    var shown = entry.step !== 'ai_knowledge' || !failed.length ? [] :
+      Object.keys(ENGINE_NAMES).filter(function (k) { return failed.indexOf(k) === -1; }).map(function (k) { return ENGINE_NAMES[k]; });
+    var info = detail.refresh && detail.refresh[entry.step];
+    return outageText(entry, detail.provider_status, info && info.stand, shown);
+  }
+
+  // Satz für die Zeile "Nicht alle Modelle ...": " Sobald ..." bei laufendem Ausfall, sonst leerer Text.
+  function catchUpFor(detail, step) {
+    var entry = stepEntry(detail, step);
+    var text = entry && detail.provider_status ? catchUpText(entry, detail.provider_status) : '';
+    return text ? ' ' + text : '';
+  }
+
   // Text für einen fehlgeschlagenen Schritt ohne Knopf (entry aus step_status). Mit Datum der nächsten Wiederholung,
   // sonst "Wir wurden informiert", aber nur, wenn der Cron den Schritt überwacht (auto_retry). Sonst ohne Zusage.
   // Die Rohmeldung des Servers steht nie im Text.
@@ -119,8 +210,15 @@
   }
 
   window.CVZRefreshNotice = {
-    version: 3,
+    version: 4,
     silentText: silentText,
+    outageText: outageText,
+    outageFor: outageFor,
+    catchUpFor: catchUpFor,
+    catchUpText: catchUpText,
+    outageNames: outageNames,
+    outageTimeWord: outageTimeWord,
+    outageNextAttempt: outageNextAttempt,
     formatDate: formatDate,
     renderLine: renderLine,
     failureText: failureText,

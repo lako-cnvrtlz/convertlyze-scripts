@@ -12928,7 +12928,7 @@
           var light = await apiFetch('/topics/' + topicId + '/step-status');
           var lightSteps = light.step_status || [];
           var cachedForSteps = state.topicDetailCache[topicId];
-          if (cachedForSteps) cachedForSteps.step_status = lightSteps; // Hinweise ("läuft", "fehlgeschlagen") aktuell halten
+          if (cachedForSteps) { cachedForSteps.step_status = lightSteps; if ('provider_status' in light) cachedForSteps.provider_status = light.provider_status; } // Hinweise ("läuft", "fehlgeschlagen", Ausfall) aktuell halten
           var lightRunning = lightSteps.some(function (s) { return s.state === 'running'; });
           if (lightRunning && attempts < 60) {
             render();
@@ -13018,8 +13018,8 @@
           box.appendChild(busyBtn);
         }
       } else {
-        var failedText = null;
-        if (entry.retryable === false) failedText = notice ? notice.silentText(entry) : entry.label + ': Das hat diesmal nicht geklappt.';
+        var failedText = area ? notice.outageFor(detail, entry) : null, outageNote = failedText; // SPEC-025: Ausfall, ohne Knopf
+        if (outageNote) { /* Hinweis steht schon */ } else if (entry.retryable === false) failedText = notice ? notice.silentText(entry) : entry.label + ': Das hat diesmal nicht geklappt.';
         else if (entry.state === 'failed' && area) {
           var areaInfo = detail.refresh && detail.refresh[entry.step];
           failedText = notice.failureText(entry.last_attempt_at, areaInfo && areaInfo.stand);
@@ -13040,7 +13040,7 @@
         btn.textContent = entry.state === 'failed'
           ? (area ? notice.retryLabel : 'Erneut erstellen')
           : 'Jetzt erstellen';
-        if (entry.retryable !== false) box.appendChild(btn);
+        if (entry.retryable !== false && !outageNote) box.appendChild(btn);
       }
       wrap.appendChild(box);
     });
@@ -13360,7 +13360,7 @@
       var failedNote = document.createElement('p');
       failedNote.className = 'cvz-thin-data-note';
       failedNote.textContent = 'Nicht alle Modelle konnten vollständig abgefragt werden: ' +
-        k.engines_failed.map(function (e) { return e === 'chatgpt' ? 'ChatGPT' : 'Gemini'; }).join(', ') + '.';
+        k.engines_failed.map(function (e) { return e === 'chatgpt' ? 'ChatGPT' : 'Gemini'; }).join(', ') + '.' + (window.CVZRefreshNotice ? window.CVZRefreshNotice.catchUpFor(detail, 'ai_knowledge') : '');
       card.appendChild(failedNote);
     }
 
