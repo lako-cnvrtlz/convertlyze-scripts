@@ -5800,16 +5800,18 @@
     return box;
   }
 
-  function renderOffsiteSection(measures, sources) {
+  function renderOffsiteSection(measures, sources, result) {
     var hasM = measures && measures.length > 0;
     var hasS = sources && sources.length > 0;
-    if (!hasM && !hasS) return null;
+    var note = window.CVZ_CS_CLEANUP ? window.CVZ_CS_CLEANUP.offsiteNote(el, result) : null; // Scheibe 5: Satz zu Wettbewerbern und Nachschlagewerken
+    if (!hasM && !hasS && !note) return null;
     var box = el('div', { class: 'cvz-cs-geo' });
     box.appendChild(el('h5', {}, ['Fremde Quellen, die KI-Assistenten statt dir verlinken']));
     box.appendChild(el('p', { class: 'cvz-cs-hint' }, [
       'Bei diesen Fragen wird statt deiner Domain immer wieder dieselbe fremde Quelle verlinkt. Eine Platzierung dort kann mehr bringen als eine weitere eigene Seite. Ob das klappt, ist eine Vermutung.',
     ]));
     if (hasS) box.appendChild(renderOffsiteSources(sources));
+    if (note) box.appendChild(note);
     if (hasM) box.appendChild(el('h5', {}, ['Vorgeschlagene Maßnahmen']));
     else box.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Für keine dieser Quellen schlagen wir eine Maßnahme vor.']));
     (measures || []).forEach(function (m) {
@@ -6035,7 +6037,7 @@
       geo && geo.citation_strategy_note ? renderProse(geo.citation_strategy_note, 'cvz-cs-citation-note') : null,
       el('p', { class: 'cvz-cs-hint' }, ['Welche Seiten das umsetzen, steht im Content-Plan.']),
     ]));
-    var off = renderOffsiteSection(result.offsite_measures, result.offsite_sources);
+    var off = renderOffsiteSection(result.offsite_measures, result.offsite_sources, result);
     out.push(visBlock('ki', 'Mögliche PR-Ziele außerhalb deiner Seiten', [off || el('p', { class: 'cvz-cs-hint' }, ['Keine PR-Ziele für dieses Thema.']), renderTradeMedia(result.trade_media)]));
     return out;
   }
@@ -8114,7 +8116,9 @@
     catInput.value = base.kategorie || '';
 
     var annahmen = (res.profile && res.profile.annahmen) || [];
-    if (annahmen.length > 0) {
+    var answerBox = window.CVZ_CS_CLEANUP ? window.CVZ_CS_CLEANUP.profileAnswers(el, annahmen, (base && base.antworten) || []) : null; // Scheibe 5: beantwortbar, ohne das Skript nur zum Lesen
+    if (answerBox) wrap.appendChild(answerBox.node);
+    else if (annahmen.length > 0) {
       var ul = el('ul', { class: 'cvz-cs-topic-alt-list' });
       annahmen.forEach(function (a) { ul.appendChild(el('li', {}, [a])); });
       wrap.appendChild(el('div', { class: 'cvz-cs-callout cvz-pf-assumptions' }, [el('strong', {}, ['Bitte besonders prüfen: ']), 'Das stand nicht klar auf deiner Seite.', ul]));
@@ -8167,7 +8171,7 @@
     wrap.appendChild(errorLine);
 
     function collect() {
-      var out = { beschreibung: descInput.value, kategorie: catInput.value, kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen };
+      var out = { beschreibung: descInput.value, kategorie: catInput.value, kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen, antworten: answerBox ? answerBox.values() : [] };
       FIELD_DEFS.forEach(function (def) { out[def.key] = String(inputs[def.key].value || '').split(/\r?\n/); });
       return out;
     }
@@ -8184,7 +8188,7 @@
       if (typed.url && typed.url !== (ctx.productUrl || '')) return { error: 'Du hast eine Produktseite eingetragen. Klicke auf "Aus dieser Seite ableiten", damit das Profil daraus entsteht, oder leere das Feld.' };
       var desc = descInput.value.replace(/\s+/g, ' ').trim();
       if (desc.length < 10) return { error: 'Bitte beschreibe dein Angebot in ein bis zwei Sätzen.' };
-      var profile = { beschreibung: desc.slice(0, PROFILE_LIMITS.desc), kategorie: catInput.value.trim().slice(0, PROFILE_LIMITS.category), kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen };
+      var profile = { beschreibung: desc.slice(0, PROFILE_LIMITS.desc), kategorie: catInput.value.trim().slice(0, PROFILE_LIMITS.category), kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen, antworten: answerBox ? answerBox.values() : [] };
       for (var i = 0; i < FIELD_DEFS.length; i++) {
         var def = FIELD_DEFS[i];
         var parsed = parseProfileLines(inputs[def.key].value, def.max);
