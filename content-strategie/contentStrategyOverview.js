@@ -5,7 +5,7 @@
   // Der Abschnitt "Content-Plan & Flow" als Übersicht (SPEC-022 Scheibe 6): Zwei Ansichten, Conversion-Pfad (erste Ansicht auf jeder Breite) und
   // Content-Diagramm. Der Pfad ersetzt die frühere Seitenliste: je Kaufphase ein Pfeil, daneben die Karten aller Seiten der Phase. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen der Filter
   // "Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
-  // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (Hauptseite, Abgrenzen, Zusammenlegen), damit eine
+  // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (soll für die Anfrage ranken, abgrenzen, zusammenlegen), damit eine
   // empfohlene Seite nicht widersprüchlich wirkt. Unter dem Diagramm stehen Legende und Conversion-Pfad (je Kaufphase ein Pfeil links, die Seiten rechts, dann die Zielaktion); der Pfad ist
   // im Diagramm hervorgehoben. Ein Klick auf einen Knoten zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel unter dem Diagramm,
   // ein Klick auf eine Seite im Pfad klappt sie direkt dort auf.
@@ -53,7 +53,7 @@
       '.cvz-ov-goal{border:1px solid var(--cvz-teal);background:var(--cvz-bg);}',
       '.cvz-ov-goal>summary{padding:12px 14px;font-weight:700;color:var(--cvz-heading);cursor:pointer;}',
       '.cvz-ov-goal>.cvz-cs-conversion-card{margin:0;border:0;}',
-      // Kannibalisierung als Grafik: links die Seiten, die abgeben, Pfeil mit Aktion, rechts die Hauptseite
+      // Kannibalisierung als Grafik: links die Seiten, die abgeben, Pfeil mit Aktion, rechts die Seite, die für die Anfrage ranken soll
       '.cvz-ov-cann{margin:0 0 16px;padding:16px;border:1px solid var(--cvz-amber);background:var(--cvz-surface);}',
       '.cvz-ov-cann-title{margin:0 0 4px;font-weight:700;color:var(--cvz-heading);}',
       '.cvz-ov-cann-item{margin:14px 0 0;}',
@@ -83,7 +83,7 @@
       // Lücke einer Phase steht in der Zeile ihrer Phase
       '.cvz-ov-path-steps .cvz-cs-build-gap{margin:0;padding:12px 14px;border:1px dashed var(--cvz-amber);background:var(--cvz-surface);}',
       '.cvz-ov-cann-act-m{display:none;}',
-      // Smartphone: Seiten untereinander, die Aktion steht an der Seite, ein Pfeil nach unten zur Hauptseite
+      // Smartphone: Seiten untereinander, die Aktion steht an der Seite, ein Pfeil nach unten zur Seite, die ranken soll
       '@media (max-width: 819px){.cvz-ov-cann-grid{grid-template-columns:1fr;}.cvz-ov-cann-arrow{display:none;}.cvz-ov-cann-act-m{display:inline;}.cvz-ov-cann-keeper{grid-column:auto;grid-row:auto !important;flex-direction:column;align-items:center;}.cvz-ov-cann-keeper::before{content:"";display:block;width:10px;height:22px;margin:0 0 8px;background:var(--cvz-teal);clip-path:polygon(40% 0,60% 0,60% 70%,100% 70%,50% 100%,0 70%,40% 70%);}}',
       '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}.cvz-ov-path-col{grid-template-columns:1fr;}.cvz-ov-path-col+.cvz-ov-path-col{margin-top:4px;}.cvz-ov-path-seg{min-height:0;}.cvz-ov-path-steps{padding:0 0 8px;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
@@ -130,9 +130,9 @@
   }
   function hasIssue(f, ref) { return !!(f.gap[ref] || f.cann[ref] || f.orphan[ref]); }
 
-  // Kannibalisierung: Der Marker nennt die Aktion des Servers. "Hauptseite" ist keine Warnung, die anderen schon. Ohne Aktion (ältere Berichte) "Kannibalisierung".
+  // Kannibalisierung: Der Marker nennt die Aktion des Servers. "Soll ranken" ist keine Warnung (Marker kurz, die Legende sagt "soll für die Anfrage ranken"), die anderen schon. Ohne Aktion (ältere Berichte) "Kannibalisierung".
   var CANN_MARKS = {
-    hauptseite: { t: 'Hauptseite', gap: false }, ausbauen: { t: 'Wird Hauptseite', gap: false },
+    hauptseite: { t: 'Soll ranken', gap: false }, ausbauen: { t: 'Wird ausgebaut', gap: false },
     abgrenzen: { t: 'Abgrenzen', gap: true }, zusammenlegen: { t: 'Zusammenlegen', gap: true },
   };
   var LEGEND = {
@@ -140,10 +140,10 @@
     'Später': 'Empfohlene Reihenfolge: Nach den Seiten mit „Zuerst“ umsetzen.',
     'Kernlücke': 'Ein Inhalt, den Käufer in dieser Kaufphase erwarten, fehlt im Plan oder auf der Seite. Was genau, steht in der Karte.',
     'Link fehlt': 'Keine andere Seite im Plan verlinkt auf diese Seite. Ohne eingehenden Link finden Leser und Suchmaschinen sie schwer.',
-    'Hauptseite': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage. Diese Seite bleibt die Seite dafür, die anderen verlinken auf sie.',
-    'Wird Hauptseite': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage. Diese URL wird zur Seite dafür ausgebaut.',
-    'Abgrenzen': 'Konkurriert mit einer Hauptseite um dieselbe Suchanfrage. Die Seite bleibt, behandelt das Thema nur kurz und verlinkt auf die Hauptseite.',
-    'Zusammenlegen': 'Beantwortet dieselbe Frage wie die Hauptseite. Inhalte dorthin übernehmen, dann per 301 weiterleiten.',
+    'Soll ranken': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage. Diese Seite soll dafür ranken, die anderen verlinken auf sie.',
+    'Wird ausgebaut': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage. Diese URL wird dafür ausgebaut und soll dann für die Anfrage ranken.',
+    'Abgrenzen': 'Konkurriert mit einer anderen eigenen Seite um dieselbe Suchanfrage. Die Seite bleibt, behandelt das Thema nur kurz und verlinkt auf die Seite, die für die Anfrage ranken soll.',
+    'Zusammenlegen': 'Beantwortet dieselbe Frage wie die Seite, die für die Anfrage ranken soll. Inhalte dorthin übernehmen, dann per 301 weiterleiten.',
     'Kannibalisierung': 'Mehrere eigene Seiten erscheinen in Google für dieselbe Suchanfrage und nehmen sich gegenseitig die Wirkung. Was zu tun ist, steht in der Karte.',
   };
   function marksFor(f, ref) {
@@ -336,7 +336,7 @@
     var CANN_ARROW = { zusammenlegen: '301', abgrenzen: 'verlinkt', hauptseite: '', ausbauen: '' };
 
     // Kannibalisierung als Grafik (Lako 03.12.2026): je umkämpfter Suchanfrage links die Seiten, die abgeben, ein Pfeil mit der Aktion
-    // ("301" beim Zusammenlegen, "verlinkt" beim Abgrenzen) und rechts die Hauptseite. Seiten mit Karte springen per Klick zu ihr.
+    // ("301" beim Zusammenlegen, "verlinkt" beim Abgrenzen) und rechts die Seite, die für die Anfrage ranken soll. Seiten mit Karte springen per Klick zu ihr.
     function buildCannibal() {
       var items = result.cannibalization && Array.isArray(result.cannibalization.items) ? result.cannibalization.items : [];
       if (items.length === 0) return null;
@@ -367,7 +367,7 @@
         });
         var kRef = k.kind === 'neu' ? k.ref : (keeperPage ? keeperPage.ref : k.ref);
         var kUrl = k.kind === 'neu' ? (k.base_url || '') : (k.url || (keeperPage && keeperPage.url) || '');
-        var kLabel = k.kind === 'neu' || (keeperPage && keeperPage.action === 'ausbauen') ? 'Wird Hauptseite' : 'Hauptseite';
+        var kLabel = k.kind === 'neu' || (keeperPage && keeperPage.action === 'ausbauen') ? 'Wird für die Anfrage ausgebaut' : 'Soll für die Anfrage ranken';
         var keeper = el('div', { class: 'cvz-ov-cann-keeper', style: 'grid-row:1 / span ' + Math.max(1, givers.length) }, [pageBox(kRef, kUrl, [el('span', { class: 'cvz-ov-cann-keeper-label' }, [kLabel])])]);
         grid.appendChild(keeper);
         var q = Array.isArray(it.queries) ? it.queries : [];
