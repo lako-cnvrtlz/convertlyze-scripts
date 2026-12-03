@@ -380,10 +380,11 @@
 
     // Bauliste des Hauptskripts aufräumen: Kannibalisierung steht jetzt als Grafik über dem Pfad, die Lücke einer Phase in der Zeile ihrer Phase.
     // Das Hauptskript baut die Liste nach dem Speichern des Content-Flows neu, deshalb läuft das nach jeder Änderung erneut.
+    function drop(node) { if (node && node.parentNode) node.parentNode.removeChild(node); }
     function tidyFunnel(fn) {
       Array.prototype.forEach.call(fn.querySelectorAll('.cvz-cs-cannibal'), function (c) {
         var block = c.closest ? c.closest('.cvz-cs-build-block') : null;
-        (block || c).parentNode.removeChild(block || c);
+        drop(block || c); // mehrere Einträge liegen im selben Block, der ist nach dem ersten schon entfernt
       });
       var gapEls = fn.querySelectorAll('.cvz-cs-build-gap');
       if (gapEls.length === 0) return;
@@ -392,10 +393,10 @@
       Array.prototype.forEach.call(gapEls, function (g, i) {
         var row = pathRows[gapPhases[i]];
         if (!row) return; // Phase ohne Seiten im Pfad: die Lücke bleibt in der Bauliste
-        Array.prototype.forEach.call(row.querySelectorAll('.cvz-cs-build-gap'), function (old) { old.parentNode.removeChild(old); });
+        Array.prototype.forEach.call(row.querySelectorAll('.cvz-cs-build-gap'), function (old) { drop(old); });
         var block = g.closest ? g.closest('.cvz-cs-build-block') : null;
         row.appendChild(g);
-        if (block && !block.querySelector('*')) block.parentNode.removeChild(block);
+        if (block && !block.querySelector('*')) drop(block);
       });
     }
 
