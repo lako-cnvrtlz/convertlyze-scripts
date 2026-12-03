@@ -3077,7 +3077,7 @@
     return flowOwnPages(store).some(function (n) { return flowNormLabel(n.label) === flowNormLabel(label); });
   }
   // Eigene Seite aus der Liste anlegen. Sie kommt in eine Reihe unter alle Seiten aus dem Bericht. Rückgabe: Fehlertext oder null.
-  function flowAddOwnPage(store, label, note) {
+  function flowAddOwnPage(store, label, note, extra) {
     var d = store.diagram;
     if (d.nodes.length >= FLOW_LIMITS.nodes) return 'Maximal ' + FLOW_LIMITS.nodes + ' Seiten im Content-Flow.';
     if (flowHasOwnPage(store, label)) return null;
@@ -3090,6 +3090,7 @@
     var inRow = d.nodes.filter(function (n) { return n.kind === 'custom' && n.y >= baseY; }).length;
     var node = { id: flowNewId('n', taken), kind: 'custom', label: String(label).slice(0, FLOW_LIMITS.label), x: flowClamp(minX + inRow * (FLOW_NODE_W + FLOW_GAP_X)), y: flowClamp(baseY) };
     if (note) node.note = String(note).slice(0, FLOW_LIMITS.note);
+    if (extra) { if (extra.page_type) node.page_type = extra.page_type; if (extra.phase) node.phase = extra.phase; }
     d.nodes.push(node);
     flowStoreCommit(store);
     return null;
@@ -5052,7 +5053,7 @@
   // NEU (Content-Plan): früher drei Abschnitte (Cluster, Content-Flow, Funnel). Jetzt einer: oben der Umschalter zwischen Liste und Diagramm,
   // darunter die Bauliste. Das Diagramm entsteht erst beim ersten Öffnen, weil es zum Einpassen eine sichtbare Fläche braucht.
   function buildContentPlanChildren(sessionId, result, session) {
-    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus, phaseColors: FLOW_PHASE_COLORS, commitFlow: flowStoreCommit }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
+    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus, phaseColors: FLOW_PHASE_COLORS, commitFlow: flowStoreCommit, addOwnPage: flowAddOwnPage }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
     if (ov) return ov;
     state.flowStore = flowStoreCreate(sessionId, result, session); // NEU: ein Diagramm-Stand für Liste und Content-Flow
     var listView = el('div', { class: 'cvz-cs-plan-view' }, buildClusterSectionChildren(sessionId, result));

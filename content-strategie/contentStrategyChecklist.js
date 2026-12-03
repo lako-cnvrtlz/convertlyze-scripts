@@ -88,6 +88,11 @@
       '.cvz-ck-addrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}',
       '.cvz-ck-addrow input{flex:1 1 180px;min-height:44px;box-sizing:border-box;}',
       '.cvz-ck-error{margin:6px 0 0;font-size:13px;color:var(--cvz-amber);}',
+      '.cvz-ck-adopt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0;}',
+      '.cvz-ck-adopt .cvz-ck-error{flex:1 0 100%;margin:0;}',
+      '.cvz-ck-adopt select{min-height:44px;max-width:100%;}',
+      '.cvz-ck-adopt button{min-height:44px;padding:6px 12px;cursor:pointer;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border-strong, rgba(148,163,184,.4));font:inherit;font-size:13px;}',
+      '.cvz-ck-adopt button[disabled]{cursor:default;color:var(--cvz-muted);}',
     ].join('');
     var style = document.createElement('style');
     style.id = STYLE_ID;
@@ -168,5 +173,67 @@
     if (box) opts.panel.appendChild(box);
   }
 
-  window.CVZ_CS_CHECKLIST = { LIMITS: LIMITS, add: add, has: has, toggle: toggle, rename: rename, remove: remove, progress: progress, doneKey: doneKey, list: list, panel: panel };
+  // Übernehmen aus dem Conversion-Pfad: als eigene Seite (nur Lead-Magneten) oder als Checklistenpunkt einer gewählten Seite.
+  // opts: el, store, title (zum Wiederfinden), item { text, source, key }, targets [{ ref, label }], defaultRef, page { label, note, extra, hint } oder null,
+  // addOwnPage(label, note, extra) liefert Fehlertext oder null und speichert selbst, nodeOf(ref), commit(). Schon Übernommenes zeigt „Im Diagramm“.
+  var adopters = [];
+  function nodesOf(store) { return store && store.diagram && Array.isArray(store.diagram.nodes) ? store.diagram.nodes : []; }
+  function adopted(opts) {
+    var nodes = nodesOf(opts.store);
+    if (opts.page && nodes.some(function (n) { return n && n.kind === 'custom' && norm(n.label) === norm(opts.page.label); })) return true;
+    return !!(opts.item && opts.item.key) && nodes.some(function (n) { return has(n, opts.item.key); });
+  }
+  function adopt(opts) {
+    var el = opts.el;
+    injectStyles();
+    var box = el('div', { class: 'cvz-ck-adopt', 'data-for': String(opts.title || '') });
+    var note = '';
+    function paint(msg) {
+      while (box.firstChild) box.removeChild(box.firstChild);
+      if (adopted(opts)) {
+        box.appendChild(el('button', { type: 'button', disabled: '' }, ['Im Diagramm']));
+        if (note) box.appendChild(el('p', { class: 'cvz-ck-error' }, [note]));
+        return;
+      }
+      if (opts.page) {
+        var pb = el('button', { type: 'button' }, ['Ins Diagramm übernehmen']);
+        pb.addEventListener('click', function () {
+          var err = typeof opts.addOwnPage === 'function' ? opts.addOwnPage(opts.page.label, opts.page.note, opts.page.extra) : 'Übernehmen ist hier nicht möglich.';
+          if (!err) note = opts.page.hint || '';
+          paint(err || '');
+        });
+        box.appendChild(pb);
+      }
+      var targets = opts.targets || [];
+      var sel = null;
+      if (targets.length > 1) {
+        sel = el('select', { class: 'cvz-flow-input', 'aria-label': 'Seite für die Checkliste' }, targets.map(function (t) { return el('option', { value: String(t.ref) }, [t.label]); }));
+        if (opts.defaultRef != null) sel.value = String(opts.defaultRef);
+        box.appendChild(sel);
+      }
+      if (targets.length > 0) {
+        var cb = el('button', { type: 'button' }, ['Zur Checkliste']);
+        cb.addEventListener('click', function () {
+          var ref = sel ? Number(sel.value) : targets[0].ref;
+          var node = typeof opts.nodeOf === 'function' ? opts.nodeOf(ref) : null;
+          if (!node) { paint('Die Seite steht nicht mehr im Content-Flow. Baue ihn dort aus dem Bericht neu auf.'); return; }
+          var err = add(node, opts.item);
+          if (!err && typeof opts.commit === 'function') opts.commit();
+          paint(err || '');
+        });
+        box.appendChild(cb);
+      }
+      box.appendChild(el('p', { class: 'cvz-ck-error', 'aria-live': 'polite' }, [msg || '']));
+    }
+    paint('');
+    adopters.push({ box: box, paint: paint });
+    return box;
+  }
+  // Nach einer Änderung am Diagramm-Stand: Knöpfe neu zeichnen (zum Beispiel „Im Diagramm“). Losgelöste Bereiche fallen aus der Liste.
+  function refreshAll() {
+    adopters = adopters.filter(function (a) { return a.box.isConnected; });
+    adopters.forEach(function (a) { a.paint(''); });
+  }
+
+  window.CVZ_CS_CHECKLIST = { LIMITS: LIMITS, add: add, has: has, toggle: toggle, rename: rename, remove: remove, progress: progress, doneKey: doneKey, list: list, panel: panel, adopt: adopt, refreshAll: refreshAll };
 })();
