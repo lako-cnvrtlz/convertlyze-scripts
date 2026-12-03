@@ -4,9 +4,9 @@
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Der Abschnitt "Content-Plan & Flow" als Übersicht (SPEC-022 Scheibe 6): Am Desktop ist das Content-Diagramm die erste Ansicht, mobil (unter 820 Pixel)
   // die Seitenliste. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen der Filter
-  // "nur Seiten mit Lücke, Kannibalisierung oder ohne Link", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
+  // "Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
   // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (Hauptseite, Abgrenzen, Zusammenlegen), damit eine
-  // empfohlene Seite nicht widersprüchlich wirkt. Der Conversion-Pfad steht als Grafik über dem Diagramm (Spalten je Kaufphase, dann die Zielaktion) und ist
+  // empfohlene Seite nicht widersprüchlich wirkt. Unter dem Diagramm stehen Legende und Conversion-Pfad (senkrechte Zeitleiste je Kaufphase, dann die Zielaktion); der Pfad ist
   // im Diagramm hervorgehoben. Ein Klick auf einen Knoten oder Schritt zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel.
   // Die Phasenfarben kommen aus dem Hauptskript (ctx.phaseColors), damit Pfad und Diagramm gleich aussehen.
   // Das Hauptskript ruft window.CVZ_CS_OVERVIEW.build(ctx) am Anfang von buildContentPlanChildren auf und übergibt seine Bauteile. Gibt build null zurück (oder fehlt
@@ -28,25 +28,24 @@
       '.cvz-ov-bar button:hover{background:var(--cvz-surface-hover);}',
       '.cvz-ov-bar button[aria-pressed="true"]{border-color:var(--cvz-teal);color:var(--cvz-teal);font-weight:700;}',
       '.cvz-ov-bar select{min-height:44px;padding:8px 10px;max-width:100%;box-sizing:border-box;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border-strong);font:inherit;font-size:14px;}',
-      '.cvz-ov-bar label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--cvz-muted);font-size:14px;}',
-      '.cvz-ov-legend{margin:0 0 14px;padding:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13px;line-height:1.5;}',
+      '.cvz-ov-legend{margin:16px 0 0;padding:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13px;line-height:1.5;}',
       '.cvz-ov-legend dt{margin:0;font-weight:700;color:var(--cvz-text);white-space:nowrap;}',
       '.cvz-ov-legend dt.is-gap{color:var(--cvz-amber);}',
       '.cvz-ov-legend dd{margin:0;color:var(--cvz-muted);}',
-      // Conversion-Pfad: Spalten je Kaufphase mit farbiger Kante, Pfeile dazwischen, Zielaktion in Teal
-      '.cvz-ov-path{margin:0 0 16px;padding:16px;border:1px solid ' + line + ';background:var(--cvz-surface);overflow-wrap:anywhere;}',
-      '.cvz-ov-path-title{margin:0 0 12px;font-weight:700;color:var(--cvz-heading);}',
-      '.cvz-ov-path-track{display:flex;align-items:stretch;gap:0;}',
-      '.cvz-ov-path-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px;border-top:3px solid var(--cvz-border-strong);background:var(--cvz-bg);}',
-      '.cvz-ov-path-col[data-phase="ziel"]{border-top-color:var(--cvz-teal);}',
-      '.cvz-ov-path-head{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--cvz-muted);}',
-      '.cvz-ov-path-arrow{flex:0 0 22px;display:flex;align-items:center;justify-content:center;color:var(--cvz-muted);font-size:16px;}',
-      '.cvz-ov-path-step{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:8px;background:var(--cvz-surface);color:var(--cvz-text);border:1px solid var(--cvz-border);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;overflow-wrap:break-word;}',
-      '.cvz-ov-path-step:hover,.cvz-ov-path-step:focus-visible{border-color:var(--cvz-teal);}',
-      '.cvz-ov-path-step>span:last-child{min-width:0;flex:1 1 auto;}',
-      '.cvz-ov-path-num{flex:0 0 auto;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--cvz-bg);background:var(--cvz-muted);}',
-      '.cvz-ov-path-col[data-phase="ziel"] .cvz-ov-path-num{background:var(--cvz-teal);}',
-      '@media (max-width: 819px){.cvz-ov-path-track{flex-direction:column;}.cvz-ov-path-arrow{flex-basis:22px;transform:rotate(90deg);}.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}}',
+      // Conversion-Pfad als senkrechte Zeitleiste: je Kaufphase ein Abschnitt mit Linie in der Phasenfarbe (--cvz-ov-ph), nummerierte Schritte auf der Linie
+      '.cvz-ov-path{margin:16px 0;padding:20px 20px 8px;border:1px solid ' + line + ';background:var(--cvz-surface);}',
+      '.cvz-ov-path-title{margin:0 0 16px;font-weight:700;color:var(--cvz-heading);}',
+      '.cvz-ov-path-track{display:flex;flex-direction:column;}',
+      '.cvz-ov-path-col{position:relative;margin-left:11px;padding:0 0 14px 24px;border-left:2px solid var(--cvz-ov-ph, var(--cvz-border-strong));}',
+      '.cvz-ov-path-col:last-child{border-left-color:transparent;}',
+      '.cvz-ov-path-col[data-phase="ziel"]{--cvz-ov-ph:var(--cvz-teal);}',
+      '.cvz-ov-path-head{position:relative;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cvz-ov-ph, var(--cvz-muted));}',
+      '.cvz-ov-path-head::before{content:"";position:absolute;left:-30px;top:50%;width:10px;height:10px;margin-top:-5px;background:var(--cvz-ov-ph, var(--cvz-muted));}',
+      '.cvz-ov-path-step{position:relative;display:block;width:100%;margin:0 0 6px;padding:10px 12px;text-align:left;background:var(--cvz-bg);color:var(--cvz-text);border:1px solid var(--cvz-border);font:inherit;font-size:14px;line-height:1.45;cursor:pointer;overflow-wrap:break-word;}',
+      '.cvz-ov-path-step:hover,.cvz-ov-path-step:focus-visible{border-color:var(--cvz-ov-ph, var(--cvz-teal));background:var(--cvz-surface-hover);}',
+      '.cvz-ov-path-num{position:absolute;left:-37px;top:9px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--cvz-bg);background:var(--cvz-ov-ph, var(--cvz-muted));}',
+      '.cvz-ov-path-col[data-phase="ziel"] .cvz-ov-path-step{border-color:var(--cvz-teal);font-weight:700;}',
+      '@media (max-width: 819px){.cvz-ov-legend{grid-template-columns:1fr;}.cvz-ov-legend dd{margin:0 0 6px;}}',
       '.cvz-ov-role-note{margin:0 0 12px;overflow-wrap:anywhere;}',
       '.cvz-ov-panel{margin:12px 0 0;}',
       '.cvz-ov-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;}',
@@ -214,6 +213,7 @@
       close.addEventListener('click', function () { while (panel.firstChild) panel.removeChild(panel.firstChild); });
       panel.appendChild(el('div', { class: 'cvz-ov-panel-head' }, [close]));
       panel.appendChild(card);
+      if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function paintRoleNote() {
@@ -240,15 +240,14 @@
       return dl;
     }
 
-    // Conversion-Pfad als Grafik: je vorkommender Kaufphase eine Spalte in der Farbe des Diagramms, Schritte durchnummeriert, zuletzt die Zielaktion.
+    // Conversion-Pfad als Zeitleiste: je vorkommender Kaufphase ein Abschnitt in der Farbe des Diagramms, Schritte durchnummeriert, zuletzt die Zielaktion.
     function buildPath() {
       var colors = ctx.phaseColors || {};
       var track = el('div', { class: 'cvz-ov-path-track' });
       var n = 0;
       function addCol(phase, label, steps) {
-        if (track.firstChild) track.appendChild(el('span', { class: 'cvz-ov-path-arrow', 'aria-hidden': 'true' }, ['\u2192']));
         var col = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [el('p', { class: 'cvz-ov-path-head' }, [label])]);
-        if (colors[phase]) col.style.borderTopColor = colors[phase];
+        if (colors[phase]) col.style.setProperty('--cvz-ov-ph', colors[phase]);
         steps.forEach(function (st) {
           n++;
           var b = el('button', { type: 'button', class: 'cvz-ov-path-step' }, [el('span', { class: 'cvz-ov-path-num' }, [String(n)]), el('span', {}, [st.topic])]);
@@ -270,24 +269,25 @@
       if (!diagramView.isConnected) return false; // das Diagramm braucht zum Einpassen eine sichtbare Fläche
       built = true;
       var bar = el('div', { class: 'cvz-ov-bar' });
-      var fbtn = el('button', { type: 'button', 'aria-pressed': 'false' }, ['Nur Seiten mit Lücke, Kannibalisierung oder ohne Link']);
+      var fbtn = el('button', { type: 'button', 'aria-pressed': 'false' }, ['Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung']);
       fbtn.addEventListener('click', function () { filterOn = !filterOn; fbtn.setAttribute('aria-pressed', filterOn ? 'true' : 'false'); applyState(); });
       bar.appendChild(fbtn);
       var rows = result.audience_matrix && Array.isArray(result.audience_matrix.rows) ? result.audience_matrix.rows : [];
       if (rows.length > 0) {
-        var sel = el('select', { class: 'cvz-ov-role', id: 'cvz-ov-role-sel' }, [el('option', { value: '' }, ['Alle Rollen'])].concat(rows.map(function (r) { return el('option', { value: String(r.rolle || '') }, [String(r.rolle || '')]); })));
+        var sel = el('select', { class: 'cvz-ov-role', id: 'cvz-ov-role-sel', 'aria-label': 'Rolle' }, [el('option', { value: '' }, ['Alle Rollen'])].concat(rows.map(function (r) { return el('option', { value: String(r.rolle || '') }, [String(r.rolle || '')]); })));
         sel.addEventListener('change', function () { roleSel = sel.value; applyState(); paintRoleNote(); });
-        bar.appendChild(el('label', { for: 'cvz-ov-role-sel' }, ['Rolle: ', sel]));
+        bar.appendChild(sel);
       }
       diagramView.appendChild(bar);
       roleBar = bar;
-      var legend = buildLegend();
-      if (legend) diagramView.appendChild(legend);
-      if (chain.length > 0) diagramView.appendChild(buildPath());
+      // Reihenfolge: Diagramm, darunter die Karte des angeklickten Knotens, dann Legende und Conversion-Pfad.
       flowRoot = ctx.renderFlow(sessionId, result, ctx.session);
       diagramView.appendChild(flowRoot);
       panel = el('div', { class: 'cvz-ov-panel' });
       diagramView.appendChild(panel);
+      var legend = buildLegend();
+      if (legend) diagramView.appendChild(legend);
+      if (chain.length > 0) diagramView.appendChild(buildPath());
       flowRoot.addEventListener('click', function (e) {
         var t = e.target && e.target.closest ? e.target.closest('g[data-node-id]') : null;
         if (!t || (e.target.closest && e.target.closest('[data-add-node]'))) return;
