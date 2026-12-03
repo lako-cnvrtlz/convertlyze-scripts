@@ -3495,9 +3495,9 @@
       toolbar.appendChild(spacer);
       toolbar.appendChild(tbButton('−', 'Verkleinern', function () { zoomBy(0.8); }, 'cvz-flow-btn-icon'));
       toolbar.appendChild(tbButton('+', 'Vergrößern', function () { zoomBy(1.25); }, 'cvz-flow-btn-icon'));
+      toolbar.appendChild(tbButton(ui.fullscreen ? 'Vollbild beenden' : 'Vollbild', 'Vollbild umschalten', toggleFullscreen));
       toolbar.appendChild(renderExportMenu());
       toolbar.appendChild(tbButton('Einpassen', 'Ganzes Diagramm anzeigen', fitView));
-      toolbar.appendChild(tbButton(ui.fullscreen ? 'Vollbild beenden' : 'Vollbild', 'Vollbild umschalten', toggleFullscreen));
       var labels = {
         idle: '', dirty: 'Ungespeicherte Änderungen …', saving: 'Speichert …', saved: 'Gespeichert',
         error: 'Speichern fehlgeschlagen: ' + (ui.saveError || ''), unsaved: 'Wird nicht gespeichert (keine Session)',
@@ -5051,7 +5051,7 @@
   // NEU (Content-Plan): früher drei Abschnitte (Cluster, Content-Flow, Funnel). Jetzt einer: oben der Umschalter zwischen Liste und Diagramm,
   // darunter die Bauliste. Das Diagramm entsteht erst beim ersten Öffnen, weil es zum Einpassen eine sichtbare Fläche braucht.
   function buildContentPlanChildren(sessionId, result, session) {
-    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
+    var ov = window.CVZ_CS_OVERVIEW ? window.CVZ_CS_OVERVIEW.build({ el: el, sessionId: sessionId, result: result, session: session, state: state, flowStoreCreate: flowStoreCreate, buildList: buildClusterSectionChildren, renderFlow: renderFlowSection, renderFunnel: renderFunnelSection, renderPageCard: renderPageCard, openPageCard: openPageCard, paintPhaseStatus: paintPhaseStatus, phaseColors: FLOW_PHASE_COLORS }) : null; // Scheibe 6: Übersicht, ohne das Skript die bisherige Ansicht
     if (ov) return ov;
     state.flowStore = flowStoreCreate(sessionId, result, session); // NEU: ein Diagramm-Stand für Liste und Content-Flow
     var listView = el('div', { class: 'cvz-cs-plan-view' }, buildClusterSectionChildren(sessionId, result));
@@ -7435,9 +7435,9 @@
       toolbar.appendChild(el('span', { class: 'cvz-flow-spacer' }));
       toolbar.appendChild(tbButton('−', 'Verkleinern', function () { zoomBy(0.8); }, 'cvz-flow-btn-icon'));
       toolbar.appendChild(tbButton('+', 'Vergrößern', function () { zoomBy(1.25); }, 'cvz-flow-btn-icon'));
+      toolbar.appendChild(tbButton(ui.fullscreen ? 'Vollbild beenden' : 'Vollbild', 'Vollbild umschalten', toggleFullscreen));
       toolbar.appendChild(renderExportMenu());
       toolbar.appendChild(tbButton('Einpassen', 'Ganzes Diagramm anzeigen', fitView));
-      toolbar.appendChild(tbButton(ui.fullscreen ? 'Vollbild beenden' : 'Vollbild', 'Vollbild umschalten', toggleFullscreen));
       var labels = { idle: '', dirty: 'Ungespeicherte Änderungen …', saving: 'Speichert …', saved: 'Gespeichert', error: 'Speichern fehlgeschlagen: ' + (ui.saveError || ''), unsaved: 'Wird nicht gespeichert (keine Session)' };
       var status = el('span', { class: 'cvz-flow-save cvz-flow-save-' + ui.saveState }, [labels[ui.saveState] || '']);
       if (ui.saveState === 'error') { status.appendChild(document.createTextNode(' ')); status.appendChild(tbButton('Erneut versuchen', '', function () { save(); })); }
