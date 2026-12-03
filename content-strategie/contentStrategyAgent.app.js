@@ -4673,7 +4673,7 @@
   }
 
   // NEU (Kannibalisierung): mehrere eigene Seiten für dieselbe Suchanfrage, aus der Search Console (Server: contentStrategyCannibalization.ts)
-  var CANNIBAL_ACTION_TEXT = { hauptseite: 'Bleibt Hauptseite', zusammenlegen: 'Zusammenlegen (301)', abgrenzen: 'Bleibt, abgrenzen', ausbauen: 'Wird zur Hauptseite ausgebaut' };
+  var CANNIBAL_ACTION_TEXT = { hauptseite: 'Soll für die Anfrage ranken', zusammenlegen: 'Zusammenlegen (301)', abgrenzen: 'Bleibt, abgrenzen', ausbauen: 'Wird für die Anfrage ausgebaut' };
   function renderCannibalization(c) {
     if (!c || !c.items || c.items.length === 0) return null;
     var wrap = el('div', { class: 'cvz-cs-build-block' });
@@ -4685,7 +4685,7 @@
       var keeper = it.keeper && it.keeper.kind === 'neu' ? 'neue Seite „' + it.keeper.topic + '“' : shortUrl(it.keeper && it.keeper.url);
       var box = el('div', { class: 'cvz-cs-cannibal' }, [
         el('p', { class: 'cvz-cs-cannibal-q' }, ['„' + it.queries.join('“, „') + '“']),
-        el('p', { class: 'cvz-cs-hint' }, [it.pages.length + ' eigene Seiten, zusammen ' + it.impressions + ' Impressionen. Hauptseite: ' + keeper + '. ' + (it.keeper_reason || '')]),
+        el('p', { class: 'cvz-cs-hint' }, [it.pages.length + ' eigene Seiten, zusammen ' + it.impressions + ' Impressionen. Soll für die Anfrage ranken: ' + keeper + '. ' + (it.keeper_reason || '')]),
       ]);
       it.pages.forEach(function (p) {
         var R = window.CVZ_CS_CARDREFS; // Seite mit Karte: Kurzzeile, das Detail steht in der Karte
@@ -4707,7 +4707,7 @@
       var it = c.items[i];
       if (it.keeper && it.keeper.kind === 'neu' && it.keeper.ref === ref) return 'Löst eine Kannibalisierung bei „' + it.queries[0] + '“ auf' + (it.keeper.base_url ? ': baut sie auf ' + shortUrl(it.keeper.base_url) + ' auf, statt eine weitere Seite daneben zu stellen.' : '.');
       for (var j = 0; j < it.pages.length; j++) {
-        if (it.pages[j].ref === ref) return 'Teilt sich die Suchanfrage „' + it.queries[0] + '“ mit anderen eigenen Seiten: ' + (CANNIBAL_ACTION_TEXT[it.pages[j].action] || '') + '. ' + (it.pages[j].task || '') + ' Hauptseite: ' + (it.keeper && it.keeper.kind === 'neu' ? 'neue Seite „' + it.keeper.topic + '“' : shortUrl(it.keeper && it.keeper.url)) + '.';
+        if (it.pages[j].ref === ref) return 'Teilt sich die Suchanfrage „' + it.queries[0] + '“ mit anderen eigenen Seiten: ' + (CANNIBAL_ACTION_TEXT[it.pages[j].action] || '') + '. ' + (it.pages[j].task || '') + ' Soll für die Anfrage ranken: ' + (it.keeper && it.keeper.kind === 'neu' ? 'neue Seite „' + it.keeper.topic + '“' : shortUrl(it.keeper && it.keeper.url)) + '.';
       }
     }
     return null;
