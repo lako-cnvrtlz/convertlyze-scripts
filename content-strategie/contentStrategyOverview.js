@@ -305,7 +305,7 @@
       pathRows = {};
       function cardOf(ref) { return listHolder.querySelector('details.cvz-cs-page-acc[data-ref="' + ref + '"]'); }
       function statusOf(phase) { return listHolder.querySelector('.cvz-cs-phase-status[data-phase="' + phase + '"]'); }
-      function addRow(phase, label, count, items) {
+      function addRow(phase, label, count, items, cardCount) {
         var seg = el('div', { class: 'cvz-ov-path-seg' }, [
           el('span', { class: 'cvz-ov-path-seg-name' }, [label]),
           el('span', { class: 'cvz-ov-path-seg-count' }, [count]),
@@ -313,6 +313,7 @@
         var badge = statusOf(phase); // Status der Phase aus dem Funnel-Befund, falls das Hauptskript ihn gesetzt hat
         if (badge && badge.style.display !== 'none' && badge.textContent) seg.appendChild(badge);
         var list = el('div', { class: 'cvz-ov-path-steps' }, items);
+        list.setAttribute('data-cards', String(cardCount || 0));
         pathRows[phase] = list;
         var row = el('div', { class: 'cvz-ov-path-col', 'data-phase': phase }, [seg, list]);
         if (colors[phase]) row.style.setProperty('--cvz-ov-ph', colors[phase]);
@@ -332,7 +333,7 @@
         } catch (e) {
           items = cards.concat([el('p', { class: 'cvz-ov-empty' }, ['Diese Phase konnte nicht angezeigt werden.'])]);
         }
-        addRow(ph, PHASE_LABELS[ph], cards.length === 0 ? 'keine eigene Seite' : (cards.length === 1 ? '1 Seite' : cards.length + ' Seiten'), items);
+        addRow(ph, PHASE_LABELS[ph], countText(cards.length, 0), items, cards.length);
       });
       var others = [];
       pages.forEach(function (p, i) { var c = p && PHASES.indexOf(p.messy_middle_phase) === -1 ? cardOf(i) : null; if (c) others.push(c); });
@@ -351,6 +352,12 @@
     }
 
     var pathRows = {};
+    // Seitenzahl je Phase wie im Ziel der Strategie: Seiten aus dem Plan plus eigene Seiten aus dem Content-Flow mit dieser Phase.
+    function countText(cards, own) {
+      var n = cards + own;
+      if (n === 0) return 'keine eigene Seite';
+      return (n === 1 ? '1 Seite' : n + ' Seiten') + (own > 0 ? ' (davon ' + own + ' eigene)' : '');
+    }
     function shortUrl(u) { return String(u || '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, ''); }
     var CANN_ARROW = { zusammenlegen: '301', abgrenzen: 'verlinkt', hauptseite: '', ausbauen: '' };
 
@@ -606,9 +613,28 @@
         if (fresh) old.parentNode.replaceChild(fresh, old);
       });
     }
-    try { paintChecklists(); paintNeeds(); } catch (e) { /* ohne Checkliste bleibt der Pfad nutzbar */ }
+    // Eigene Seiten aus dem Content-Flow stehen in der Zeile ihrer Phase (Verweis ins Diagramm) und zählen in der Seitenzahl mit.
+    function paintOwn() {
+      var nodes = store && store.diagram && Array.isArray(store.diagram.nodes) ? store.diagram.nodes : [];
+      PHASES.forEach(function (ph) {
+        var row = pathRows[ph];
+        if (!row) return;
+        Array.prototype.forEach.call(row.querySelectorAll('.cvz-ov-own-ref'), drop);
+        var own = nodes.filter(function (n) { return n && n.kind === 'custom' && n.phase === ph; });
+        var anchor = row.querySelector('.cvz-ov-extra') || row.querySelector('.cvz-ov-need');
+        own.forEach(function (n) {
+          var b = el('button', { type: 'button', class: 'cvz-ov-ref cvz-ov-own-ref' }, [el('span', { class: 'cvz-ov-ref-label' }, ['Eigene Seite im Content-Flow']), el('span', {}, [String(n.label || '')])]);
+          b.addEventListener('click', function () { if (typeof ctx.state.openInFlow === 'function') ctx.state.openInFlow(n.id); });
+          if (anchor) row.insertBefore(b, anchor); else row.appendChild(b);
+        });
+        Array.prototype.forEach.call(row.querySelectorAll('.cvz-ov-empty'), function (e) { e.style.display = own.length > 0 ? 'none' : ''; });
+        var seg = row.previousElementSibling, cnt = seg && seg.querySelector('.cvz-ov-path-seg-count');
+        if (cnt) cnt.textContent = countText(Number(row.getAttribute('data-cards')) || 0, own.length);
+      });
+    }
+    try { paintChecklists(); paintNeeds(); paintOwn(); } catch (e) { /* ohne Checkliste bleibt der Pfad nutzbar */ }
     // Ein Haken an der Karte zeichnet nur die Kernfelder neu (die Liste selbst ist schon aktuell, der Fokus bleibt auf dem Kästchen).
-    if (store && Array.isArray(store.listeners)) store.listeners.push(function () { try { if (!selfChange) paintChecklists(); paintNeeds(); if (CK && CK.refreshAll) CK.refreshAll(); } catch (e) { /* siehe oben */ } });
+    if (store && Array.isArray(store.listeners)) store.listeners.push(function () { try { if (!selfChange) paintChecklists(); paintNeeds(); paintOwn(); if (CK && CK.refreshAll) CK.refreshAll(); } catch (e) { /* siehe oben */ } });
 
     function ensureDiagram() {
       if (built) return true;

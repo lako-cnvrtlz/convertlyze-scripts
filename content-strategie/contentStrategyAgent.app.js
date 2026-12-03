@@ -4348,7 +4348,7 @@
     { value: 'decision', label: 'Entscheidung' },
   ];
   var GOAL_MEASURED_VERDICTS = ['stabil', 'wackelig', 'luecke'];
-  var GOAL_STEP_TEXT = { ok: 'vorhanden', schwach: 'nur Weiterlesen', luecke: 'fehlt', keine_seiten: 'keine Seite', via_conversion: 'Zielaktion auf der Conversion-Seite' };
+  var GOAL_STEP_TEXT = { ok: 'Zwischenschritt vorhanden', schwach: 'nur Weiterlesen, kein Zwischenschritt', luecke: 'kein Zwischenschritt', keine_seiten: 'keine Seite', via_conversion: 'Zielaktion auf der Conversion-Seite' }; // gleicher Wortlaut wie im Conversion-Pfad und im PDF
   var GOAL_STEP_BADGE = { ok: 'ok', via_conversion: 'ok', schwach: 'schwach', luecke: 'luecke', keine_seiten: 'luecke' };
 
   function goalEmptyVisibility() { return { total: 0, measured: 0, stabil: 0, wackelig: 0, luecke: 0, zu_wenig_daten: 0 }; }
@@ -4634,7 +4634,7 @@
     { kind: 'erlebnis', title: 'Zum Ausprobieren bereitstellen', intro: 'Diese Seiten führen zu etwas, das der Besucher selbst ausprobiert oder ansieht (Rechner, Beispiel-Ergebnis, Testzugang). Fertigstellen und auf der Seite gut sichtbar verlinken.' },
     { kind: 'beleg', title: 'Belege beschaffen', intro: 'Fallstudien oder Referenzen mit Freigabe des Kunden, Zahlen nur mit Quelle. Ohne echten Beleg die Seite nicht damit bewerben.' },
   ];
-  var PHASE_STATUS_TEXT = { luecke: 'kein Zwischenschritt', schwach: 'nur Weiterlesen, kein Zwischenschritt', ok: 'Zwischenschritt vorhanden' };
+  var PHASE_STATUS_TEXT = GOAL_STEP_TEXT; // Ziel der Strategie und Conversion-Pfad zeigen denselben Stand mit denselben Worten
 
   // Status je Phase in den Überschriften der Seitenliste. Wird nach dem Speichern des Content-Flows neu gemalt.
   function paintPhaseStatus(funnel, scope) {
@@ -5587,6 +5587,8 @@
     return el('div', { class: 'cvz-cs-table-wrap' }, [table]);
   }
 
+  // Die Tabelle zeigt nur die stärksten Zeilen, das Ziel der Strategie zählt alle Suchbegriffe zum Thema (demand_signals). Das steht dabei, damit die Zahlen nicht widersprüchlich wirken.
+  function googleScopeNote(result) { var d = result && result.demand_signals, cs = result && result.current_state, n = cs && Array.isArray(cs.rows) ? cs.rows.filter(function (r) { return r && r.relevance !== 'general'; }).length : 0; if (!d || d.source !== 'google_search_console' || !(d.topic_queries > n) || n === 0) return null; return el('p', { class: 'cvz-cs-hint' }, ['Die Tabelle zeigt die ' + n + ' stärksten Zeilen. Insgesamt kommen ' + Number(d.topic_queries).toLocaleString('de-DE') + ' Suchbegriffe zum Thema auf ' + Number(d.topic_impressions || 0).toLocaleString('de-DE') + ' Impressionen und ' + Number(d.topic_clicks || 0).toLocaleString('de-DE') + ' Klicks in ' + (d.window_days || 90) + ' Tagen, so wie oben im Ziel der Strategie.']); }
   function renderCurrentStateSection(currentState) {
     var box = el('div', { class: 'cvz-cs-current-state' });
     if (!currentState) return box;
@@ -6021,7 +6023,7 @@
     out.push(el('p', { class: 'cvz-cs-hint' }, ['Google und KI-Antworten messen Verschiedenes: Bei Google sind es Positionen, bei ChatGPT und Gemini Erwähnungen in Antworten, die von Mal zu Mal schwanken. Jeder Block sagt deshalb, woher er stammt.']));
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['1. Wo stehst du heute?']));
     out.push(el('div', { class: 'cvz-cs-vis-grid' }, [
-      visBlock('google', 'Wofür eure Domain heute rankt', [renderCurrentStateSection(result.current_state)]),
+      visBlock('google', 'Wofür eure Domain heute rankt', [googleScopeNote(result), renderCurrentStateSection(result.current_state)]),
       visBlock('ki', 'Wirst du in KI-Antworten genannt?', [renderVisibilitySection(session)]),
     ]));
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['2. Wer besetzt das Thema statt dir?']));
