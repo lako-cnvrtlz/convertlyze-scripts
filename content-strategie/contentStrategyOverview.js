@@ -233,20 +233,31 @@
       return true;
     }
 
-    function show(which) {
+    // Das Diagramm wird erst gezeichnet, wenn es sichtbar ist (Einpassen braucht eine Fläche, der Abschnitt kann in eingeklappten Grundlagen liegen).
+    // Nach einem Klick auf den Reiter ist es sichtbar. Als Startansicht warten wir, bis es im Bild ist (ohne IntersectionObserver: bis es im Dokument hängt).
+    function waitVisible() {
+      if (typeof IntersectionObserver === 'function') {
+        var io = new IntersectionObserver(function (entries) {
+          if (entries.some(function (en) { return en.isIntersecting; }) && ensureDiagram()) io.disconnect();
+        });
+        var tries0 = 0;
+        (function attach() { if (diagramView.isConnected) io.observe(diagramView); else if (tries0++ < 40) setTimeout(attach, 50); })();
+        return;
+      }
+      var tries = 0;
+      (function later() { if (current !== 'diagram' || built) return; if (ensureDiagram()) return; if (tries++ < 40) setTimeout(later, 50); })();
+    }
+    function show(which, fromClick) {
       current = which === 'diagram' ? 'diagram' : 'list';
       var diag = current === 'diagram';
       listView.style.display = diag ? 'none' : '';
       diagramView.style.display = diag ? '' : 'none';
       btnList.classList.toggle('is-active', !diag);
       btnDiagram.classList.toggle('is-active', diag);
-      if (diag && !built && !ensureDiagram()) {
-        var tries = 0;
-        (function later() { if (current !== 'diagram' || built) return; if (ensureDiagram()) return; if (tries++ < 40) setTimeout(later, 50); })();
-      }
+      if (diag && !built && !(fromClick && ensureDiagram())) waitVisible();
     }
     btnList.addEventListener('click', function () { show('list'); });
-    btnDiagram.addEventListener('click', function () { show('diagram'); });
+    btnDiagram.addEventListener('click', function () { show('diagram', true); });
     ctx.state.showPlanView = show;
     var planSwitch = el('div', { class: 'cvz-cs-plan-switch' }, [
       el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, [btnList, btnDiagram]),
