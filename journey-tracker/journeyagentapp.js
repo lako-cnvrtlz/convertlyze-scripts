@@ -13339,7 +13339,7 @@
         '<span class="cvz-journey-channel-label" style="font-weight:600;">' + pair[1] + '</span>' +
         '<div class="cvz-journey-bar-wrap"><div class="cvz-journey-bar-fill" style="width:' + (pct || 0) + '%;background:#4fd1c5"></div></div>' +
         '<span class="cvz-journey-channel-num" style="font-weight:600;">' + (pct == null ? '-' : pct + '%') + '</span>' + deltaHtml;
-      card.appendChild(row);
+      card.appendChild(row); var modeNote = window.CVZKnowledgeMode && window.CVZKnowledgeMode.noteElement(k, pair[0]); if (modeNote) card.appendChild(modeNote);
     });
 
     if (k.previous_not_comparable) {
@@ -15863,7 +15863,7 @@
     var cov = k.coverage || {};
     var parts = [];
     if (cov.chatgpt != null) parts.push('ChatGPT ' + cov.chatgpt + ' %');
-    if (cov.gemini != null) parts.push('Gemini ' + cov.gemini + ' %');
+    if (cov.gemini != null) parts.push('Gemini ' + cov.gemini + ' %' + (window.CVZKnowledgeMode ? window.CVZKnowledgeMode.shortLabel(k, 'gemini') : ''));
     var toCheck = (k.wrong_or_outdated || []).length;
     var groups = knowledgeGroupStats(k.dimensions);
 
