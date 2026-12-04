@@ -2246,7 +2246,7 @@
         box.checked = !deselectedMap[p.prompt];
         box.addEventListener('change', updateCount);
         box.addEventListener('change', savePlanDraft);
-        var entry = { box: box, prompt: p.prompt, text: editMap[p.prompt] ? cleanPromptText(editMap[p.prompt]) : p.prompt };
+        var entry = { box: box, prompt: p.prompt, text: editMap[p.prompt] ? cleanPromptText(editMap[p.prompt]) : p.prompt, role: p.role || null };
         checks.push(entry);
         var row = el('div', { class: 'cvz-cs-topic-option' });
         function paintRow(editing, errorText) {
@@ -2290,9 +2290,9 @@
             row.appendChild(el('div', { class: 'cvz-cs-prompt-line' }, [el('label', {}, labelKids), editBtn]));
           }
           var meta = edited ? (p.origin === 'vertrieb' ? ORIGIN_LABEL_MAP.vertrieb : 'eigene Formulierung, ohne Datenbeleg') : (ORIGIN_LABEL_MAP[p.origin] || p.origin);
-          if (p.role) meta += ' · ' + p.role;
+          var roleCtl = window.CVZ_CS_PROMPTROLE ? window.CVZ_CS_PROMPTROLE.control(entry, plan.audience, p.phase) : null; if (!roleCtl && p.role) meta += ' · ' + p.role;
           if (!edited && typeof p.ai_search_volume === 'number') meta += ' · KI-Suchvolumen ca. ' + p.ai_search_volume;
-          row.appendChild(el('p', { class: 'cvz-cs-hint' }, [meta]));
+          row.appendChild(el('p', { class: 'cvz-cs-hint' }, [meta])); if (roleCtl) row.appendChild(roleCtl);
           if (edited && !editing) {
             var reset = el('button', { type: 'button', class: 'cvz-cs-prompt-link' }, ['Original wiederherstellen']);
             reset.addEventListener('click', function () { entry.text = entry.prompt; paintRow(false); updateCount(); savePlanDraft(); });
@@ -2317,7 +2317,7 @@
     updateCount();
     startBtn.addEventListener('click', function () {
       // GEÄNDERT: umformulierte Fragen gehen als { original, prompt } an den Server, der sie erneut prüft
-      var selected = checks.filter(function (c) { return c.box.checked; }).map(function (c) { return c.text !== c.prompt ? { original: c.prompt, prompt: c.text } : c.prompt; });
+      var selected = checks.filter(function (c) { return c.box.checked; }).map(function (c) { return window.CVZ_CS_PROMPTROLE ? window.CVZ_CS_PROMPTROLE.selection(c) : (c.text !== c.prompt ? { original: c.prompt, prompt: c.text } : c.prompt); });
       startGeneration(topic, domain, validationId, null, { prompt_plan_id: res.prompt_plan_id, selected_prompts: selected });
     });
     var backBtn = el('button', { type: 'button', class: 'cvz-cs-retry-btn' }, ['Zurück zur Zielgruppe']);
