@@ -2,9 +2,11 @@
   'use strict';
   if (window.CVZ_CS_CLEANUP) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
-  // Zwei kleine Bausteine des Aufräumens (SPEC-022 Scheibe 5):
-  //   profileAnswers(el, annahmen, saved): Die Prüffragen zum Produkt im Profilformular, je Frage Ja, Nein oder Keine Informationen verfügbar und optional ein Satz.
-  //     Liefert { node, values() }. Der Server speichert nur Ja und Nein und nur zu Fragen des Profils. Ohne Fragen: null.
+  // Kleine Bausteine des Aufräumens (SPEC-022 Scheibe 5):
+  //   profileAnswers(el, annahmen, saved, hinweise): Die Prüffragen zum Produkt im Profilformular, je Frage Ja, Nein oder Keine Informationen verfügbar und optional ein Satz.
+  //     Davor stehen die Hinweise zum Entwurf (hinweise: woher er stammt, was verschoben oder weggelassen wurde) als Text ohne Auswahl, denn auf einen Hinweis
+  //     kann man nicht mit Ja oder Nein antworten. Liefert { node, values() }. Der Server speichert nur Ja und Nein und nur zu Fragen des Profils.
+  //     Ohne Fragen und ohne Hinweise: null.
   //   offsiteNote(el, result): Der Satz zu Wettbewerbern und Nachschlagewerken bei den Offsite-Maßnahmen (result.offsite_others_text).
   // Das Skript rechnet nichts nach. Texte gehen nur als Textknoten in die Seite, nie als HTML. Fehlt dieses Skript, zeigt das Hauptskript die
   // Prüffragen wie bisher nur zum Lesen und lässt den Satz weg.
@@ -34,9 +36,10 @@
 
   function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
 
-  function profileAnswers(el, annahmen, saved) {
+  function profileAnswers(el, annahmen, saved, hinweise) {
     var questions = Array.isArray(annahmen) ? annahmen.filter(function (q) { return typeof q === 'string' && norm(q); }) : [];
-    if (questions.length === 0) return null;
+    var notes = profileNotes(el, hinweise);
+    if (questions.length === 0) return notes ? { node: notes, values: function () { return []; } } : null;
     var prior = {};
     (Array.isArray(saved) ? saved : []).forEach(function (a) {
       if (a && typeof a.frage === 'string' && (a.antwort === 'ja' || a.antwort === 'nein' || a.antwort === 'weiss_nicht')) prior[norm(a.frage)] = a;
@@ -65,7 +68,7 @@
       rows.push({ frage: q, radios: radios, sentence: sentence });
     });
     return {
-      node: box,
+      node: notes ? el('div', {}, [notes, box]) : box,
       // Nur Fragen mit einer Auswahl. "Weiß nicht" wird mitgegeben (der Entwurf soll sich die Auswahl merken), der Server speichert es nicht.
       values: function () {
         var out = [];
@@ -80,6 +83,13 @@
         return out;
       },
     };
+  }
+
+  function profileNotes(el, hinweise) {
+    var notes = Array.isArray(hinweise) ? hinweise.filter(function (n) { return typeof n === 'string' && norm(n); }) : [];
+    if (notes.length === 0) return null;
+    var list = el('ul', { class: 'cvz-cs-topic-alt-list' }, notes.map(function (n) { return el('li', {}, [norm(n)]); }));
+    return el('div', { class: 'cvz-cs-callout cvz-pf-notes' }, [el('strong', {}, ['Zum Entwurf: ']), 'Das solltest du wissen, bevor du bestätigst.', list]);
   }
 
   function offsiteNote(el, result) {

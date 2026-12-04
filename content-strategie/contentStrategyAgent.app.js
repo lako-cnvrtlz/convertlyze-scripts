@@ -1247,7 +1247,6 @@
   }
 
   function clear(node) {
-    // Schrittwechsel: Scrollposition merken und nach dem Leeren zum Anfang des Containers zurückgehen (contentStrategyStepScroll.js).
     var restoreScroll = node === state.root && window.CVZ_CS_STEPSCROLL ? window.CVZ_CS_STEPSCROLL.hold(node, getSiteNavHeight() + 12) : null;
     // NEU: Verlässt man den Bericht (neue Strategie, Formular), muss die Sprungleiste weg. Sie hängt beim Scrollen am
     // body und würde sonst über anderen Ansichten stehen bleiben.
@@ -8124,7 +8123,7 @@
     catInput.value = base.kategorie || '';
 
     var annahmen = (res.profile && res.profile.annahmen) || [];
-    var answerBox = window.CVZ_CS_CLEANUP ? window.CVZ_CS_CLEANUP.profileAnswers(el, annahmen, (base && base.antworten) || []) : null; // Scheibe 5: beantwortbar, ohne das Skript nur zum Lesen
+    var answerBox = window.CVZ_CS_CLEANUP ? window.CVZ_CS_CLEANUP.profileAnswers(el, annahmen, (base && base.antworten) || [], res.profile && res.profile.hinweise) : null; // Scheibe 5: beantwortbar, ohne das Skript nur zum Lesen
     if (answerBox) wrap.appendChild(answerBox.node);
     else if (annahmen.length > 0) {
       var ul = el('ul', { class: 'cvz-cs-topic-alt-list' });
