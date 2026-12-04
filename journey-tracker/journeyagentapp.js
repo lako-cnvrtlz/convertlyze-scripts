@@ -842,20 +842,13 @@
       // NEU (17.09.2026): KI-generierter Aktionsplan fehlte bisher hier,
       // deshalb war detail.action_plan immer undefined und der Tab immer leer.
       action_plan: data.action_plan || null,
-      // GEFIXT (20.09.2026): fehlten bisher komplett hier, genau wie
-      // vorher schon bei action_plan (siehe Kommentar oben), dadurch
-      // waren detail.ai_knowledge / .change_assessment / .step_status /
-      // .outreach_targets immer undefined und renderKnowledgeSection,
-      // renderChangeAssessmentSection, renderStepNotice und
-      // renderOutreachTargetsSection zeigten nie etwas an, obwohl das
-      // Backend (ai_knowledge.py, change_history.py, step_tracker.py,
-      // outreach_targets.py) diese Daten längst liefert.
       ai_knowledge: data.ai_knowledge || null,
       change_assessment: data.change_assessment || { summary: { anzahl: 0 }, items: [] },
       step_status: data.step_status || [],
       // Stand und nächste Aktualisierung von Maßnahmenplan und KI-Wissens-Check (refresh-notice.js).
       // Älteres Backend liefert das Feld nicht, dann bleibt es null und es erscheint keine Zeile.
       refresh: data.refresh || null,
+      provider_status: data.provider_status || null, // zurzeit pausierte KI-Systeme, älteres Backend: null
       outreach_targets: data.outreach_targets || null,
       // NEU (23.09.2026): freie Prompt-Plätze (gemeinsamer Topf von 20)
       prompt_budget: data.prompt_budget || null,
@@ -12852,7 +12845,7 @@
     }
     var steps = (fresh && fresh.step_status) || [];
     var cached = state.topicDetailCache[topicId];
-    if (cached) cached.step_status = steps;
+    if (cached) { cached.step_status = steps; cached.provider_status = (fresh && fresh.provider_status) || null; }
     render();
     if (steps.some(function (s) { return s.state === 'running'; })) startStepPolling(topicId);
     return steps;
@@ -12928,7 +12921,8 @@
           var light = await apiFetch('/topics/' + topicId + '/step-status');
           var lightSteps = light.step_status || [];
           var cachedForSteps = state.topicDetailCache[topicId];
-          if (cachedForSteps) { cachedForSteps.step_status = lightSteps; if ('provider_status' in light) cachedForSteps.provider_status = light.provider_status; } // Hinweise ("läuft", "fehlgeschlagen", Ausfall) aktuell halten
+          if (cachedForSteps) cachedForSteps.step_status = lightSteps; // Hinweise ("läuft", "fehlgeschlagen") aktuell halten
+          if (cachedForSteps) cachedForSteps.provider_status = light.provider_status || null;
           var lightRunning = lightSteps.some(function (s) { return s.state === 'running'; });
           if (lightRunning && attempts < 60) {
             render();
@@ -13018,8 +13012,11 @@
           box.appendChild(busyBtn);
         }
       } else {
-        var failedText = area ? notice.outageFor(detail, entry) : null, outageNote = failedText; // SPEC-025: Ausfall, ohne Knopf
-        if (outageNote) { /* Hinweis steht schon */ } else if (entry.retryable === false) failedText = notice ? notice.silentText(entry) : entry.label + ': Das hat diesmal nicht geklappt.';
+        var failedText = null;
+        // Pausiert ein KI-System oder steht eine automatische Wiederholung an, bringt ein Neustart nichts: Text ohne Knopf.
+        var holdText = notice && notice.holdText ? notice.holdText(entry, area && detail.refresh && detail.refresh[entry.step] && detail.refresh[entry.step].stand, entry.step === 'ai_knowledge' && detail.ai_knowledge ? detail.ai_knowledge.engines_failed : null) : null;
+        if (holdText) failedText = holdText;
+        else if (entry.retryable === false) failedText = notice ? notice.silentText(entry) : entry.label + ': Das hat diesmal nicht geklappt.';
         else if (entry.state === 'failed' && area) {
           var areaInfo = detail.refresh && detail.refresh[entry.step];
           failedText = notice.failureText(entry.last_attempt_at, areaInfo && areaInfo.stand);
@@ -13040,7 +13037,7 @@
         btn.textContent = entry.state === 'failed'
           ? (area ? notice.retryLabel : 'Erneut erstellen')
           : 'Jetzt erstellen';
-        if (entry.retryable !== false && !outageNote) box.appendChild(btn);
+        if (entry.retryable !== false && !holdText) box.appendChild(btn);
       }
       wrap.appendChild(box);
     });
@@ -13360,7 +13357,10 @@
       var failedNote = document.createElement('p');
       failedNote.className = 'cvz-thin-data-note';
       failedNote.textContent = 'Nicht alle Modelle konnten vollständig abgefragt werden: ' +
-        k.engines_failed.map(function (e) { return e === 'chatgpt' ? 'ChatGPT' : 'Gemini'; }).join(', ') + '.' + (window.CVZRefreshNotice ? window.CVZRefreshNotice.catchUpFor(detail, 'ai_knowledge') : '');
+        k.engines_failed.map(function (e) { return e === 'chatgpt' ? 'ChatGPT' : 'Gemini'; }).join(', ') + '.';
+      var outageNote = window.CVZRefreshNotice && window.CVZRefreshNotice.engineNote && window.CVZRefreshNotice.engineNote(detail.provider_status, k.engines_failed,
+        (detail.step_status || []).some(function (s) { return s.step === 'ai_knowledge' && !!s.next_retry_at; }));
+      if (outageNote) failedNote.textContent += ' ' + outageNote;
       card.appendChild(failedNote);
     }
 

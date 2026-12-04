@@ -19,9 +19,10 @@
  * (failureText, RETRY_LABEL, RUNNING_LABEL) und für Schritte ohne Knopf (silentText). Den Hinweis selbst zeichnet
  * renderStepNotice im Tracker.
  *
- * Fällt ein KI-System (ChatGPT, Gemini, Google) aus, liefert das Backend "provider_status" (je System: state,
- * next_attempt_at) und je Schritt "blocked_by". outageText und outageTimeWord machen daraus den Hinweis ohne Knopf.
- * Fehlt "provider_status" (altes Backend), bleiben die bisherigen Texte.
+ * Außerdem die Texte für den Fall, dass ein KI-System zurzeit nicht antwortet oder eine automatische Wiederholung
+ * ansteht (holdText, blockedText, transientText, engineNote, label). Der Server entscheidet, wann das gilt
+ * (Felder blocked_by und next_retry_at im Schritt-Status, provider_status im Thema). Hier wird nur formuliert.
+ * Die Texte nennen keine Uhrzeit und kein Datum der Wiederholung.
  */
 (function () {
   'use strict';
@@ -113,93 +114,6 @@
     return diff <= 0 ? 'heute' : diff === 1 ? 'morgen' : dateFormat.format(d);
   }
 
-  var PROVIDER_LABELS = { chat_gpt: 'ChatGPT', gemini: 'Gemini', google_ai_overview: 'Google' };
-  var NEAR_HOURS = 3;
-
-  // Zeitangabe für die nächste Wiederholung, ohne Uhrzeit: "in den nächsten Stunden" (innerhalb von 3 Stunden),
-  // "heute", "morgen" oder TT.MM.JJJJ. Ohne lesbaren Zeitpunkt null, dann steht keine Zusage im Text.
-  function outageTimeWord(iso) {
-    if (!iso) return null;
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return null;
-    if (d.getTime() - Date.now() <= NEAR_HOURS * 3600000) return 'in den nächsten Stunden';
-    return dayWord(iso);
-  }
-
-  function joinNames(names) {
-    if (names.length <= 1) return names.join('');
-    return names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1];
-  }
-
-  // Namen der ausfallenden Systeme eines Schritts (entry.blocked_by), unbekannte Typen fallen weg.
-  function outageNames(entry) {
-    var list = (entry && Array.isArray(entry.blocked_by)) ? entry.blocked_by : [];
-    return list.map(function (t) { return PROVIDER_LABELS[t]; }).filter(Boolean);
-  }
-
-  // Früheste Wiederholung über alle ausfallenden Systeme des Schritts (ISO-Zeit oder null).
-  function outageNextAttempt(entry, providerStatus) {
-    var earliest = null;
-    ((entry && entry.blocked_by) || []).forEach(function (t) {
-      var info = providerStatus && providerStatus[t];
-      var d = info && info.next_attempt_at ? new Date(info.next_attempt_at) : null;
-      if (d && !isNaN(d.getTime()) && (earliest === null || d < earliest)) earliest = d;
-    });
-    return earliest ? earliest.toISOString() : null;
-  }
-
-  // Hinweistext bei Ausfall eines KI-Systems, ohne Knopf. Null, wenn der Schritt nicht betroffen ist.
-  // standIso: Stand des weiterhin angezeigten Ergebnisses, shownNames: Systeme, für die er noch gilt (beide optional).
-  function outageText(entry, providerStatus, standIso, shownNames) {
-    var names = outageNames(entry);
-    if (!names.length) return null;
-    var plural = names.length > 1;
-    var text = entry.label + ': ' + joinNames(names) + (plural ? ' antworten' : ' antwortet') + ' zurzeit nicht.';
-    var stand = formatDate(standIso);
-    if (stand) {
-      text += ' Angezeigt wird die Auswertung ' + (shownNames && shownNames.length ? 'für ' + joinNames(shownNames) + ' ' : '') +
-        'vom ' + stand + '.';
-    }
-    return text + ' ' + catchUpText(entry, providerStatus);
-  }
-
-  // "Sobald Gemini wieder verfügbar ist, holen wir die Abfrage automatisch nach, voraussichtlich heute." Leer, wenn
-  // der Schritt von keinem Ausfall betroffen ist.
-  function catchUpText(entry, providerStatus) {
-    var names = outageNames(entry);
-    if (!names.length) return '';
-    var plural = names.length > 1;
-    var text = 'Sobald ' + joinNames(names) + (plural ? ' wieder verfügbar sind' : ' wieder verfügbar ist') +
-      ', holen wir die Abfrage automatisch nach';
-    var when = outageTimeWord(outageNextAttempt(entry, providerStatus));
-    return text + (when ? ', voraussichtlich ' + when : '') + '.';
-  }
-
-  var ENGINE_NAMES = { chatgpt: 'ChatGPT', gemini: 'Gemini' };
-
-  function stepEntry(detail, step) {
-    return ((detail && detail.step_status) || []).filter(function (e) { return e.step === step; })[0] || null;
-  }
-
-  // Hinweis für einen Schritt aus den Daten der Themenseite (detail). Null ohne provider_status (altes Backend),
-  // ohne Ausfall oder für einen Schritt, der nicht betroffen ist. Läuft der Schritt gerade, gibt es keinen Hinweis.
-  // Bei ai_knowledge nennt er auch die Systeme, für die das angezeigte Ergebnis noch gilt (alle außer engines_failed).
-  function outageFor(detail, entry) {
-    if (!detail || !entry || !detail.provider_status || entry.state === 'running') return null;
-    var failed = (detail.ai_knowledge && detail.ai_knowledge.engines_failed) || [];
-    var shown = entry.step !== 'ai_knowledge' || !failed.length ? [] :
-      Object.keys(ENGINE_NAMES).filter(function (k) { return failed.indexOf(k) === -1; }).map(function (k) { return ENGINE_NAMES[k]; });
-    var info = detail.refresh && detail.refresh[entry.step];
-    return outageText(entry, detail.provider_status, info && info.stand, shown);
-  }
-
-  // Satz für die Zeile "Nicht alle Modelle ...": " Sobald ..." bei laufendem Ausfall, sonst leerer Text.
-  function catchUpFor(detail, step) {
-    var entry = stepEntry(detail, step);
-    var text = entry && detail.provider_status ? catchUpText(entry, detail.provider_status) : '';
-    return text ? ' ' + text : '';
-  }
-
   // Text für einen fehlgeschlagenen Schritt ohne Knopf (entry aus step_status). Mit Datum der nächsten Wiederholung,
   // sonst "Wir wurden informiert", aber nur, wenn der Cron den Schritt überwacht (auto_retry). Sonst ohne Zusage.
   // Die Rohmeldung des Servers steht nie im Text.
@@ -209,16 +123,79 @@
     return entry.label + ': Das hat nicht geklappt.' + (entry.auto_retry === true ? ' Wir wurden informiert.' : '');
   }
 
+  // Namen der KI-Systeme für Nutzertexte. Der KI-Wissens-Check schreibt "chatgpt", der Server "chat_gpt".
+  var LABELS = { chatgpt: 'ChatGPT', chat_gpt: 'ChatGPT', gemini: 'Gemini', google_ai_overview: 'Google' };
+  var WHEN_BACK = 'sobald der Dienst wieder verfügbar ist';
+
+  // Anzeigename oder null, wenn die Kennung unbekannt ist. Unbekanntes kommt nie in einen Text.
+  function label(id) {
+    return Object.prototype.hasOwnProperty.call(LABELS, id) ? LABELS[id] : null;
+  }
+
+  function names(ids) {
+    var out = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      var l = label(id);
+      if (l && out.indexOf(l) === -1) out.push(l);
+    });
+    return out;
+  }
+
+  // "Gemini antwortet zurzeit nicht." oder "ChatGPT und Gemini antworten zurzeit nicht."
+  function joinNames(list) {
+    return list.length > 1 ? list.slice(0, -1).join(', ') + ' und ' + list[list.length - 1] : list[0];
+  }
+
+  function silentSentence(list) {
+    return joinNames(list) + (list.length > 1 ? ' antworten' : ' antwortet') + ' zurzeit nicht.';
+  }
+
+  // Schritt ohne Knopf, weil ein KI-System pausiert. Null, wenn nichts Bekanntes blockiert. Die Zusage steht nur,
+  // wenn der Server eine Wiederholung plant (next_retry_at), sonst "Wir wurden informiert."
+  function blockedText(entry, standIso, failedIds) {
+    var list = names(entry && entry.blocked_by);
+    if (!list.length) return null;
+    var text = entry.label + ': ' + silentSentence(list);
+    var stand = formatDate(standIso);
+    // Fehlen dem angezeigten KI-Wissens-Check Systeme (engines_failed), gilt die Auswertung nur für die übrigen.
+    var shown = Array.isArray(failedIds) && failedIds.length ? names(['chatgpt', 'gemini'].filter(function (id) { return failedIds.indexOf(id) === -1; })) : [];
+    if (stand) text += ' Angezeigt wird die Auswertung' + (shown.length ? ' für ' + joinNames(shown) : '') + ' vom ' + stand + '.';
+    return text + (entry.next_retry_at ? ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : ' Wir wurden informiert.');
+  }
+
+  // Vorübergehender Fehler, die automatische Wiederholung steht an: kein Knopf, keine Zeitangabe.
+  function transientText(entry) {
+    return entry.label + ': Das hat diesmal nicht geklappt. Wir versuchen es automatisch erneut.';
+  }
+
+  // Text für einen fehlgeschlagenen Schritt mit Knopf, wenn ein Neustart von Hand nichts bringt. Null heißt: Knopf wie bisher.
+  function holdText(entry, standIso, failedIds) {
+    if (!entry || entry.state !== 'failed' || entry.retryable === false) return null;
+    return blockedText(entry, standIso, failedIds) || (entry.next_retry_at ? transientText(entry) : null);
+  }
+
+  // Zusatz für die Zeile "Nicht alle Modelle konnten vollständig abgefragt werden". providerStatus: Feld des Servers,
+  // failedIds: engines_failed des KI-Wissens-Checks, promise: ob eine Wiederholung ansteht. Null, wenn nichts zu sagen ist.
+  function engineNote(providerStatus, failedIds, promise) {
+    if (!providerStatus || typeof providerStatus !== 'object') return null;
+    var down = names((Array.isArray(failedIds) ? failedIds : []).filter(function (id) {
+      var key = id === 'chatgpt' ? 'chat_gpt' : id;
+      var s = Object.prototype.hasOwnProperty.call(providerStatus, key) ? providerStatus[key] : null;
+      return !!s && s.state === 'unavailable';
+    }));
+    if (!down.length) return null;
+    var text = silentSentence(down);
+    return promise ? text + ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : text;
+  }
+
   window.CVZRefreshNotice = {
     version: 4,
+    label: label,
+    holdText: holdText,
+    blockedText: blockedText,
+    transientText: transientText,
+    engineNote: engineNote,
     silentText: silentText,
-    outageText: outageText,
-    outageFor: outageFor,
-    catchUpFor: catchUpFor,
-    catchUpText: catchUpText,
-    outageNames: outageNames,
-    outageTimeWord: outageTimeWord,
-    outageNextAttempt: outageNextAttempt,
     formatDate: formatDate,
     renderLine: renderLine,
     failureText: failureText,
