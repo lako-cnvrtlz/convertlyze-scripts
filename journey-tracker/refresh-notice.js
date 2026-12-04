@@ -20,7 +20,7 @@
  * renderStepNotice im Tracker.
  *
  * Außerdem die Texte für den Fall, dass ein KI-System zurzeit nicht antwortet oder eine automatische Wiederholung
- * ansteht (holdText, blockedText, transientText, engineNote, label). Der Server entscheidet, wann das gilt
+ * ansteht (holdText, blockedText, transientText, engineNote, label) und für die Prompt-Ansicht (tabText, emptyText). Der Server entscheidet, wann das gilt
  * (Felder blocked_by und next_retry_at im Schritt-Status, provider_status im Thema). Hier wird nur formuliert.
  * Die Texte nennen keine Uhrzeit und kein Datum der Wiederholung.
  */
@@ -188,8 +188,28 @@
     return promise ? text + ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : text;
   }
 
+  function isDown(providerStatus, id) {
+    var s = providerStatus && typeof providerStatus === 'object' && Object.prototype.hasOwnProperty.call(providerStatus, id) ? providerStatus[id] : null;
+    return !!s && s.state === 'unavailable' && label(id) !== null;
+  }
+
+  // Untertext des Reiters in der Prompt-Ansicht. base: der bisherige Text. Ohne Antwort im Zeitraum ersetzt der Hinweis ihn,
+  // mit Antworten bleibt er und der Hinweis kommt dazu (die Antworten bleiben bedienbar).
+  function tabText(providerStatus, id, windowRuns, base) {
+    if (!isDown(providerStatus, id)) return base;
+    return windowRuns > 0 ? base + ', zurzeit nicht erreichbar' : 'zurzeit nicht erreichbar, wird nachgeholt';
+  }
+
+  // Text im leeren Antwortbereich, oder null, wenn das System nicht pausiert.
+  function emptyText(providerStatus, id) {
+    if (!isDown(providerStatus, id)) return null;
+    return label(id) + ' antwortet zurzeit nicht. Wir fragen automatisch erneut ab, ' + WHEN_BACK + '.';
+  }
+
   window.CVZRefreshNotice = {
-    version: 4,
+    version: 5,
+    tabText: tabText,
+    emptyText: emptyText,
     label: label,
     holdText: holdText,
     blockedText: blockedText,
