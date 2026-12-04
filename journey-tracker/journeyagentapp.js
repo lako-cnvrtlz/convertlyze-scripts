@@ -9984,7 +9984,8 @@
     stage.className = 'cvz-pv-stage';
     grid.appendChild(stage);
     if (!run) {
-      stage.innerHTML = '<div class="cvz-pv-empty">Für ' + escapeHtml(eng.label) + ' liegt noch keine Antwort vor.</div>';
+      var downText = window.CVZRefreshNotice && window.CVZRefreshNotice.emptyText ? window.CVZRefreshNotice.emptyText(detail.provider_status, eng.id) : null;
+      stage.innerHTML = '<div class="cvz-pv-empty">' + escapeHtml(downText || 'Für ' + eng.label + ' liegt noch keine Antwort vor.') + '</div>';
     } else {
       var st = pvRunStatus(run);
       var when = new Date(run.collected_at);
@@ -10037,12 +10038,12 @@
       stage.appendChild(strip);
     }
 
-    // GEÄNDERT (22.10.2026): KI-Auswahl als Reiter direkt über der Antwort
-    // (vorher Karte in der rechten Spalte, auf dem Handy erst unter der Antwort).
+    // KI-Auswahl als Reiter direkt über der Antwort
     stage.insertAdjacentHTML('afterbegin', '<div class="cvz-pv-engine-tabs" role="tablist" aria-label="KI-System">' + engines.map(function (e) {
       var pct = e.windowRuns.length ? Math.round(e.cited / e.windowRuns.length * 100) : 0;
-      var sub = e.windowRuns.length ? e.cited + ' von ' + e.windowRuns.length + ' verlinkt'
+      var base = e.windowRuns.length ? e.cited + ' von ' + e.windowRuns.length + ' verlinkt'
         : (e.runs.length ? 'keine ' + winp('inLast', pvWindow().days) : 'noch keine Antwort');
+      var sub = window.CVZRefreshNotice && window.CVZRefreshNotice.tabText ? window.CVZRefreshNotice.tabText(detail.provider_status, e.id, e.windowRuns.length, base) : base;
       return '<button type="button" role="tab" aria-selected="' + (e.id === eng.id) + '" class="cvz-pv-engine-tab' + (e.id === eng.id ? ' cvz-pv-engine-tab-active' : '') + '" data-cvz-pv-engine="' + e.id + '"' + (e.runs.length ? '' : ' disabled') +
         ' title="' + escapeHtml(e.label + ': ' + sub + (e.windowRuns.length ? ' (' + winp('plain', pvWindow().days) + ')' : '')) + '">' +
         '<span class="cvz-pv-engine-icon">' + pvFavicon(PV_ENGINE_ICONS[e.id], 16) + '</span>' +
@@ -10056,7 +10057,6 @@
     side.className = 'cvz-pv-side';
     grid.appendChild(side);
 
-    // GEÄNDERT (24.11.2026): optionaler Tooltip je Karte
     function card(title, html, tip) {
       var c = document.createElement('div');
       c.className = 'cvz-pv-card';
@@ -10537,7 +10537,6 @@
     var side = document.createElement('div');
     side.className = 'cvz-pv-side';
     grid.appendChild(side);
-    // GEÄNDERT (24.11.2026): optionaler Tooltip je Karte
     function card(title, html, tip) {
       var c = document.createElement('div');
       c.className = 'cvz-pv-card';
