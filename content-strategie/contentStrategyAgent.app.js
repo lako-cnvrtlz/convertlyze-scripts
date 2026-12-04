@@ -1247,6 +1247,8 @@
   }
 
   function clear(node) {
+    // Schrittwechsel: Scrollposition merken und nach dem Leeren zum Anfang des Containers zurückgehen (contentStrategyStepScroll.js).
+    var restoreScroll = node === state.root && window.CVZ_CS_STEPSCROLL ? window.CVZ_CS_STEPSCROLL.hold(node, getSiteNavHeight() + 12) : null;
     // NEU: Verlässt man den Bericht (neue Strategie, Formular), muss die Sprungleiste weg. Sie hängt beim Scrollen am
     // body und würde sonst über anderen Ansichten stehen bleiben.
     if (node === state.root && state.anchorNavCleanup) {
@@ -1259,6 +1261,7 @@
     }
     if (node === state.root) state.anchorNavEl = null;
     while (node.firstChild) node.removeChild(node.firstChild);
+    if (restoreScroll) restoreScroll();
   }
 
   function renderQuotaBanner() {
@@ -1429,7 +1432,7 @@
     offerSelect.addEventListener('change', refreshAlso);
     refreshAlso();
     var alsoBox = el('details', { class: 'cvz-cs-also cvz-cs-expand' }, [ // GEÄNDERT: als Aufklapp-Knopf erkennbar
-      el('summary', {}, ['Gehört zu diesem Angebot noch etwas dazu? (optional)', tip('Zum Beispiel ein IT-Projekt, nach dem ihr den Betrieb übernehmt, oder eine Software, zu der ihr Einführung und Schulung anbietet. Das ändert keine Regel der Strategie: Ton, Weg zur Zielaktion und Kundenwert folgen dem Hauptangebot. Die Strategie greift die Zusatzangebote dort auf, wo Käufer danach fragen.', 'Wozu dient das?')]),
+      el('summary', {}, ['Gehört zu diesem Angebot noch etwas dazu? (optional)', tip('Zum Beispiel ein IT-Projekt, nach dem du den Betrieb übernimmst, oder eine Software, zu der du Einführung und Schulung anbietest. Das ändert keine Regel der Strategie: Ton, Weg zur Zielaktion und Kundenwert folgen dem Hauptangebot. Die Strategie greift die Zusatzangebote dort auf, wo Käufer danach fragen.', 'Wozu dient das?')]),
       alsoInfo,
       alsoList,
     ]);
@@ -2198,9 +2201,9 @@
     var t = cleanPromptText(text);
     if (t.length < EDITED_PROMPT_MIN) return 'Die Frage ist zu kurz (mindestens ' + EDITED_PROMPT_MIN + ' Zeichen).';
     if (t.length > EDITED_PROMPT_MAX) return 'Die Frage ist zu lang (höchstens ' + EDITED_PROMPT_MAX + ' Zeichen).';
-    if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(de|com|at|ch|io|net|org|eu)\b/i.test(t)) return 'Bitte keine Links oder Domains in die Frage schreiben. Gemessen wird, ob die KI euch von sich aus nennt.';
+    if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(de|com|at|ch|io|net|org|eu)\b/i.test(t)) return 'Bitte keine Links oder Domains in die Frage schreiben. Gemessen wird, ob die KI dich von sich aus nennt.';
     var brand = promptBrand(domain);
-    if (brand && t.toLowerCase().replace(/[^a-z0-9äöüß ]/g, '').indexOf(brand) !== -1) return 'Die Frage enthält euren eigenen Namen. Dann nennt die KI euch fast immer, und die Messung sagt nichts mehr darüber aus, ob ihr empfohlen werdet.';
+    if (brand && t.toLowerCase().replace(/[^a-z0-9äöüß ]/g, '').indexOf(brand) !== -1) return 'Die Frage enthält deinen eigenen Namen. Dann nennt die KI dich fast immer, und die Messung sagt nichts mehr darüber aus, ob du empfohlen wirst.';
     return null;
   }
 
@@ -2226,7 +2229,7 @@
     wrap.appendChild(el('p', { class: 'cvz-cs-hint' }, [
       'Jede Frage wird je Anbieter 3 Mal gestellt. Das ist eine Momentaufnahme, kein Trend. Du kannst Fragen abwählen, mindestens ' + MIN_PROMPTS_KEEP + ' müssen bleiben.',
       ' Mit „Bearbeiten“ formulierst du eine Frage so um, wie deine Kunden sie wirklich stellen.',
-      tip('Eine umformulierte Frage zählt als deine eigene Formulierung: Das KI-Suchvolumen der Originalfrage gilt dann nicht mehr, und sie wird als „abgeleitet“ geführt (Kundenfragen aus Vertrieb und Support bleiben Kundenfragen). Euren eigenen Namen bitte nicht in die Frage schreiben: Dann nennt die KI euch fast immer, und die Messung sagt nichts mehr aus.', 'Was passiert beim Bearbeiten?'),
+      tip('Eine umformulierte Frage zählt als deine eigene Formulierung: Das KI-Suchvolumen der Originalfrage gilt dann nicht mehr, und sie wird als „abgeleitet“ geführt (Kundenfragen aus Vertrieb und Support bleiben Kundenfragen). Deinen eigenen Namen bitte nicht in die Frage schreiben: Dann nennt die KI dich fast immer, und die Messung sagt nichts mehr aus.', 'Was passiert beim Bearbeiten?'),
     ]));
     var s = plan.signals || {};
     wrap.appendChild(el('p', { class: 'cvz-cs-hint' }, [

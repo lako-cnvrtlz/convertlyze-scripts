@@ -3,14 +3,34 @@
   if (window.CVZ_CS_CLEANUP) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Zwei kleine Bausteine des Aufräumens (SPEC-022 Scheibe 5):
-  //   profileAnswers(el, annahmen, saved): Die Prüffragen zum Produkt im Profilformular, je Frage Ja, Nein oder Weiß nicht und optional ein Satz.
+  //   profileAnswers(el, annahmen, saved): Die Prüffragen zum Produkt im Profilformular, je Frage Ja, Nein oder Keine Informationen verfügbar und optional ein Satz.
   //     Liefert { node, values() }. Der Server speichert nur Ja und Nein und nur zu Fragen des Profils. Ohne Fragen: null.
   //   offsiteNote(el, result): Der Satz zu Wettbewerbern und Nachschlagewerken bei den Offsite-Maßnahmen (result.offsite_others_text).
   // Das Skript rechnet nichts nach. Texte gehen nur als Textknoten in die Seite, nie als HTML. Fehlt dieses Skript, zeigt das Hauptskript die
   // Prüffragen wie bisher nur zum Lesen und lässt den Satz weg.
 
   var MAX_SENTENCE = 200;
-  var CHOICES = [['ja', 'Ja'], ['nein', 'Nein'], ['weiss_nicht', 'Weiß nicht']];
+  // Der Wert weiss_nicht bleibt, weil Entwurf und Server ihn so kennen. Nur die Beschriftung für Nutzer ist neu.
+  var CHOICES = [['ja', 'Ja'], ['nein', 'Nein'], ['weiss_nicht', 'Keine Informationen verfügbar']];
+
+  // Eigene Regeln für die Prüffragen: Frage gut lesbar (Hauptschriftfarbe statt gedämpft), Abstand zwischen den Fragen,
+  // damit ein Zusatzfeld nicht wie das Label der nächsten Frage wirkt. Nur feste Texte, keine Nutzereingaben.
+  var STYLE_ID = 'cvz-pf-assumptions-style';
+  var STYLE_CSS = [
+    '.cvz-pf-assumptions .cvz-pf-q{border:0;margin:0 0 22px;padding:0 0 18px;min-width:0;border-bottom:1px solid var(--cvz-border);}',
+    '.cvz-pf-assumptions .cvz-pf-q:last-of-type{margin-bottom:0;padding-bottom:0;border-bottom:0;}',
+    '.cvz-pf-assumptions .cvz-pf-question{float:left;width:100%;padding:0;margin:0 0 10px;font-size:15px;font-weight:600;line-height:1.4;color:var(--cvz-text);}',
+    '.cvz-pf-assumptions .cvz-pf-question + *{clear:both;}',
+    '.cvz-pf-assumptions .cvz-cs-modes{margin-bottom:10px;}',
+  ].join('');
+
+  function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = STYLE_CSS;
+    document.head.appendChild(st);
+  }
 
   function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
 
@@ -21,6 +41,7 @@
     (Array.isArray(saved) ? saved : []).forEach(function (a) {
       if (a && typeof a.frage === 'string' && (a.antwort === 'ja' || a.antwort === 'nein' || a.antwort === 'weiss_nicht')) prior[norm(a.frage)] = a;
     });
+    ensureStyle();
     var uid = 'cvz_cs_pa_' + Math.random().toString(36).slice(2);
     var rows = [];
     var box = el('div', { class: 'cvz-cs-callout cvz-pf-assumptions' });
@@ -32,11 +53,15 @@
         if (old && old.antwort === c[0]) r.checked = true;
         return { value: c[0], input: r, label: el('label', { class: 'cvz-cs-mode' }, [r, el('span', {}, [c[1]])]) };
       });
-      var sentence = el('input', { type: 'text', maxlength: String(MAX_SENTENCE), placeholder: 'Ein Satz dazu (optional)' });
+      // Das Feld hat keine sichtbare Beschriftung, deshalb aria-label mit Bezug zur Frage.
+      var sentence = el('input', { type: 'text', maxlength: String(MAX_SENTENCE), placeholder: 'Ein Satz dazu (optional)', 'aria-label': 'Ein Satz zur Frage: ' + q });
       sentence.value = old && typeof old.satz === 'string' ? old.satz.slice(0, MAX_SENTENCE) : '';
-      box.appendChild(el('p', { class: 'cvz-cs-hint' }, [el('strong', {}, [q])]));
-      box.appendChild(el('div', { class: 'cvz-cs-modes' }, radios.map(function (r) { return r.label; })));
-      box.appendChild(sentence);
+      // fieldset und legend fassen die Antworten zu einer Frage zusammen (Tastatur- und Screenreader-Bedienung).
+      box.appendChild(el('fieldset', { class: 'cvz-pf-q' }, [
+        el('legend', { class: 'cvz-pf-question' }, [q]),
+        el('div', { class: 'cvz-cs-modes' }, radios.map(function (r) { return r.label; })),
+        sentence,
+      ]));
       rows.push({ frage: q, radios: radios, sentence: sentence });
     });
     return {
