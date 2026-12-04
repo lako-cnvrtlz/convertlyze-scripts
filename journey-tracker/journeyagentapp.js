@@ -4730,12 +4730,8 @@
   // zitiert / nicht zitiert / noch keine Antworten im Zeitraum, mit denselben Zahlen wie die Tabelle
   // (statsOf = roleStatsOf, berücksichtigt Zeitraum und KI-Kanal). Fragen vor der Einstiegsphase einer Rolle
   // werden gezeigt, aber als "nicht gewertet" markiert, damit die Zahlen nachvollziehbar bleiben.
-  // NEU (13.11.2026): Phase einer Frage wie im Backend (dashboard.py: _resolve_phase). GEÄNDERT (13.11.2026,
-  // später am Tag): kein Rückfall auf "Erforschung" mehr, weder hier noch im Backend. Fragen ohne gültige Phase
-  // gehören zu keiner Phase (nur zu "Gesamt"). Hintergrund: Die 5 Fragen, die "Erforschung (9)" statt 4
-  // ergaben, waren Entdeckungsfragen (discovery), die als Vorschläge gelten und nicht gemessen werden.
-  // NEU (13.11.2026): Stufen der Zitierrate in "Sichtbarkeit je Rolle". Vorläufige Annahme, nach einigen
-  // Wochen echter Daten nachjustieren: ab 30 % stark, 10 bis 29 % mittel, darunter schwach.
+  // Phase einer Frage wie im Backend (dashboard.py: _resolve_phase). Fragen ohne gültige Phase gehören zu keiner Phase, nur zu "Gesamt".
+  // Stufen der Zitierrate in "Sichtbarkeit je Rolle" (vorläufige Annahme): ab 30 % stark, 10 bis 29 % mittel, darunter schwach.
   var RATE_STRONG = 0.30;
   var RATE_MEDIUM = 0.10;
   function rateTier(rate) {
@@ -15403,11 +15399,8 @@
   // =========================================================================
   // NEU (21.10.2026): Kanal-Umschalter (Gesamt / ChatGPT / Gemini)
   // =========================================================================
-  // Ein Umschalter für das ganze Thema statt einer Auswahl pro Grafik. Sonst
-  // zeigen zwei Grafiken auf derselben Seite unterschiedliche Kanäle.
-  // "Gesamt" ist gepoolt gerechnet (alle Zitierungen / alle Antworten), nicht
-  // der Schnitt der beiden Kanal-Prozente. Google AI Overviews zählen nicht
-  // mit (monatlich, eigener Block).
+  // Ein Umschalter für das ganze Thema statt einer Auswahl pro Grafik. "Gesamt" ist gepoolt gerechnet (alle Zitierungen / alle
+  // Antworten), nicht der Schnitt der Kanal-Prozente. Google AI Overviews zählen nicht mit (monatlich, eigener Block).
   var CHANNEL_FILTERS = [
     { id: 'all', label: 'Gesamt' },
     { id: 'chat_gpt', label: 'ChatGPT' },
@@ -15420,6 +15413,9 @@
     var ch = state.activeChannel;
     return (ch === 'chat_gpt' || ch === 'gemini') ? ch : 'all';
   }
+
+  // Hinweis (mit führendem Leerzeichen) für Werte, die wegen eines pausierten KI-Systems fehlen, sonst ''. ids: betroffene Kanäle.
+  function outageSuffix(ids) { var n = window.CVZRefreshNotice, d = state.topicDetailCache[state.activeTopicId], t = n && n.missingNote && d ? n.missingNote(d.provider_status, ids) : null; return t ? ' ' + t : ''; }
 
   function activeChannelLabel() {
     var ch = activeChannel();
@@ -15888,6 +15884,8 @@
     text.className = 'cvz-sit-knowledge-text';
     text.style.margin = '0';
     var facts = parts.length ? 'Abdeckung gesamt: ' + parts.join(', ') : 'Abdeckung noch nicht gemessen';
+    var covMiss = window.CVZRefreshNotice && window.CVZRefreshNotice.coverageMissing ? window.CVZRefreshNotice.coverageMissing(detail.provider_status, ['chatgpt', 'gemini'].filter(function (id) { return cov[id] == null; })) : null;
+    if (covMiss) facts += ' · ' + covMiss;
     if (toCheck) facts += ' · ' + toCheck + (toCheck === 1 ? ' Angabe bitte prüfen' : ' Angaben bitte prüfen');
     text.textContent = facts;
     card.appendChild(text);
@@ -17721,6 +17719,8 @@
 
         chLine.appendChild(row);
       });
+      var outage = outageSuffix(visibleChannels().filter(function (c) { var s = scores[c]; return !(s && s.total > 0 && s.score != null); }));
+      if (outage) { var outageEl = document.createElement('p'); outageEl.className = 'cvz-thin-data-note'; outageEl.textContent = outage.trim(); card.appendChild(outageEl); }
 
       // NEU (27.11.2026): Anteil der Antworten mit verlinkten Quellen je Kanal, getrennt. Zeigt, in welchen
       // Phasen die KI überwiegend im Web recherchiert (Quellen) und wo sie aus ihrem Wissen antwortet.
@@ -18072,7 +18072,7 @@
     if (!total) {
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
-      none.textContent = winp('InLast', vf.window_days) + ' liegen für ' + activeChannelLabel() + ' noch keine Antworten vor.';
+      none.textContent = winp('InLast', vf.window_days) + ' liegen für ' + activeChannelLabel() + ' noch keine Antworten vor.' + outageSuffix(visibleChannels());
       section.appendChild(none);
       return section;
     }
@@ -18506,7 +18506,7 @@
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
       none.textContent = !runsTotal
-        ? 'Für diese Auswahl liegen noch keine Antworten vor.'
+        ? 'Für diese Auswahl liegen noch keine Antworten vor.' + outageSuffix(visibleChannels())
         : (phase === 'total'
           ? 'In ' + runsTotal + ' Antworten hat keine KI eine Seite eurer beobachteten Wettbewerber verlinkt.'
           : 'In der Phase ' + PHASE_LABELS[phase] + ' (' + runsTotal + ' Antworten) hat keine KI eine Seite eurer beobachteten Wettbewerber verlinkt.');
