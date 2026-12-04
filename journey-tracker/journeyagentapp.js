@@ -15890,7 +15890,7 @@
     text.style.margin = '0';
     var facts = parts.length ? 'Abdeckung gesamt: ' + parts.join(', ') : 'Abdeckung noch nicht gemessen';
     if (toCheck) facts += ' · ' + toCheck + (toCheck === 1 ? ' Angabe bitte prüfen' : ' Angaben bitte prüfen');
-    text.textContent = facts;
+    text.textContent = facts + (window.CVZRefreshNotice && window.CVZRefreshNotice.valuesNote(detail.provider_status, 'all') ? '. ' + window.CVZRefreshNotice.valuesNote(detail.provider_status, 'all') : ''); // SPEC-025
     card.appendChild(text);
 
     if (groups && groups.length > 1) {
@@ -16782,7 +16782,7 @@
     if (dashData && !dashError && !state.isLoadingDashboard) {
       var brandStepNotice = renderStepNotice(detail, ['brand_extraction']);
       if (brandStepNotice) wrap.appendChild(brandStepNotice);
-      wrap.appendChild(renderOverviewKpis(topicId, detail, dashData));
+      wrap.appendChild(renderOverviewKpis(topicId, detail, dashData)); if (window.CVZRefreshNotice) window.CVZRefreshNotice.appendValuesNote(wrap, detail.provider_status, activeChannel()); // SPEC-025
       var ovRow = document.createElement('div');
       ovRow.className = 'cvz-ov-row';
       ovRow.appendChild(renderOverviewMovements(topicId, dashData));
@@ -17931,7 +17931,7 @@
 
     // GEÄNDERT (02.10.2026): Phasen-Karten mit 28-Tage-Vergleich, Tooltips
     // und Handlungshinweis, siehe renderJourneyPhaseSection.
-    wrap.appendChild(renderJourneyPhaseSection(data, detail));
+    if (window.CVZRefreshNotice) window.CVZRefreshNotice.appendValuesNote(wrap, detail.provider_status, activeChannel()); wrap.appendChild(renderJourneyPhaseSection(data, detail)); // SPEC-025
 
     // VERSCHOBEN (16.10.2026) aus Situation: Rolle x Phase ist der Kern der
     // Buying Journey und gehört direkt unter die Phasen-Karten.
@@ -18073,7 +18073,7 @@
     if (!total) {
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
-      none.textContent = winp('InLast', vf.window_days) + ' liegen für ' + activeChannelLabel() + ' noch keine Antworten vor.';
+      none.textContent = winp('InLast', vf.window_days) + ' liegen für ' + activeChannelLabel() + ' noch keine Antworten vor.' + (window.CVZRefreshNotice && window.CVZRefreshNotice.valuesNote(detail.provider_status, activeChannel()) ? ' ' + window.CVZRefreshNotice.valuesNote(detail.provider_status, activeChannel()) : ''); // SPEC-025
       section.appendChild(none);
       return section;
     }
@@ -18507,7 +18507,7 @@
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
       none.textContent = !runsTotal
-        ? 'Für diese Auswahl liegen noch keine Antworten vor.'
+        ? 'Für diese Auswahl liegen noch keine Antworten vor.' + (window.CVZRefreshNotice && window.CVZRefreshNotice.valuesNote((state.topicDetailCache[topicId] || {}).provider_status, activeChannel()) ? ' ' + window.CVZRefreshNotice.valuesNote((state.topicDetailCache[topicId] || {}).provider_status, activeChannel()) : '') // SPEC-025
         : (phase === 'total'
           ? 'In ' + runsTotal + ' Antworten hat keine KI eine Seite eurer beobachteten Wettbewerber verlinkt.'
           : 'In der Phase ' + PHASE_LABELS[phase] + ' (' + runsTotal + ' Antworten) hat keine KI eine Seite eurer beobachteten Wettbewerber verlinkt.');
