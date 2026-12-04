@@ -20,7 +20,7 @@
  * renderStepNotice im Tracker.
  *
  * Außerdem die Texte für den Fall, dass ein KI-System zurzeit nicht antwortet oder eine automatische Wiederholung
- * ansteht (holdText, blockedText, transientText, engineNote, label). Der Server entscheidet, wann das gilt
+ * ansteht (holdText, blockedText, transientText, engineNote, label) für die Prompt-Ansicht (tabText, emptyText) und für Zahlen (missingNote, coverageMissing). Der Server entscheidet, wann das gilt
  * (Felder blocked_by und next_retry_at im Schritt-Status, provider_status im Thema). Hier wird nur formuliert.
  * Die Texte nennen keine Uhrzeit und kein Datum der Wiederholung.
  */
@@ -178,18 +178,57 @@
   // failedIds: engines_failed des KI-Wissens-Checks, promise: ob eine Wiederholung ansteht. Null, wenn nichts zu sagen ist.
   function engineNote(providerStatus, failedIds, promise) {
     if (!providerStatus || typeof providerStatus !== 'object') return null;
-    var down = names((Array.isArray(failedIds) ? failedIds : []).filter(function (id) {
-      var key = id === 'chatgpt' ? 'chat_gpt' : id;
-      var s = Object.prototype.hasOwnProperty.call(providerStatus, key) ? providerStatus[key] : null;
-      return !!s && s.state === 'unavailable';
-    }));
+    var down = downNames(providerStatus, failedIds);
     if (!down.length) return null;
     var text = silentSentence(down);
     return promise ? text + ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : text;
   }
 
+  function isDown(providerStatus, id) {
+    var key = id === 'chatgpt' ? 'chat_gpt' : id;
+    var s = providerStatus && typeof providerStatus === 'object' && Object.prototype.hasOwnProperty.call(providerStatus, key) ? providerStatus[key] : null;
+    return !!s && s.state === 'unavailable' && label(id) !== null;
+  }
+
+  // Namen der pausierten Systeme unter den angegebenen Kennungen (ChatGPT, Gemini, Google), ohne Doppelte.
+  function downNames(providerStatus, ids) {
+    return names((Array.isArray(ids) ? ids : []).filter(function (id) { return isDown(providerStatus, id); }));
+  }
+
+  function verb(list, one, many) { return list.length > 1 ? many : one; }
+
+  // Hinweis beim Abschnitt, wenn Werte eines KI-Systems aus der Auswahl fehlen, weil es pausiert. Sonst null.
+  function missingNote(providerStatus, ids) {
+    var list = downNames(providerStatus, ids);
+    if (!list.length) return null;
+    return joinNames(list) + verb(list, ' fehlt', ' fehlen') + ' vorübergehend in diesen Werten. Die Abfragen werden automatisch nachgeholt, ' + WHEN_BACK + '.';
+  }
+
+  // Zusatz der Abdeckungszeile des KI-Wissens-Checks für Systeme ohne Abdeckung. Sonst null.
+  function coverageMissing(providerStatus, ids) {
+    var list = downNames(providerStatus, ids);
+    return list.length ? joinNames(list) + verb(list, ' fehlt', ' fehlen') + ' vorübergehend' : null;
+  }
+
+  // Untertext des Reiters in der Prompt-Ansicht. base: der bisherige Text. Ohne Antwort im Zeitraum ersetzt der Hinweis ihn,
+  // mit Antworten bleibt er und der Hinweis kommt dazu (die Antworten bleiben bedienbar).
+  function tabText(providerStatus, id, windowRuns, base) {
+    if (!isDown(providerStatus, id)) return base;
+    return windowRuns > 0 ? base + ', zurzeit nicht erreichbar' : 'zurzeit nicht erreichbar, wird nachgeholt';
+  }
+
+  // Text im leeren Antwortbereich, oder null, wenn das System nicht pausiert.
+  function emptyText(providerStatus, id) {
+    if (!isDown(providerStatus, id)) return null;
+    return label(id) + ' antwortet zurzeit nicht. Wir fragen automatisch erneut ab, ' + WHEN_BACK + '.';
+  }
+
   window.CVZRefreshNotice = {
-    version: 4,
+    version: 6,
+    missingNote: missingNote,
+    coverageMissing: coverageMissing,
+    tabText: tabText,
+    emptyText: emptyText,
     label: label,
     holdText: holdText,
     blockedText: blockedText,
