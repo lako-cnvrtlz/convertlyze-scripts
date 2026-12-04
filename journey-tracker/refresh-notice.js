@@ -18,6 +18,11 @@
  * Zusätzlich liefert es die Texte für den Hinweis bei einer fehlgeschlagenen oder laufenden Aktualisierung
  * (failureText, RETRY_LABEL, RUNNING_LABEL) und für Schritte ohne Knopf (silentText). Den Hinweis selbst zeichnet
  * renderStepNotice im Tracker.
+ *
+ * Außerdem die Texte für den Fall, dass ein KI-System zurzeit nicht antwortet oder eine automatische Wiederholung
+ * ansteht (holdText, blockedText, transientText, engineNote, label). Der Server entscheidet, wann das gilt
+ * (Felder blocked_by und next_retry_at im Schritt-Status, provider_status im Thema). Hier wird nur formuliert.
+ * Die Texte nennen keine Uhrzeit und kein Datum der Wiederholung.
  */
 (function () {
   'use strict';
@@ -118,8 +123,73 @@
     return entry.label + ': Das hat nicht geklappt.' + (entry.auto_retry === true ? ' Wir wurden informiert.' : '');
   }
 
+  // Namen der KI-Systeme für Nutzertexte. Der KI-Wissens-Check schreibt "chatgpt", der Server "chat_gpt".
+  var LABELS = { chatgpt: 'ChatGPT', chat_gpt: 'ChatGPT', gemini: 'Gemini', google_ai_overview: 'Google' };
+  var WHEN_BACK = 'sobald der Dienst wieder verfügbar ist';
+
+  // Anzeigename oder null, wenn die Kennung unbekannt ist. Unbekanntes kommt nie in einen Text.
+  function label(id) {
+    return Object.prototype.hasOwnProperty.call(LABELS, id) ? LABELS[id] : null;
+  }
+
+  function names(ids) {
+    var out = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      var l = label(id);
+      if (l && out.indexOf(l) === -1) out.push(l);
+    });
+    return out;
+  }
+
+  // "Gemini antwortet zurzeit nicht." oder "ChatGPT und Gemini antworten zurzeit nicht."
+  function silentSentence(list) {
+    var joined = list.length > 1 ? list.slice(0, -1).join(', ') + ' und ' + list[list.length - 1] : list[0];
+    return joined + (list.length > 1 ? ' antworten' : ' antwortet') + ' zurzeit nicht.';
+  }
+
+  // Schritt ohne Knopf, weil ein KI-System pausiert. Null, wenn nichts Bekanntes blockiert. Die Zusage steht nur,
+  // wenn der Server eine Wiederholung plant (next_retry_at), sonst "Wir wurden informiert."
+  function blockedText(entry, standIso) {
+    var list = names(entry && entry.blocked_by);
+    if (!list.length) return null;
+    var text = entry.label + ': ' + silentSentence(list);
+    var stand = formatDate(standIso);
+    if (stand) text += ' Angezeigt wird der Stand vom ' + stand + '.';
+    return text + (entry.next_retry_at ? ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : ' Wir wurden informiert.');
+  }
+
+  // Vorübergehender Fehler, die automatische Wiederholung steht an: kein Knopf, keine Zeitangabe.
+  function transientText(entry) {
+    return entry.label + ': Das hat diesmal nicht geklappt. Wir versuchen es automatisch erneut.';
+  }
+
+  // Text für einen fehlgeschlagenen Schritt mit Knopf, wenn ein Neustart von Hand nichts bringt. Null heißt: Knopf wie bisher.
+  function holdText(entry, standIso) {
+    if (!entry || entry.state !== 'failed' || entry.retryable === false) return null;
+    return blockedText(entry, standIso) || (entry.next_retry_at ? transientText(entry) : null);
+  }
+
+  // Zusatz für die Zeile "Nicht alle Modelle konnten vollständig abgefragt werden". providerStatus: Feld des Servers,
+  // failedIds: engines_failed des KI-Wissens-Checks, promise: ob eine Wiederholung ansteht. Null, wenn nichts zu sagen ist.
+  function engineNote(providerStatus, failedIds, promise) {
+    if (!providerStatus || typeof providerStatus !== 'object') return null;
+    var down = names((Array.isArray(failedIds) ? failedIds : []).filter(function (id) {
+      var key = id === 'chatgpt' ? 'chat_gpt' : id;
+      var s = Object.prototype.hasOwnProperty.call(providerStatus, key) ? providerStatus[key] : null;
+      return !!s && s.state === 'unavailable';
+    }));
+    if (!down.length) return null;
+    var text = silentSentence(down);
+    return promise ? text + ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : text;
+  }
+
   window.CVZRefreshNotice = {
-    version: 3,
+    version: 4,
+    label: label,
+    holdText: holdText,
+    blockedText: blockedText,
+    transientText: transientText,
+    engineNote: engineNote,
     silentText: silentText,
     formatDate: formatDate,
     renderLine: renderLine,
