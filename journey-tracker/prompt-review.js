@@ -248,6 +248,28 @@
     return el;
   }
 
+  async function changeRole(topicId, promptId, roleId) {
+    var c = entry(topicId), roles = c.data ? c.data.roles : [], phaseKey = null;
+    c.data.phases.forEach(function (ph) { ph.prompts.forEach(function (p) { if (p.id === promptId) phaseKey = ph.phase; }); });
+    var info = entryMoveInfo(roles, roleId, phaseKey), move = false;
+    if (info) {
+      var ok = await deps.showConfirm(entryMoveText(info, phaseKey), { title: 'Einstieg der Rolle vorziehen?', confirmLabel: 'Ja, vorziehen' });
+      if (!ok) { redraw(); return; }
+      move = true;
+    }
+    await run(topicId, function () {
+      return deps.apiFetch('/topics/' + topicId + '/prompts/' + promptId + '/role', { method: 'PATCH', body: { role_id: roleId, move_entry_phase: move } });
+    }, 'Rolle konnte nicht geändert werden');
+  }
+
+  function roleSelect(c, p) {
+    var roles = (c.data && c.data.roles) || [];
+    if (!roles.length) return '';
+    return ' <select class="cvz-create-input" data-pr-prompt-role="' + esc(p.id) + '" aria-label="Rolle des Prompts"' + (c.busy ? ' disabled' : '') + '>' +
+      (p.role_id ? '' : '<option value="" selected>Rolle wählen</option>') +
+      roles.map(function (r) { return '<option value="' + esc(r.role_id) + '"' + (p.role_id === r.role_id ? ' selected' : '') + '>' + esc(r.rolle) + '</option>'; }).join('') + '</select>';
+  }
+
   function promptRow(c, p) {
     if (c.editId === p.id) {
       return '<li class="cvz-pr-item"><textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-edit-text>' + esc(c.editText) + '</textarea>' +
@@ -255,7 +277,7 @@
         '<button type="button" class="cvz-archive-btn" data-pr-cancel>Abbrechen</button></div></li>';
     }
     return '<li class="cvz-pr-item"><span>' + esc(p.text) + '</span>' +
-      (p.role ? ' <span class="cvz-status-hint">Rolle: ' + esc(p.role) + '</span>' : '') +
+      (roleSelect(c, p) || (p.role ? ' <span class="cvz-status-hint">Rolle: ' + esc(p.role) + '</span>' : '')) +
       ' <button type="button" class="cvz-archive-btn" data-pr-edit="' + esc(p.id) + '">Bearbeiten</button>' +
       ' <button type="button" class="cvz-archive-btn" data-pr-remove="' + esc(p.id) + '">Entfernen</button></li>';
   }
@@ -328,6 +350,7 @@
     el.addEventListener('change', function (ev) {
       if (ev.target.hasAttribute('data-pr-phase')) { c.draft.phase = ev.target.value; redraw(); }
       else if (ev.target.hasAttribute('data-pr-role')) { c.draft.role = ev.target.value; redraw(); }
+      else if (ev.target.hasAttribute('data-pr-prompt-role') && ev.target.value) changeRole(topicId, ev.target.getAttribute('data-pr-prompt-role'), ev.target.value);
     });
   }
 
