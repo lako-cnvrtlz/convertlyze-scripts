@@ -184,10 +184,22 @@
     return promise ? text + ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : text;
   }
 
-  function isDown(providerStatus, id) {
+  function entryOf(providerStatus, id) {
     var key = id === 'chatgpt' ? 'chat_gpt' : id;
     var s = providerStatus && typeof providerStatus === 'object' && Object.prototype.hasOwnProperty.call(providerStatus, key) ? providerStatus[key] : null;
-    return !!s && s.state === 'unavailable' && label(id) !== null;
+    return !!s && s.state === 'unavailable' && label(id) !== null ? s : null;
+  }
+
+  // Ausfall des ganzen Systems (scope "all"). Fehlt scope (älteres Backend), gilt "all".
+  function isDown(providerStatus, id) {
+    var s = entryOf(providerStatus, id);
+    return !!s && s.scope !== 'single';
+  }
+
+  // Nur einzelne Abfragen warten (scope "single"). Das betrifft allein die Zahlen (SPEC-027 AK-25).
+  function isSingle(providerStatus, id) {
+    var s = entryOf(providerStatus, id);
+    return !!s && s.scope === 'single';
   }
 
   // Namen der pausierten Systeme unter den angegebenen Kennungen (ChatGPT, Gemini, Google), ohne Doppelte.
@@ -200,7 +212,10 @@
   // Hinweis beim Abschnitt, wenn Werte eines KI-Systems aus der Auswahl fehlen, weil es pausiert. Sonst null.
   function missingNote(providerStatus, ids) {
     var list = downNames(providerStatus, ids);
-    if (!list.length) return null;
+    if (!list.length) {
+      var some = names((Array.isArray(ids) ? ids : []).filter(function (id) { return isSingle(providerStatus, id); }));
+      return some.length ? 'Einzelne ' + some.join('- und ') + '-Abfragen fehlen vorübergehend in diesen Werten. Sie werden automatisch nachgeholt, ' + WHEN_BACK + '.' : null;
+    }
     return joinNames(list) + verb(list, ' fehlt', ' fehlen') + ' vorübergehend in diesen Werten. Die Abfragen werden automatisch nachgeholt, ' + WHEN_BACK + '.';
   }
 
@@ -224,7 +239,7 @@
   }
 
   window.CVZRefreshNotice = {
-    version: 6,
+    version: 7,
     missingNote: missingNote,
     coverageMissing: coverageMissing,
     tabText: tabText,
