@@ -9961,7 +9961,7 @@
       var runs = pvRunsFor(data, id);
       var windowRuns = runs.filter(function (r) { return !r._old; });
       var cited = windowRuns.filter(function (r) { return r.own_domain_cited; }).length;
-      return { id: id, label: MODEL_LABELS[id], runs: runs, windowRuns: windowRuns, cited: cited };
+      var outage = window.CVZRefreshNotice && window.CVZRefreshNotice.engineOutage((state.topicDetailCache[state.activeTopicId] || {}).provider_status, id, MODEL_LABELS[id], runs.length > 0); return { id: id, label: MODEL_LABELS[id], runs: runs, windowRuns: windowRuns, cited: cited, outage: outage }; // SPEC-025
     });
     if (!pv.engine) {
       var pref = state.activeChannel !== 'all' ? state.activeChannel : null;
@@ -9991,7 +9991,7 @@
     stage.className = 'cvz-pv-stage';
     grid.appendChild(stage);
     if (!run) {
-      stage.innerHTML = '<div class="cvz-pv-empty">Für ' + escapeHtml(eng.label) + ' liegt noch keine Antwort vor.</div>';
+      stage.innerHTML = '<div class="cvz-pv-empty">' + (eng.outage ? escapeHtml(eng.outage.empty) : 'Für ' + escapeHtml(eng.label) + ' liegt noch keine Antwort vor.') + '</div>';
     } else {
       var st = pvRunStatus(run);
       var when = new Date(run.collected_at);
@@ -10049,9 +10049,9 @@
     stage.insertAdjacentHTML('afterbegin', '<div class="cvz-pv-engine-tabs" role="tablist" aria-label="KI-System">' + engines.map(function (e) {
       var pct = e.windowRuns.length ? Math.round(e.cited / e.windowRuns.length * 100) : 0;
       var sub = e.windowRuns.length ? e.cited + ' von ' + e.windowRuns.length + ' verlinkt'
-        : (e.runs.length ? 'keine ' + winp('inLast', pvWindow().days) : 'noch keine Antwort');
+        : (e.outage ? e.outage.tab : e.runs.length ? 'keine ' + winp('inLast', pvWindow().days) : 'noch keine Antwort');
       return '<button type="button" role="tab" aria-selected="' + (e.id === eng.id) + '" class="cvz-pv-engine-tab' + (e.id === eng.id ? ' cvz-pv-engine-tab-active' : '') + '" data-cvz-pv-engine="' + e.id + '"' + (e.runs.length ? '' : ' disabled') +
-        ' title="' + escapeHtml(e.label + ': ' + sub + (e.windowRuns.length ? ' (' + winp('plain', pvWindow().days) + ')' : '')) + '">' +
+        ' title="' + escapeHtml(e.label + ': ' + sub + (e.windowRuns.length ? ' (' + winp('plain', pvWindow().days) + ')' : '') + (e.outage ? '. ' + e.outage.hint : '')) + '">' +
         '<span class="cvz-pv-engine-icon">' + pvFavicon(PV_ENGINE_ICONS[e.id], 16) + '</span>' +
         '<span class="cvz-pv-engine-tab-text"><strong>' + escapeHtml(e.label) + '</strong><small>' + escapeHtml(sub) + '</small></span>' +
         '<span class="cvz-pv-engine-bar"><i style="width:' + pct + '%"></i></span>' +
