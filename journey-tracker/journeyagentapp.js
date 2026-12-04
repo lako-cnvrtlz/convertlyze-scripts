@@ -13009,7 +13009,7 @@
       } else {
         var failedText = null;
         // Pausiert ein KI-System oder steht eine automatische Wiederholung an, bringt ein Neustart nichts: Text ohne Knopf.
-        var holdText = notice && notice.holdText ? notice.holdText(entry, area && detail.refresh && detail.refresh[entry.step] && detail.refresh[entry.step].stand) : null;
+        var holdText = notice && notice.holdText ? notice.holdText(entry, area && detail.refresh && detail.refresh[entry.step] && detail.refresh[entry.step].stand, entry.step === 'ai_knowledge' && detail.ai_knowledge ? detail.ai_knowledge.engines_failed : null) : null;
         if (holdText) failedText = holdText;
         else if (entry.retryable === false) failedText = notice ? notice.silentText(entry) : entry.label + ': Das hat diesmal nicht geklappt.';
         else if (entry.state === 'failed' && area) {
