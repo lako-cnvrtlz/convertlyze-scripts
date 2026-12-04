@@ -189,6 +189,42 @@
     };
   }
 
+  var VALUE_ENGINES = ['chat_gpt', 'gemini'];
+
+  // Hinweis bei Zahlen, die nur aus einem Teil der KI-Systeme stammen (provider_status aus dem Backend). channel: 'all',
+  // 'chat_gpt' oder 'gemini', wie der Kanalfilter des Trackers. Nur die gewählten Systeme zählen. Leerer Text ohne Ausfall
+  // oder ohne provider_status (altes Backend). Warten nur einzelne Abfragen (scope "single"), steht "Einzelne ... Abfragen".
+  function valuesNote(providerStatus, channel) {
+    if (!providerStatus) return '';
+    var engines = channel === 'all' ? VALUE_ENGINES : [channel];
+    var down = engines.filter(function (id) { return providerStatus[id] && providerStatus[id].state === 'unavailable'; });
+    if (!down.length) return '';
+    var names = down.map(function (id) { return PROVIDER_LABELS[id]; });
+    var onlySingle = down.every(function (id) { return providerStatus[id].scope === 'single'; });
+    var next = null;
+    down.forEach(function (id) {
+      var d = providerStatus[id].next_attempt_at ? new Date(providerStatus[id].next_attempt_at) : null;
+      if (d && !isNaN(d.getTime()) && (next === null || d < next)) next = d;
+    });
+    var when = outageTimeWord(next ? next.toISOString() : null);
+    var plural = names.length > 1;
+    var head = onlySingle
+      ? 'Einzelne ' + joinNames(names) + '-Abfragen fehlen vorübergehend in diesen Werten.'
+      : joinNames(names) + (plural ? ' fehlen' : ' fehlt') + ' vorübergehend in diesen Werten.';
+    return head + ' Sobald ' + joinNames(names) + (plural ? ' wieder verfügbar sind' : ' wieder verfügbar ist') +
+      ', holen wir ' + (onlySingle ? 'sie' : 'die Abfragen') + ' automatisch nach' + (when ? ', voraussichtlich ' + when : '') + '.';
+  }
+
+  // Hängt den Hinweis als Zeile an parent, wenn es einen gibt. Ohne Ausfall passiert nichts.
+  function appendValuesNote(parent, providerStatus, channel) {
+    var text = valuesNote(providerStatus, channel);
+    if (!text || !parent) return;
+    var p = document.createElement('p');
+    p.className = 'cvz-thin-data-note';
+    p.textContent = text;
+    parent.appendChild(p);
+  }
+
   var ENGINE_NAMES = { chatgpt: 'ChatGPT', gemini: 'Gemini' };
 
   function stepEntry(detail, step) {
@@ -224,11 +260,13 @@
   }
 
   window.CVZRefreshNotice = {
-    version: 5,
+    version: 6,
     silentText: silentText,
     outageText: outageText,
     outageFor: outageFor,
     engineOutage: engineOutage,
+    valuesNote: valuesNote,
+    appendValuesNote: appendValuesNote,
     catchUpFor: catchUpFor,
     catchUpText: catchUpText,
     outageNames: outageNames,
