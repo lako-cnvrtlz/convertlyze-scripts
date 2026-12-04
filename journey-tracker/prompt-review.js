@@ -1,0 +1,372 @@
+/**
+ * Convertlyze - Prompts prüfen und bestätigen (KI-Sichtbarkeits-Tracker)
+ * https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/prompt-review.js
+ *
+ * Zweck (SPEC-028): Nach dem Anlegen eines Themas erstellt das System die Prompts. Der Nutzer prüft sie,
+ * bearbeitet, entfernt oder ergänzt eigene und bestätigt. Erst dann startet die erste Messung.
+ *
+ * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
+ * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/prompt-review.js"></script>
+ *
+ * Benötigte Webflow-Elemente: keine. Der Tracker ruft das Modul beim Anlegen und auf der Themenseite auf.
+ * Fehlt dieses Skript, legt der Tracker Themen wie bisher ohne Prüfschritt an (Feld review_prompts bleibt aus).
+ *
+ * Die Zählung, die Mindestzahl und der Sperrtext kommen vom Server (GET /topics/{id}/prompts/review).
+ * Dieses Skript zeigt an, sendet Änderungen und rechnet nichts selbst, außer dem Hinweis "Einstieg wird vorgezogen".
+ */
+(function () {
+  'use strict';
+  if (window._cvzPromptReviewInit) return;
+  window._cvzPromptReviewInit = true;
+
+  // Konfiguration
+  var STATUS_PREPARING = 'preparing';
+  var STATUS_REVIEW = 'prompts_review';
+  var STATUS_ERROR = 'prep_error';
+  var PHASES = ['exploration', 'evaluation', 'comparison', 'decision'];
+  var PHASE_LABELS = { exploration: 'Erforschung', evaluation: 'Bewertung', comparison: 'Vergleich', decision: 'Entscheidung' };
+  var PROMPT_MAX_CHARS = 400;
+  var COMPANY_NAME_NOTE = 'Nenne in Prompts keine Unternehmensnamen. Wer die Marke schon in der Frage nennt, ' +
+    'belegt damit kaum, dass die KI sie von sich aus empfiehlt.';
+  var STATUS_INFO = {
+    preparing: { label: 'Prompts werden erstellt', className: 'cvz-status-collecting' },
+    prompts_review: { label: 'Prompts bestätigen', className: 'cvz-status-queued' },
+    prep_error: { label: 'Fehler bei den Prompts', className: 'cvz-status-error' },
+  };
+  var LIST_HINTS = {
+    preparing: 'Die Prompts werden erstellt. Das dauert meist wenige Minuten.',
+    prompts_review: 'Prompts bestätigen, damit die Messung startet.',
+    prep_error: 'Die Prompts konnten nicht erstellt werden. Öffne das Thema und versuche es erneut.',
+  };
+
+  var STALE_MS = 30000;
+  var deps = {};
+  var cache = {};
+  var ready = false;
+
+  function isReviewStatus(status) {
+    return status === STATUS_PREPARING || status === STATUS_REVIEW || status === STATUS_ERROR;
+  }
+  function statusInfo(status) { return STATUS_INFO[status] || null; }
+  function listHint(status) { return LIST_HINTS[status] || null; }
+
+  // "7 von 24 Plätzen belegt" aus dem Budget des Servers
+  function budgetText(budget) {
+    if (!budget) return '';
+    return budget.aktiv_gesamt + ' von ' + budget.max_gesamt + ' Prompt-Plätzen belegt';
+  }
+
+  // Liegt die gewählte Phase vor dem Einstieg der Rolle? Dann {name, entry}, sonst null.
+  function entryMoveInfo(roles, roleId, phase) {
+    if (!roleId || PHASES.indexOf(phase) === -1) return null;
+    var role = (roles || []).filter(function (r) { return r.role_id === roleId; })[0];
+    if (!role || PHASES.indexOf(role.einstiegsphase) === -1) return null;
+    return PHASES.indexOf(phase) < PHASES.indexOf(role.einstiegsphase) ? { name: role.rolle || '', entry: role.einstiegsphase } : null;
+  }
+  function phaseOptionLabel(roles, roleId, phase) {
+    var label = PHASE_LABELS[phase] || phase;
+    return entryMoveInfo(roles, roleId, phase) ? label + ' (Einstieg wird vorgezogen)' : label;
+  }
+  function entryMoveText(info, phase) {
+    return 'Die Rolle „' + info.name + '“ steigt bisher erst in der Phase ' + (PHASE_LABELS[info.entry] || info.entry) + ' ein. ' +
+      'Mit diesem Prompt wird ihr Einstieg auf ' + (PHASE_LABELS[phase] || phase) + ' vorgezogen. Unter Journey wird die Rolle dann ab dort gemessen. ' +
+      'Möchtest du das?';
+  }
+
+  // Der Tracker übergibt seine Funktionen: apiFetch, escapeHtml, showConfirm, showAlert, render, state, loadTopics,
+  // loadTopicUsage, purgeTopicCaches, maybeStartPolling, openTopicDetail.
+  function init(d) {
+    deps = d || {};
+    ready = true;
+  }
+
+  // Knopf in der Themenliste: im Prüfschritt nur "Verwerfen" (löscht über den bestehenden Lösch-Ablauf des Trackers).
+  function listAction(topic, busy) {
+    if (topic.status === STATUS_PREPARING) return '';
+    return '<button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(topic.id) + '"' + (busy ? ' disabled' : '') + '>' +
+      (busy ? 'Wird verworfen \u2026' : 'Verwerfen') + '</button>';
+  }
+
+  // Nach "Bestätigen" oder "Erneut versuchen": Themen neu laden, Polling starten, Thema neu öffnen.
+  // Mit dem Prüfschritt startet der Gratis-Test erst bei der Bestätigung; dann geht trial_start an GTM.
+  async function afterStep(topicId, startsTrial) {
+    var usage = deps.state && deps.state.topicUsage;
+    var trialWasAvailable = !!(startsTrial && usage && usage.trial && usage.trial.state === 'available');
+    reset(topicId);
+    await deps.loadTopics();
+    deps.purgeTopicCaches(topicId);
+    try { await deps.loadTopicUsage(); } catch (e) { /* Anzeige der Plätze ist nachrangig */ }
+    if (trialWasAvailable) {
+      try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'trial_start', plan: 'tracker' }); } catch (e) { /* Tracking darf nie blockieren */ }
+    }
+    deps.maybeStartPolling();
+    await deps.openTopicDetail(topicId, false);
+  }
+  function reset(topicId) { delete cache[topicId]; }
+  function esc(s) { return deps.escapeHtml ? deps.escapeHtml(s) : String(s == null ? '' : s); }
+  function redraw() { if (deps.render) deps.render(); }
+  function errText(e, fallback) { return (e && e.message) || fallback; }
+
+  function entry(topicId) {
+    if (!cache[topicId]) cache[topicId] = { data: null, loading: false, loadFailed: false, busy: false, editId: null, editText: '', draft: { text: '', phase: 'exploration', role: '' } };
+    return cache[topicId];
+  }
+
+  async function load(topicId) {
+    var c = entry(topicId);
+    if (c.loading) return;
+    c.loading = true;
+    try {
+      c.data = await deps.apiFetch('/topics/' + topicId + '/prompts/review');
+      c.loadedAt = Date.now();
+      c.loadFailed = false;
+    } catch (e) {
+      console.error('[CVZ Prompt-Review] Laden fehlgeschlagen:', e);
+      c.loadFailed = true;
+    }
+    c.loading = false;
+    redraw();
+  }
+
+  async function run(topicId, fn, failText) {
+    var c = entry(topicId);
+    if (c.busy) return;
+    c.busy = true;
+    redraw();
+    try {
+      await fn();
+    } catch (e) {
+      console.error('[CVZ Prompt-Review]', failText, e);
+      if (deps.showAlert) await deps.showAlert(failText + ': ' + errText(e, 'Unbekannter Fehler'));
+    }
+    c.busy = false;
+    delete c.data;
+    c.data = null;
+    load(topicId);
+  }
+
+  async function addPrompt(topicId) {
+    var c = entry(topicId), d = c.draft, text = (d.text || '').trim();
+    if (!text) return;
+    var roles = c.data ? c.data.roles : [];
+    var info = entryMoveInfo(roles, d.role, d.phase);
+    var move = false;
+    if (info) {
+      var ok = await deps.showConfirm(entryMoveText(info, d.phase), { title: 'Einstieg der Rolle vorziehen?', confirmLabel: 'Ja, vorziehen' });
+      if (!ok) return;
+      move = true;
+    }
+    await run(topicId, async function () {
+      var body = { prompt_text: text, messymiddle_phase: d.phase, role_id: d.role || null, move_entry_phase: move, force: false };
+      try {
+        await deps.apiFetch('/topics/' + topicId + '/prompts', { method: 'POST', body: body });
+      } catch (e) {
+        if (e.status === 422 && /Rolle/.test(e.message || '')) throw e;
+        if (e.status === 422 && deps.showConfirm) {
+          var force = await deps.showConfirm(errText(e, 'Der Prompt wirkt wie ein reines Stichwort.') + ' Trotzdem speichern?');
+          if (!force) return;
+          body.force = true;
+          await deps.apiFetch('/topics/' + topicId + '/prompts', { method: 'POST', body: body });
+        } else {
+          throw e;
+        }
+      }
+      c.draft.text = '';
+    }, 'Prompt konnte nicht angelegt werden');
+  }
+
+  async function saveEdit(topicId) {
+    var c = entry(topicId), text = (c.editText || '').trim(), id = c.editId;
+    if (!id || !text) return;
+    await run(topicId, async function () {
+      var body = { prompt_text: text, force: false };
+      try {
+        await deps.apiFetch('/topics/' + topicId + '/prompts/' + id + '/text', { method: 'PATCH', body: body });
+      } catch (e) {
+        if (e.status === 422) {
+          var force = await deps.showConfirm(errText(e, 'Der Prompt wirkt wie ein reines Stichwort.') + ' Trotzdem speichern?');
+          if (!force) return;
+          body.force = true;
+          await deps.apiFetch('/topics/' + topicId + '/prompts/' + id + '/text', { method: 'PATCH', body: body });
+        } else {
+          throw e;
+        }
+      }
+      c.editId = null;
+    }, 'Prompt konnte nicht gespeichert werden');
+  }
+
+  async function removePrompt(topicId, id) {
+    var ok = await deps.showConfirm('Diesen Prompt entfernen? Er wird nicht gemessen und der Platz wird wieder frei.', { title: 'Prompt entfernen?', confirmLabel: 'Entfernen' });
+    if (!ok) return;
+    await run(topicId, function () {
+      return deps.apiFetch('/topics/' + topicId + '/prompts/' + id + '/deactivate', { method: 'PATCH' });
+    }, 'Prompt konnte nicht entfernt werden');
+  }
+
+  async function confirmPrompts(topicId) {
+    var c = entry(topicId);
+    if (c.busy) return;
+    c.busy = true;
+    redraw();
+    try {
+      await deps.apiFetch('/topics/' + topicId + '/prompts/confirm', { method: 'POST' });
+      await afterStep(topicId, true);
+      return;
+    } catch (e) {
+      console.error('[CVZ Prompt-Review] Bestätigen fehlgeschlagen:', e);
+      if (deps.showAlert) await deps.showAlert('Die Prompts konnten nicht bestätigt werden: ' + errText(e, 'Unbekannter Fehler'));
+    }
+    c.busy = false;
+    c.data = null;
+    load(topicId);
+  }
+
+  async function retryPrepare(topicId) {
+    var c = entry(topicId);
+    if (c.busy) return;
+    c.busy = true;
+    redraw();
+    try {
+      await deps.apiFetch('/topics/' + topicId + '/prompts/prepare', { method: 'POST' });
+      await afterStep(topicId, false);
+      return;
+    } catch (e) {
+      console.error('[CVZ Prompt-Review] Neustart der Vorbereitung fehlgeschlagen:', e);
+      if (deps.showAlert) await deps.showAlert('Es konnte nicht neu gestartet werden: ' + errText(e, 'Unbekannter Fehler'));
+    }
+    c.busy = false;
+    c.data = null;
+    load(topicId);
+  }
+
+  function card(html) {
+    var el = document.createElement('div');
+    el.className = 'cvz-card cvz-collecting-banner';
+    el.setAttribute('data-cvz-prompt-review', '');
+    el.innerHTML = html;
+    return el;
+  }
+
+  function promptRow(c, p) {
+    if (c.editId === p.id) {
+      return '<li class="cvz-pr-item"><textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-edit-text>' + esc(c.editText) + '</textarea>' +
+        '<div><button type="button" class="cvz-retry-btn" data-pr-save>Speichern</button> ' +
+        '<button type="button" class="cvz-archive-btn" data-pr-cancel>Abbrechen</button></div></li>';
+    }
+    return '<li class="cvz-pr-item"><span>' + esc(p.text) + '</span>' +
+      (p.role ? ' <span class="cvz-status-hint">Rolle: ' + esc(p.role) + '</span>' : '') +
+      ' <button type="button" class="cvz-archive-btn" data-pr-edit="' + esc(p.id) + '">Bearbeiten</button>' +
+      ' <button type="button" class="cvz-archive-btn" data-pr-remove="' + esc(p.id) + '">Entfernen</button></li>';
+  }
+
+  function addForm(c, data) {
+    var d = c.draft, roles = data.roles || [];
+    var full = data.budget && data.budget.frei_eigene <= 0;
+    var phaseOpts = PHASES.map(function (ph) {
+      return '<option value="' + ph + '"' + (d.phase === ph ? ' selected' : '') + '>' + esc(phaseOptionLabel(roles, d.role, ph)) + '</option>';
+    }).join('');
+    var roleField = roles.length
+      ? '<select class="cvz-create-input" data-pr-role aria-label="Rolle"><option value="">Rolle wählen</option>' +
+        roles.map(function (r) { return '<option value="' + esc(r.role_id) + '"' + (d.role === r.role_id ? ' selected' : '') + '>' + esc(r.rolle) + '</option>'; }).join('') + '</select>'
+      : '';
+    var needsRole = roles.length > 0 && !d.role;
+    var disabled = c.busy || full || !(d.text || '').trim() || needsRole;
+    var why = full ? 'Alle ' + data.budget.max_gesamt + ' Prompt-Plätze sind belegt. Entferne einen Prompt, um einen eigenen zu ergänzen.'
+      : (needsRole ? 'Wähle eine Rolle für den eigenen Prompt.' : '');
+    return '<p class="cvz-section-label">Eigenen Prompt ergänzen</p>' +
+      '<textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-new-text aria-label="Prompt" placeholder="z.B. Welches CRO-Tool lohnt sich für B2B-SaaS?">' + esc(d.text) + '</textarea>' +
+      '<div><select class="cvz-create-input" data-pr-phase aria-label="Phase">' + phaseOpts + '</select> ' + roleField + '</div>' +
+      '<button type="button" class="cvz-retry-btn" data-pr-add' + (disabled ? ' disabled' : '') + '>Prompt hinzufügen</button>' +
+      (why ? ' <span class="cvz-status-hint">' + esc(why) + '</span>' : '');
+  }
+
+  function reviewHtml(c, data) {
+    var parts = ['<p class="cvz-collecting-banner-text"><strong>Prompts prüfen und bestätigen</strong></p>',
+      '<p class="cvz-collecting-banner-text">Das System hat Prompts für dieses Thema erstellt. Prüfe sie, passe sie an oder ergänze eigene. ' +
+      'Erst wenn du bestätigst, startet die erste Messung.</p>',
+      '<p class="cvz-status-hint" data-pr-note>' + esc(COMPANY_NAME_NOTE) + '</p>',
+      '<p class="cvz-status-hint" data-pr-budget>' + esc(budgetText(data.budget)) + '</p>'];
+    data.phases.forEach(function (ph) {
+      var ok = ph.missing === 0;
+      parts.push('<p class="cvz-section-label" data-pr-phase-head="' + esc(ph.phase) + '">' + esc(ph.label) + ': ' + ph.count + ' von mindestens ' + ph.minimum +
+        (ok ? '' : ' (es fehlen noch ' + ph.missing + ')') + '</p>');
+      parts.push('<ul class="cvz-pr-list">' + ph.prompts.map(function (p) { return promptRow(c, p); }).join('') + '</ul>');
+    });
+    if (data.discovery && data.discovery.length) {
+      parts.push('<p class="cvz-status-hint">Zusätzlich misst das System ' + data.discovery.length + ' offene Prompts ohne Phase. Sie zählen nicht zu den Mindestzahlen.</p>');
+    }
+    parts.push(addForm(c, data));
+    var blocked = !data.can_confirm;
+    parts.push('<div class="cvz-pr-actions"><button type="button" class="cvz-retry-btn" data-pr-confirm' + (blocked || c.busy ? ' disabled' : '') + '>Prompts bestätigen und Messung starten</button> ' +
+      '<button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(data.topic_id) + '"' + (c.busy ? ' disabled' : '') + '>Thema verwerfen</button></div>');
+    if (blocked && data.blocked_text) parts.push('<p class="cvz-status-hint" data-pr-blocked>' + esc(data.blocked_text) + '</p>');
+    return parts.join('');
+  }
+
+  function bind(el, topicId) {
+    var c = entry(topicId);
+    el.addEventListener('click', function (ev) {
+      var t = ev.target.closest('button');
+      if (!t) return;
+      if (t.hasAttribute('data-pr-confirm')) confirmPrompts(topicId);
+      else if (t.hasAttribute('data-pr-retry')) retryPrepare(topicId);
+      else if (t.hasAttribute('data-pr-add')) addPrompt(topicId);
+      else if (t.hasAttribute('data-pr-save')) saveEdit(topicId);
+      else if (t.hasAttribute('data-pr-cancel')) { c.editId = null; redraw(); }
+      else if (t.hasAttribute('data-pr-edit')) {
+        var id = t.getAttribute('data-pr-edit');
+        c.editId = id;
+        c.data.phases.forEach(function (ph) { ph.prompts.forEach(function (p) { if (p.id === id) c.editText = p.text; }); });
+        redraw();
+      } else if (t.hasAttribute('data-pr-remove')) removePrompt(topicId, t.getAttribute('data-pr-remove'));
+    });
+    el.addEventListener('input', function (ev) {
+      if (ev.target.hasAttribute('data-pr-new-text')) { c.draft.text = ev.target.value; var b = el.querySelector('[data-pr-add]'); if (b) b.disabled = c.busy || !c.draft.text.trim() || (c.data && c.data.roles.length > 0 && !c.draft.role); }
+      else if (ev.target.hasAttribute('data-pr-edit-text')) c.editText = ev.target.value;
+    });
+    el.addEventListener('change', function (ev) {
+      if (ev.target.hasAttribute('data-pr-phase')) { c.draft.phase = ev.target.value; redraw(); }
+      else if (ev.target.hasAttribute('data-pr-role')) { c.draft.role = ev.target.value; redraw(); }
+    });
+  }
+
+  // Zeichnet den Schritt für ein Thema im Status preparing, prompts_review oder prep_error.
+  function renderPanel(topic) {
+    var topicId = topic.id, c = entry(topicId), status = topic.status;
+    var el;
+    if (status === STATUS_PREPARING) {
+      el = card('<p class="cvz-collecting-banner-text"><span class="cvz-spinner"></span>Die Prompts werden erstellt. Das dauert meist wenige Minuten. ' +
+        'Diese Seite aktualisiert sich automatisch.</p>');
+      return el;
+    }
+    var stale = c.data && !c.loading && !c.busy && Date.now() - (c.loadedAt || 0) > STALE_MS;
+    if ((!c.data && !c.loading && !c.loadFailed) || stale) load(topicId);
+    if (status === STATUS_ERROR) {
+      var err = c.data && c.data.error ? c.data.error : topic.last_run_error;
+      el = card('<p class="cvz-collecting-banner-text">⚠️ Die Prompts konnten nicht erstellt werden.' +
+        (err ? '<br><span class="cvz-run-error-detail">' + esc(err) + '</span>' : '') + '</p>' +
+        '<button type="button" class="cvz-retry-btn" data-pr-retry' + (c.busy ? ' disabled' : '') + '>Erneut versuchen</button> ' +
+        '<button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(topicId) + '"' + (c.busy ? ' disabled' : '') + '>Thema verwerfen</button>');
+      bind(el, topicId);
+      return el;
+    }
+    if (!c.data) {
+      el = card(c.loadFailed
+        ? '<p class="cvz-collecting-banner-text">Die Prompts konnten nicht geladen werden. <button type="button" class="cvz-retry-btn" data-pr-reload>Erneut laden</button></p>'
+        : '<p class="cvz-collecting-banner-text"><span class="cvz-spinner"></span>Prompts werden geladen …</p>');
+      var reload = el.querySelector('[data-pr-reload]');
+      if (reload) reload.addEventListener('click', function () { c.loadFailed = false; load(topicId); redraw(); });
+      return el;
+    }
+    el = card(reviewHtml(c, c.data));
+    bind(el, topicId);
+    return el;
+  }
+
+  window.CVZPromptReview = {
+    init: init, get ready() { return ready; }, reset: reset, listAction: listAction, isReviewStatus: isReviewStatus, statusInfo: statusInfo, listHint: listHint,
+    renderPanel: renderPanel, budgetText: budgetText, entryMoveInfo: entryMoveInfo, phaseOptionLabel: phaseOptionLabel,
+    entryMoveText: entryMoveText, COMPANY_NAME_NOTE: COMPANY_NAME_NOTE,
+  };
+})();

@@ -311,8 +311,9 @@
   var RUN_STUCK_MINUTES = 45;
 
   // true, solange der Report noch NICHT geöffnet werden darf.
+  function isPromptReviewStatus(s) { var m = window.CVZPromptReview; if (m && !m.ready) m.init({ apiFetch: apiFetch, escapeHtml: escapeHtml, showConfirm: showCvzConfirm, showAlert: showCvzAlert, render: render, state: state, loadTopics: loadTopics, loadTopicUsage: loadTopicUsage, purgeTopicCaches: purgeTopicCaches, maybeStartPolling: maybeStartPolling, openTopicDetail: openTopicDetail }); return !!(m && m.isReviewStatus(s)); }   // SPEC-028: Prüfschritt, siehe prompt-review.js
   function isPendingStatus(status) {
-    return status === 'queued' || status === 'collecting' || status === 'analyzing';
+    return status === 'queued' || status === 'collecting' || status === 'analyzing' || isPromptReviewStatus(status);
   }
 
   // Löscht alles, was für ein Thema zwischengespeichert wurde. Wichtig, weil
@@ -766,7 +767,7 @@
     if (CONFIG.useMockData || state.pollTimer) return;
 
     var hasBusyTopic = state.allTopics.some(function (t) {
-      return t.status === 'collecting' || t.status === 'analyzing';
+      return t.status === 'collecting' || t.status === 'analyzing' || t.status === 'preparing';
     });
     if (!hasBusyTopic) return;
 
@@ -794,7 +795,7 @@
       }
 
       var stillBusy = state.allTopics.some(function (t) {
-        return t.status === 'collecting' || t.status === 'analyzing';
+        return t.status === 'collecting' || t.status === 'analyzing' || t.status === 'preparing';
       });
       if (!stillBusy) {
         clearInterval(state.pollTimer);
@@ -1446,7 +1447,7 @@
     state.activeTopicId = topicId;
     var topic = getTopicById(topicId);
     if (topic) state.activeProjectId = topic.project_id;
-    if (topic && (topic.status === 'collecting' || topic.status === 'analyzing')) {
+    if (topic && (topic.status === 'collecting' || topic.status === 'analyzing' || topic.status === 'preparing')) {
       maybeStartPolling();
     }
     state.isLoadingDetail = true;
@@ -3249,7 +3250,7 @@
             seed_keyword: topicText,
             sample_prompts: [],
             target_group: targetGroup,
-            buying_center: roles,
+            buying_center: roles, review_prompts: !!window.CVZPromptReview,   // SPEC-028: nur mit geladenem Modul
           },
         });
         newTopic = { id: topicData.topic_id, project_id: project.id, name: topicText, seed_keyword: topicText, status: topicData.status || 'collecting', opportunities_count: 0 };
@@ -3257,7 +3258,7 @@
       state.allTopics.push(newTopic);
       state.activeProjectId = project.id;
 
-      if (trialWasAvailable && !CONFIG.useMockData) {
+      if (trialWasAvailable && !CONFIG.useMockData && newTopic.status !== 'preparing') {
         try {
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({ event: 'trial_start', plan: 'tracker' });
@@ -3369,7 +3370,7 @@
 
   async function deleteTopicPermanently(topicId) {
     var confirmed = await showCvzConfirm(
-      'Dieses Thema wurde nie gestartet und kann folgenlos entfernt werden. Das ist NICHT r\u00fcckg\u00e4ngig zu machen.',
+      isPromptReviewStatus((getTopicById(topicId) || {}).status) ? 'Das Thema und die erstellten Prompts werden gel\u00f6scht. Das ist NICHT r\u00fcckg\u00e4ngig zu machen. Der Platz wird wieder frei.' : 'Dieses Thema wurde nie gestartet und kann folgenlos entfernt werden. Das ist NICHT r\u00fcckg\u00e4ngig zu machen.',
       { title: 'Thema endg\u00fcltig l\u00f6schen?', confirmLabel: 'Endg\u00fcltig l\u00f6schen' }
     );
     if (!confirmed) return;
@@ -5494,7 +5495,7 @@
     table.innerHTML = '<thead><tr><th>Thema</th><th>Status</th><th>Gestartet</th><th>Content-Strategie</th><th>Aktion</th></tr></thead>';
     var tbody = document.createElement('tbody');
     topics.forEach(function (topic) {
-      var status = STATUS_LABELS[topic.status] || { label: topic.status, className: '' };
+      var status = STATUS_LABELS[topic.status] || (isPromptReviewStatus(topic.status) && window.CVZPromptReview.statusInfo(topic.status)) || { label: topic.status, className: '' };
       var isBusy = state.archivingTopicId === topic.id;
       var noSlotAvailable = !!(state.topicUsage && !state.topicUsage.can_create);
       var reactivateDisabled = isBusy || noSlotAvailable;
@@ -5509,7 +5510,7 @@
       var pendingArchival = topic.status === 'active' && !!topic.archive_effective_at;
       var neverRan = topic.status === 'queued' || (topic.status === 'archived' && !topic.last_monthly_collection_at);
       var actionCell;
-      if (topic.status === 'archived') {
+      if (isPromptReviewStatus(topic.status)) { actionCell = window.CVZPromptReview.listAction(topic, isBusy); } else if (topic.status === 'archived') {
         actionCell =
           '<button type="button" class="cvz-retry-btn" data-cvz-reactivate-topic="' + topic.id + '"' +
             (reactivateDisabled ? ' disabled' : '') + reactivateTitle + '>' +
@@ -5566,7 +5567,7 @@
           (topic.status === 'collecting' && !isStuckCollecting ? '<span class="cvz-status-hint">Das wird mehrere Minuten dauern. Sobald der Lauf fertig ist, aktualisiert sich die Seite automatisch.</span>' : '') +
           (topic.status === 'analyzing' && !isStuckCollecting ? '<span class="cvz-status-hint">Die Analyse l\u00e4uft noch. Sobald sie fertig ist, kannst du den Report \u00f6ffnen.</span>' : '') +
           (isStuckCollecting ? '<span class="cvz-status-hint">L\u00e4uft ungew\u00f6hnlich lange, wirkt h\u00e4ngengeblieben (z. B. durch einen Server-Neustart mittendrin).</span>' : '') +
-          extraStatusHint +
+          extraStatusHint + (isPromptReviewStatus(topic.status) ? '<span class="cvz-status-hint">' + window.CVZPromptReview.listHint(topic.status) + '</span>' : '') +
           (topic.status === 'error' || isStuckCollecting ? (
             '<button type="button" class="cvz-retry-btn" data-cvz-retry-topic="' + topic.id + '"' +
               (state.retryingTopicId === topic.id ? ' disabled' : '') + '>' +
@@ -5752,7 +5753,7 @@
     // GEAENDERT (21.09.2026): ein gemeinsamer Banner fuer "wartet", "sammelt Daten" und
     // "wird analysiert". Solange er erscheint, wird der Report (Tabs) NICHT gezeigt.
     // Danach: Info-Balken, falls einzelne Analysen gerade neu laufen.
-    var runBanner = renderTopicRunBanner(detail.topic);
+    var runBanner = isPromptReviewStatus(detail.topic.status) ? window.CVZPromptReview.renderPanel(detail.topic) : renderTopicRunBanner(detail.topic);   // SPEC-028
     if (runBanner) {
       wrap.appendChild(runBanner);
       return wrap;
