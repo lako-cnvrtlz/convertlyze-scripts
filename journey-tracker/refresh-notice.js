@@ -142,19 +142,24 @@
   }
 
   // "Gemini antwortet zurzeit nicht." oder "ChatGPT und Gemini antworten zurzeit nicht."
+  function joinNames(list) {
+    return list.length > 1 ? list.slice(0, -1).join(', ') + ' und ' + list[list.length - 1] : list[0];
+  }
+
   function silentSentence(list) {
-    var joined = list.length > 1 ? list.slice(0, -1).join(', ') + ' und ' + list[list.length - 1] : list[0];
-    return joined + (list.length > 1 ? ' antworten' : ' antwortet') + ' zurzeit nicht.';
+    return joinNames(list) + (list.length > 1 ? ' antworten' : ' antwortet') + ' zurzeit nicht.';
   }
 
   // Schritt ohne Knopf, weil ein KI-System pausiert. Null, wenn nichts Bekanntes blockiert. Die Zusage steht nur,
   // wenn der Server eine Wiederholung plant (next_retry_at), sonst "Wir wurden informiert."
-  function blockedText(entry, standIso) {
+  function blockedText(entry, standIso, failedIds) {
     var list = names(entry && entry.blocked_by);
     if (!list.length) return null;
     var text = entry.label + ': ' + silentSentence(list);
     var stand = formatDate(standIso);
-    if (stand) text += ' Angezeigt wird der Stand vom ' + stand + '.';
+    // Fehlen dem angezeigten KI-Wissens-Check Systeme (engines_failed), gilt die Auswertung nur für die übrigen.
+    var shown = Array.isArray(failedIds) && failedIds.length ? names(['chatgpt', 'gemini'].filter(function (id) { return failedIds.indexOf(id) === -1; })) : [];
+    if (stand) text += ' Angezeigt wird die Auswertung' + (shown.length ? ' für ' + joinNames(shown) : '') + ' vom ' + stand + '.';
     return text + (entry.next_retry_at ? ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : ' Wir wurden informiert.');
   }
 
@@ -164,9 +169,9 @@
   }
 
   // Text für einen fehlgeschlagenen Schritt mit Knopf, wenn ein Neustart von Hand nichts bringt. Null heißt: Knopf wie bisher.
-  function holdText(entry, standIso) {
+  function holdText(entry, standIso, failedIds) {
     if (!entry || entry.state !== 'failed' || entry.retryable === false) return null;
-    return blockedText(entry, standIso) || (entry.next_retry_at ? transientText(entry) : null);
+    return blockedText(entry, standIso, failedIds) || (entry.next_retry_at ? transientText(entry) : null);
   }
 
   // Zusatz für die Zeile "Nicht alle Modelle konnten vollständig abgefragt werden". providerStatus: Feld des Servers,
