@@ -5309,7 +5309,7 @@
     var convCannibal = cannibalNoteFor(result.cannibalization, -1); // NEU: Kannibalisierung
     if (convCannibal) conversionCardChildren.push(el('p', { class: 'cvz-cs-page-acc-audience' }, [el('strong', {}, ['Kannibalisierung: ']), convCannibal]));
     var convCmp = renderPageComparison(comparisonOf(-1), false); // NEU: Vergleich der umgebauten Conversion-Seite
-    if (convCmp) conversionCardChildren.push(convCmp);
+    if (convCmp) conversionCardChildren.push(convCmp); else if (window.CVZ_CS_FINDINGS) { var pfC = window.CVZ_CS_FINDINGS.card(el, state.planResult, -1, { ohneVergleich: true }); if (pfC) conversionCardChildren.push(pfC); }
     if (result.conversion_page.content_brief && result.conversion_page.content_brief.length > 0) {
       conversionCardChildren.push(renderContentBrief(result.conversion_page.content_brief, result.conversion_page.existing_url ? 'Was an dieser Seite umgebaut wird:' : null));
     }
@@ -5517,7 +5517,7 @@
       }
     }
     var cmpBox = renderPageComparison(comparisonOf(index), false); // NEU: inhaltlicher Vergleich (nur bestehende Seiten)
-    if (cmpBox) card.appendChild(cmpBox);
+    if (cmpBox) card.appendChild(cmpBox); else if (window.CVZ_CS_FINDINGS) { var pfO = window.CVZ_CS_FINDINGS.card(el, state.planResult, index, { ohneVergleich: true }); if (pfO) card.appendChild(pfO); } // Befund auch ohne Vergleich
     var pageLinks = renderPageLinks(index); // NEU: Links dieser Seite
     if (pageLinks) card.appendChild(pageLinks);
     var statusSelect = el('select', { class: 'cvz-cs-status-select' });

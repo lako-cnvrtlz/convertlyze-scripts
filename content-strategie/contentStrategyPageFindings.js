@@ -67,6 +67,16 @@
     return el('div', { class: 'cvz-pf-box' }, kids);
   }
 
+  var JS_INFO = 'Google führt JavaScript in der Regel aus und sieht diese Inhalte meist. KI-Dienste wie ChatGPT, Claude und Perplexity lesen nach bisherigen Messungen in der Regel nur das HTML, das der Server ausliefert. Inhalte nur per JavaScript sind für sie oft unsichtbar. Wichtige Aussagen sollten deshalb im HTML stehen.';
+
+  function whyLine(el, f, meta, ohneVergleich) {
+    var grund = f.auswahl === 'impressionen' ? 'Die Seite hat in der Search Console viele Impressionen.' : 'Die Seite wird mit den Top-Seiten zu ihrem Suchbegriff verglichen.';
+    var limit = meta && Number(meta.seiten_max) > 0 && meta.seiten != null ? ' Pro Lauf prüfen wir höchstens ' + Number(meta.seiten_max) + ' Seiten, in diesem Lauf sind ' + Number(meta.seiten) + ' geprüft. Weitere Seiten der Strategie bleiben ohne Befund.' : '';
+    var kids = [el('p', { class: 'cvz-pf-note' }, [el('strong', {}, ['Warum geprüft: ']), grund + limit])];
+    if (ohneVergleich) kids.push(el('p', { class: 'cvz-pf-box' }, ['Für diese Seite gibt es noch keinen Vergleich mit den Top-Seiten, deshalb auch keine Bewertung. Hier steht, was wir an der Seite gemessen haben.']));
+    return kids;
+  }
+
   function jsSection(el, f) {
     if (f.js_stufe === undefined) return null; // älterer Befund ohne Vergleichsfelder: Abschnitt entfällt
     if (f.js_stufe === null) return section(el, 'Inhalte nur per JavaScript', [el('p', { class: 'cvz-pf-note' }, ['Ein Vergleich beider Texte ist nicht möglich, weil nur ein Abruf Text geliefert hat.'])]);
@@ -75,6 +85,7 @@
       el('div', {}, [el('span', { class: 'cvz-pf-stage' }, ['Stufe: ' + (STAGE_TEXT[f.js_stufe] || f.js_stufe) + ' (' + count + (count === 1 ? ' Element' : ' Elemente') + ')'])]),
       el('p', { class: 'cvz-pf-note' }, ['Unterschied im Text: ' + num(f.js_anteil_prozent) + ' Prozent. Nur zur Einordnung, keine Wertung.'])
     ];
+    if (f.js_stufe !== 'keine') kids.push(el('p', { class: 'cvz-pf-box' }, [el('strong', {}, ['Warum das wichtig ist: ']), JS_INFO]));
     var items = arr(f.nur_per_javascript);
     if (items.length) {
       var ul = el('ul', { class: 'cvz-pf-list' });
@@ -127,14 +138,14 @@
   }
 
   // Karte zum Befund einer Seite (ref -1 ist die Conversion-Seite). Ohne Befund null.
-  function card(el, result, ref) {
+  function card(el, result, ref, opts) {
     var f = findingOf(result, ref);
     if (!f) return null;
     injectStyles();
-    var kids = [
+    var kids = whyLine(el, f, result.page_findings_meta, !!(opts && opts.ohneVergleich)).concat([
       section(el, 'Gemessen an der Seite: Abruf', [el('div', { class: 'cvz-pf-row' }, [fetchBox(el, 'Rohabruf (ohne JavaScript)', f.abruf_roh), fetchBox(el, 'Browserabruf (mit JavaScript)', f.abruf_browser)])]),
       jsSection(el, f), hiddenSection(el, f), structureSection(el, f), notesSection(el, f)
-    ].filter(Boolean);
+    ]).filter(Boolean);
     return el('div', { class: 'cvz-pf' }, kids);
   }
 
