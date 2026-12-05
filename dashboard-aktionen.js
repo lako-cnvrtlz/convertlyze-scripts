@@ -25,8 +25,8 @@
     del: 'Löschen',
     delYes: 'Jetzt löschen',
     cancel: 'Abbrechen',
-    restartBar: 'Mit gleichen Eingaben neu starten',
-    restartQ: 'Neu starten',
+    restart: 'Neu starten',
+    restartLong: 'Mit gleichen Eingaben neu starten',
     askPlain: 'Eintrag löschen? Er verschwindet aus deiner Liste. Dein Kontingent ändert sich dadurch nicht.',
     askRestart: 'Du kannst die Strategie auch mit den gleichen Eingaben neu starten, statt sie zu löschen. ' +
       'Wenn du sie löschst, verschwindet sie aus deiner Liste. Dein Kontingent ändert sich dadurch nicht.',
@@ -151,7 +151,7 @@
     var bar = node('div', '', { 'class': 'cvz-akt', 'data-cvz-aktion': 'leiste' });
     var restartBtn = null;
     if (canRestart) {
-      restartBtn = button(T.restartBar, T.restartBar + ': ' + topic);
+      restartBtn = button(T.restart, T.restartLong + ': ' + topic);
       bar.appendChild(restartBtn);
     } else if (session.restart_hint === 'abgelaufen') {
       bar.appendChild(node('p', T.expired, { 'class': 'cvz-akt-hint' }));
@@ -234,7 +234,7 @@
       bar.style.display = 'none';
       question = node('div', '', { 'class': 'cvz-akt', role: 'group', 'aria-label': T.del + ': ' + topic, 'data-cvz-aktion': 'rueckfrage' });
       question.appendChild(node('p', canRestart ? T.askRestart : T.askPlain));
-      var restartQ = canRestart ? button(T.restartQ, T.restartBar + ': ' + topic) : null;
+      var restartQ = canRestart ? button(T.restart, T.restartLong + ': ' + topic) : null;
       var yes = button(T.delYes, T.delYes + ': ' + topic);
       var cancel = button(T.cancel);
       if (restartQ) { restartQ.addEventListener('click', doRestart); question.appendChild(restartQ); }
