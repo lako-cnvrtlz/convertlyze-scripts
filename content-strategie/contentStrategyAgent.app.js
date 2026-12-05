@@ -108,7 +108,7 @@
       '#cvz-content-strategy-agent input[type="text"]:focus,',
       '#cvz-content-strategy-agent select:focus,',
       '#cvz-content-strategy-agent textarea:focus{border-color:var(--cvz-teal);}',
-      '#cvz-content-strategy-agent select option{background:#1a2233;color:var(--cvz-text);}',
+      '#cvz-content-strategy-agent select option{background:#1a2233;color:var(--cvz-text);}' + '#cvz-content-strategy-agent select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}',
       // NEU: Gruppen-Überschriften im Dropdown (Angebotstyp). Ohne Regel zeichnet der Browser sie weiß auf hellem Grund, kaum lesbar.
       // Dunkler als die Einträge, damit sie als Überschrift erkennbar sind, mit ausreichendem Kontrast.
       '#cvz-content-strategy-agent select optgroup{background:#0f1521;color:#9aa7b8;font-style:normal;font-weight:700;}',
@@ -379,7 +379,7 @@
       '.cvz-cs-anchor-nav a:focus-visible{outline:2px solid #4fd1c5;outline-offset:-2px;}',
       '@media(max-width:600px){.cvz-cs-anchor-nav a{font-size:12px;padding:12px 14px;}}',
       '.cvz-cs-anchor-select{display:none;}',
-      '@media(max-width:600px){.cvz-cs-anchor-inner{display:none !important;}.cvz-cs-anchor-select{display:block;box-sizing:border-box;width:100% !important;max-width:100%;margin:8px 0;padding:10px 12px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);font-size:14px;}}',
+      '@media(max-width:600px){.cvz-cs-anchor-inner{display:none !important;}.cvz-cs-anchor-select{display:block;box-sizing:border-box;width:100% !important;max-width:100%;margin:8px 0;padding:10px 12px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);font-size:14px;-webkit-appearance:none;appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}}',
       '.cvz-cs-group-label{margin:28px 0 -8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8b949e;font-weight:600;}',
       '.cvz-cs-group-fold{margin:24px 0 0;border:1px solid var(--cvz-border);background:var(--cvz-surface);}',
       '.cvz-cs-group-fold>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 16px;font-weight:600;color:var(--cvz-heading);}','.cvz-cs-group-fold>summary::-webkit-details-marker{display:none;}','.cvz-cs-group-fold>summary::before{content:"\\25B8";flex-shrink:0;color:var(--cvz-teal);font-size:14px;}','.cvz-cs-group-fold[open]>summary::before{content:"\\25BE";}',
