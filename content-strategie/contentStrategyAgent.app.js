@@ -5242,7 +5242,7 @@
     if (!cmp) return null;
     var box = el('div', { class: 'cvz-cs-cmp' + (compact ? ' is-compact' : '') });
     box.appendChild(el('p', { class: 'cvz-cs-brief-label' }, ['Vergleich mit den Top-Seiten zu „' + cmp.keyword + '“', tip('Der Server hat bei Google nach dem Suchbegriff dieser Seite gesucht, die ersten drei Seiten anderer Anbieter und eure Seite abgerufen und inhaltlich vergleichen lassen. Jeder Befund ist mit einem wörtlichen Zitat belegt, das der Server im abgerufenen Text geprüft hat. Befunde ohne Beleg fallen weg. Verglichen wird, was die Seiten inhaltlich bieten: Länge und Anzahl der Überschriften sind kein Ranking-Kriterium und werden nicht bewertet.', 'Wie entsteht der Vergleich?')]));
-    if (cmp.status !== 'ok') { box.appendChild(el('p', { class: 'cvz-cs-hint' }, [cmp.note || 'Kein Vergleich möglich.'])); return box; }
+    if (cmp.status !== 'ok') { box.appendChild(el('p', { class: 'cvz-cs-hint' }, [cmp.note || 'Kein Vergleich möglich.'])); var pfE = !compact && window.CVZ_CS_FINDINGS ? window.CVZ_CS_FINDINGS.card(el, state.planResult, cmp.ref) : null; if (pfE) box.appendChild(pfE); return box; }
     var compName = function (i) { var c = cmp.competitors[i - 1]; return c ? 'Platz ' + c.position + ', ' + c.domain : 'Top-Seite ' + i; };
     if (cmp.search_intent) {
       var si = cmp.search_intent;
@@ -5277,7 +5277,7 @@
     }
     if (!cmp.gaps.length && !cmp.depth.length && !cmp.actions.length) box.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Keine belegten inhaltlichen Lücken gefunden. Eure Seite deckt ab, was die Top-Seiten behandeln.']));
     // GEÄNDERT: keine Tabelle mit Wörtern und Überschriften mehr. Länge ist kein Ranking-Kriterium und verleitete zu falschen Schlüssen.
-    if (!compact) box.appendChild(el('p', { class: 'cvz-cs-hint' }, [cmp.note]));
+    if (!compact) box.appendChild(el('p', { class: 'cvz-cs-hint' }, [cmp.note])); var pfB = !compact && window.CVZ_CS_FINDINGS ? window.CVZ_CS_FINDINGS.card(el, state.planResult, cmp.ref) : null; if (pfB) box.appendChild(pfB); // Befund: Abruf, JavaScript, Aufbau
     return box;
   }
 
