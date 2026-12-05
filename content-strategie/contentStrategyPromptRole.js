@@ -20,7 +20,7 @@
     style.id = STYLE_ID;
     style.textContent = [
       '.cvz-cs-prompt-role{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 0;}',
-      '.cvz-cs-prompt-role select{min-height:44px;max-width:100%;box-sizing:border-box;padding:6px 10px;font:inherit;font-size:14px;color:inherit;background:var(--cvz-surface);border:1px solid var(--cvz-border-strong);border-radius:0;}',
+      '.cvz-cs-prompt-role select{min-height:44px;max-width:100%;box-sizing:border-box;padding:6px 34px 6px 10px;font:inherit;font-size:14px;color:inherit;background-color:var(--cvz-surface);border:1px solid var(--cvz-border-strong);border-radius:0;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}',
       '.cvz-cs-prompt-role select:focus-visible{outline:2px solid var(--cvz-teal);outline-offset:2px;}',
       '.cvz-cs-prompt-role-move{font-size:13px;overflow-wrap:anywhere;}',
     ].join('');
