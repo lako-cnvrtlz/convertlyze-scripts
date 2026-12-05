@@ -3,8 +3,7 @@
   if (window.CVZ_CS_OVERVIEW) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Der Abschnitt "Content-Plan & Flow" als Übersicht (SPEC-022 Scheibe 6): Zwei Ansichten, Conversion-Pfad (erste Ansicht auf jeder Breite) und
-  // Content-Diagramm. Der Pfad ersetzt die frühere Seitenliste: je Kaufphase ein Pfeil, daneben die Karten aller Seiten der Phase. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen der Filter
-  // "Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung", ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
+  // Content-Diagramm. Der Pfad ersetzt die frühere Seitenliste: je Kaufphase ein Pfeil, daneben die Karten aller Seiten der Phase. Knoten tragen kleine Marker (Zuerst oder Später, Kernlücke, Kannibalisierung, Link fehlt, Zielgruppe). Über dem Diagramm stehen ein Rollenfilter (Seiten anderer Rollen werden abgeblendet) und eine Legende, die nur die
   // vorkommenden Marker erklärt. Bei Kannibalisierung zeigt der Marker, was mit der Seite passiert (soll für die Anfrage ranken, abgrenzen, zusammenlegen), damit eine
   // empfohlene Seite nicht widersprüchlich wirkt. Unter dem Diagramm stehen Legende und Conversion-Pfad (je Kaufphase ein Pfeil links, die Seiten rechts, dann die Zielaktion); der Pfad ist
   // im Diagramm hervorgehoben. Ein Klick auf einen Knoten zeigt dieselbe Seitenkarte wie die Liste (renderPageCard des Hauptskripts) im Panel unter dem Diagramm,
@@ -136,7 +135,6 @@
     (Array.isArray(result && result.supporting_pages) ? result.supporting_pages : []).forEach(function (p, i) { f.roles[i] = p && Array.isArray(p.audience_roles) ? p.audience_roles : []; });
     return f;
   }
-  function hasIssue(f, ref) { return !!(f.gap[ref] || f.cann[ref] || f.orphan[ref]); }
 
   // Kannibalisierung: Der Marker nennt die Aktion des Servers. "Soll ranken" ist keine Warnung (Marker kurz, die Legende sagt "soll für die Anfrage ranken"), die anderen schon. Ohne Aktion (ältere Berichte) "Kannibalisierung".
   var CANN_MARKS = {
@@ -217,9 +215,9 @@
     var diagramView = el('div', { class: 'cvz-cs-plan-view cvz-ov-diagram' });
     var btnList = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Conversion-Pfad']);
     var btnDiagram = el('button', { type: 'button', class: 'cvz-cs-plan-tab' }, ['Content-Diagramm']);
-    var current = 'list'; // der Pfad ist überall die erste Ansicht (Lako 03.12.2026)
+    var current = isMobile() ? 'list' : 'diagram'; // Desktop: Diagramm zuerst, Smartphone: Conversion-Pfad (Lako 06.12.2026)
     var built = false, flowRoot = null, panel = null, roleNote = null, roleBar = null;
-    var filterOn = false, roleSel = '';
+    var roleSel = '';
 
     function jump(ref) { show('list'); ctx.openPageCard(ref); }
 
@@ -253,7 +251,6 @@
           if (h) g.appendChild(holder);
         }
         g.classList.toggle('cvz-ov-path-node', !!(chainRefs[ref] || (ref === -1 && chain.length > 0)));
-        g.style.display = filterOn && ref >= 0 && !hasIssue(f, ref) ? 'none' : '';
         g.classList.toggle('cvz-ov-dim', !!roleSel && ref >= 0 && (f.roles[ref] || []).indexOf(roleSel) === -1);
       });
     }
@@ -641,16 +638,13 @@
       if (!diagramView.isConnected) return false; // das Diagramm braucht zum Einpassen eine sichtbare Fläche
       built = true;
       var bar = el('div', { class: 'cvz-ov-bar' });
-      var fbtn = el('button', { type: 'button', 'aria-pressed': 'false' }, ['Nur Seiten mit Lücke, Kannibalisierung oder ohne interne Verlinkung']);
-      fbtn.addEventListener('click', function () { filterOn = !filterOn; fbtn.setAttribute('aria-pressed', filterOn ? 'true' : 'false'); applyState(); });
-      bar.appendChild(fbtn);
       var rows = result.audience_matrix && Array.isArray(result.audience_matrix.rows) ? result.audience_matrix.rows : [];
       if (rows.length > 0) {
         var sel = el('select', { class: 'cvz-ov-role', id: 'cvz-ov-role-sel', 'aria-label': 'Rolle' }, [el('option', { value: '' }, ['Alle Rollen'])].concat(rows.map(function (r) { return el('option', { value: String(r.rolle || '') }, [String(r.rolle || '')]); })));
         sel.addEventListener('change', function () { roleSel = sel.value; applyState(); paintRoleNote(); });
         bar.appendChild(sel);
       }
-      diagramView.appendChild(bar);
+      if (bar.firstChild) diagramView.appendChild(bar);
       roleBar = bar;
       // Reihenfolge: Diagramm, darunter die Karte des angeklickten Knotens, dann die Legende.
       flowRoot = ctx.renderFlow(sessionId, result, ctx.session);
@@ -698,7 +692,7 @@
     btnDiagram.addEventListener('click', function () { show('diagram', true); });
     ctx.state.showPlanView = show;
     var planSwitch = el('div', { class: 'cvz-cs-plan-switch' }, [
-      el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, [btnList, btnDiagram]),
+      el('div', { class: 'cvz-cs-plan-tabs', role: 'group', 'aria-label': 'Ansicht des Content-Plans' }, current === 'diagram' ? [btnDiagram, btnList] : [btnList, btnDiagram]),
       el('p', { class: 'cvz-cs-hint' }, ['Der Conversion-Pfad zeigt alle Seiten nach Kaufphase, ein Klick öffnet die Karte. Im Diagramm siehst und bearbeitest du die Verbindungen, Marker zeigen, wo etwas fehlt.']),
     ]);
     ctx.state.openInFlow = function (nodeId) {

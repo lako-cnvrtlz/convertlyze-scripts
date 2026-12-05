@@ -646,7 +646,7 @@
       '@media(max-width:600px){',
         '.cvz-cs-table.cvz-cs-table-cards thead{display:none;}',
         '.cvz-cs-table.cvz-cs-table-cards tr{display:block;border:1px solid var(--cvz-border);border-radius:0;margin-bottom:10px;padding:10px;}',
-        '.cvz-cs-table.cvz-cs-table-cards td{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:none;font-size:13px;}',
+        '.cvz-cs-table.cvz-cs-table-cards td{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere;padding:4px 0;border-bottom:none;font-size:13px;}',
         '.cvz-cs-table.cvz-cs-table-cards td::before{content:attr(data-label);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-muted);flex-shrink:0;padding-top:1px;}',
       '}',
 
@@ -6026,7 +6026,7 @@
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['1. Wo stehst du heute?']));
     out.push(el('div', { class: 'cvz-cs-vis-grid' }, [
       visBlock('google', 'Wofür eure Domain heute rankt', [googleScopeNote(result), renderCurrentStateSection(result.current_state)]),
-      visBlock('ki', 'Wirst du in KI-Antworten genannt?', [renderVisibilitySection(session)]),
+      visBlock('ki', 'Wirst du in KI-Antworten genannt?', [renderVisibilitySection(session) || geoPromptTestsBlock(geo) || el('p', { class: 'cvz-cs-hint' }, ['Für diese Strategie liegt keine Messung der Testfragen vor.'])]),
     ]));
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['2. Wer besetzt das Thema statt dir?']));
     var q2 = geoSerpQuery(geo, result); // Keyword steht in den Überschriften statt versteckt in einer Zeile
@@ -6038,7 +6038,6 @@
       : null;
     out.push(visBlock('google', q2 ? 'Google zu ' + geoQuoted(q2) + ': KI-Antwort und klassische Treffer' : 'Google: KI-Antwort und klassische Treffer', geo && geo.serp_error ? [geoQueryLine(geo, result), el('p', { class: 'cvz-cs-hint' }, [geo.serp_error])] : [geoQueryLine(geo, result), listsNote, aioBlock, serpBlock, geoCompetitorBlock(geo)]));
     out.push(visBlock('ki', 'Google-KI-Antworten im Überblick: Diese Domains werden am häufigsten verlinkt', [geoPortalsBlock(geo, result)]));
-    out.push(visBlock('ki', 'Deine Testfragen an KI-Assistenten: Wer wird verlinkt?', [geoPromptTestsBlock(geo)]));
     out.push(el('h4', { class: 'cvz-cs-vis-q' }, ['3. Was du jetzt tun kannst']));
     out.push(visBlock('beides', 'Auf deinen Seiten: Formate, die gern verlinkt werden', [
       geo && geo.citation_strategy_note ? renderProse(geo.citation_strategy_note, 'cvz-cs-citation-note') : null,
