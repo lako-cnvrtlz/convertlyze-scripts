@@ -1883,7 +1883,7 @@
           window.open(strategySessionUrl(s.id), '_blank', 'noopener');
         });
       }
-      el.appendChild(row);
+      if (window.CVZ_DASH_ACTIONS) window.CVZ_DASH_ACTIONS.mountStrategyRow(s, row, { apiBase: CONFIG.pageAgentApiBase, getToken: getFreshMemberToken, pageUrl: strategySessionUrl, state: state, pageSize: CONFIG.PAGE_SIZE, rerender: function (p) { if (state.strategySessions.length) renderStrategyPage(p); else renderStrategyTabFromCache(); }, navigate: function (u) { window.location.href = u; } }); el.appendChild(row);
     });
     updateGenericPaginationInfo('cvz-s-pagination', 'cvz-s-pageinfo', 'cvz-s-prev', 'cvz-s-next', state.strategyPage, state.strategyTotalPages);
   }
