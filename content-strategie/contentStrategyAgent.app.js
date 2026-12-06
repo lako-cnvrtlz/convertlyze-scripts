@@ -4879,7 +4879,7 @@
   function leadMagnetsEmptyText(result) {
     var gaps = (result.funnel_check && result.funnel_check.gap_phases) || [];
     var st = result.lead_magnets_status;
-    if (st === 'fehler') return 'Die Vorschläge konnten in diesem Lauf nicht erzeugt werden (Zeitüberschreitung oder technischer Fehler). Befund und Aufgaben oben gelten trotzdem.';
+    if (st === 'fehler') return 'Die Vorschläge konnten in diesem Lauf nicht erzeugt werden. ' + ({ zeit: 'Die KI hat auch beim zweiten Versuch zu lange gebraucht.', abgeschnitten: 'Die Antwort der KI war auch beim zweiten Versuch zu lang und wurde abgeschnitten.', format: 'Die KI hat auch beim zweiten Versuch keine verwertbare Antwort geliefert.', technisch: 'Beim Abruf der KI ist auch beim zweiten Versuch ein technischer Fehler aufgetreten.' }[result.lead_magnets_error] || 'Mögliche Gründe: Zeitüberschreitung oder technischer Fehler.') + ' Das betrifft alle Phasen. Befund und Aufgaben oben gelten trotzdem.';
     if (st === 'verworfen') return 'Die KI hat Vorschläge gemacht, aber keiner hat die Prüfung bestanden, zum Beispiel weil er keine echte Kundenfrage beantwortete oder etwas voraussetzte, das dein Angebot nicht kann. Lieber kein Vorschlag als ein erfundener.' + (gaps.length > 0 ? ' Für die Lücken helfen die Aufgaben unter „Zu tun“.' : '');
     if (gaps.length === 0) return 'Keine zusätzlichen Vorschläge nötig: Jede Phase bis zum Vergleich hat schon einen Zwischenschritt. Arbeite die Aufgaben unter „Zu tun“ ab.';
     if (st === 'keine') return 'Für die Lücken hat die KI keinen passenden Vorschlag gefunden. Die Aufgaben unter „Zu tun“ zeigen, welche Seiten du aufwerten kannst.';
