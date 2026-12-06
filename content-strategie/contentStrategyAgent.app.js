@@ -6072,6 +6072,7 @@
   }
 
   function renderRoadmapSection(roadmap, result) {
+    var ms = window.CVZ_CS_MEASURES ? window.CVZ_CS_MEASURES.build({ el: el, result: result, openPageCard: openPageCard, phaseColors: FLOW_PHASE_COLORS, renderProse: renderProse }) : null; if (ms) return ms; // SPEC-033: Maßnahmen aus dem Plan, ohne Skript oder ohne measures_plan die bisherige Ansicht
     var box = el('div', { class: 'cvz-cs-roadmap' });
     if (!roadmap) return box;
     var hasAnyItem = ROADMAP_BUCKETS.some(function (b) { return roadmap[b.key] && roadmap[b.key].length > 0; });
