@@ -1024,7 +1024,7 @@
     // NEU: Strategie-Ziel aus dem Startformular gehört zu jedem Entwurf, sonst fehlt es nach dem Wiederherstellen.
     if (data && state.strategyGoal) data.strategyGoal = state.strategyGoal;
     if (data && state.existingMagnets) data.existingMagnets = state.existingMagnets; // NEU: vorhandene Lead-Magneten
-    if (data && state.productProfile) data.productProfile = state.productProfile; // NEU (Produktprofil): bestätigte Fassung
+    if (data && state.productProfile) data.productProfile = state.productProfile; if (data && state.support) data.support = state.support; // NEU (Produktprofil): bestätigte Fassung
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, userId: state.userId, savedAt: Date.now(), step: step, data: data }));
     } catch (e) { /* Speicher voll oder blockiert: ohne Entwurf weiter */ }
@@ -1057,7 +1057,7 @@
     var d = draft.data;
     state.strategyGoal = d.strategyGoal || null;
     state.existingMagnets = d.existingMagnets || null;
-    state.productProfile = d.productProfile || null; // NEU (Produktprofil)
+    state.productProfile = d.productProfile || null; state.support = d.support || null; // NEU (Produktprofil)
     if (draft.step === 'validation') {
       state.productUrl = d.productUrl || '';
       state.wizardSteps = wizardStepsFor(d.trackerTopicId, d.domain);
@@ -1707,7 +1707,7 @@
 
   function startTopicValidation(topic, domain, trackerTopicId) {
     state.wizardSteps = wizardStepsFor(trackerTopicId, domain);
-    state.productProfile = null; // NEU (Produktprofil): ein neuer Start beginnt ohne Profil der vorigen Strategie
+    state.productProfile = null; state.support = null; // NEU (Produktprofil, Hilfeseiten): ein neuer Start beginnt ohne Profil der vorigen Strategie
     renderValidating(topic);
     // GEÄNDERT: jeder Versuch hat ein eigenes Zeitlimit von 70 Sekunden. Nach einem Verbindungsabbruch wird einmal
     // automatisch wiederholt. Scheitert es endgültig, bleiben Thema und Domain erhalten.
@@ -2343,7 +2343,7 @@
         // NEU (Lead-Magneten): was es schon gibt, damit es nicht noch einmal vorgeschlagen wird.
         existing_magnets: state.existingMagnets || undefined,
         // NEU (Produktprofil): vom Kunden bestätigt. Ohne Profil (übersprungen, keine Domain) läuft alles wie bisher.
-        product_profile: state.productProfile || undefined,
+        product_profile: state.productProfile || undefined, support_areas: state.support && state.support.areas.length > 0 ? state.support.areas : undefined, support_areas_none: state.support && state.support.none ? true : undefined, // SPEC-034: Hilfeseiten
         prompt_plan_id: planExtra ? planExtra.prompt_plan_id : undefined,
         selected_prompts: planExtra ? planExtra.selected_prompts : undefined,
         // NEU: nur im Tracker-Pfad (sonst stecken die Kundenfragen schon in der bestätigten Zielgruppe des Plans)
@@ -4972,7 +4972,7 @@
       clear(holder);
       if (!funnel || !funnel.phases) { holder.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Für diesen Bericht liegt kein Befund vor.'])); return; }
       if (funnel.summary) holder.appendChild(el('p', { class: 'cvz-cs-hint' }, [funnel.summary]));
-      var cannibal = renderCannibalization(result.cannibalization); // NEU: zuerst aufräumen, dann bauen
+      var cannibal = renderCannibalization(result.cannibalization); if (window.CVZ_CS_SUPPORT) cannibal = window.CVZ_CS_SUPPORT.decorate(el, result, cannibal); // NEU: zuerst aufräumen, dann bauen (SPEC-034: Block Produkt-Hilfe)
       if (cannibal) holder.appendChild(cannibal);
       var gaps = renderBuildGaps(funnel, magnets);
       var tasks = renderBuildTasks(funnel);
@@ -8028,8 +8028,8 @@
   }
 
   function continueAfterProfile(ctx) {
-    if (ctx.trackerTopicId) startGeneration(ctx.topic, ctx.domain, ctx.validationId, ctx.trackerTopicId, null, ctx.customerQuestions);
-    else startAudienceStep(ctx.topic, ctx.domain, ctx.validationId, ctx.originalTopic);
+    var next = function () { if (ctx.trackerTopicId) startGeneration(ctx.topic, ctx.domain, ctx.validationId, ctx.trackerTopicId, null, ctx.customerQuestions); else startAudienceStep(ctx.topic, ctx.domain, ctx.validationId, ctx.originalTopic); };
+    if (window.CVZ_CS_SUPPORT) window.CVZ_CS_SUPPORT.ask({ state: state, el: el, clear: clear, apiFetch: apiFetch, renderStepper: renderStepper, renderQuotaBanner: renderQuotaBanner, busy: function (t) { renderBusy(t, '', stepNo('Produkt bestätigen')); }, steps: state.wizardSteps || STEPS_FULL, stepIndex: stepNo('Produkt bestätigen'), host: profileDomain(ctx.domain, ctx.trackerTopicId), nextLabel: ctx.trackerTopicId ? 'Strategie erstellen' : 'Weiter zur Zielgruppe', back: function () { startProfileStep(ctx); } }, next); else next();
   }
 
   // ctx: { topic, domain, validationId, originalTopic, trackerTopicId, customerQuestions, validationResult }
