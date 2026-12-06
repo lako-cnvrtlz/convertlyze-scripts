@@ -8,9 +8,46 @@
   // Gibt build null zurück (alter Bericht ohne measures_plan oder dieses Skript fehlt), zeigt das Hauptskript die bisherige Ansicht.
   // Die Klassen der bisherigen Maßnahmen-Ansicht bleiben, damit Aussehen und Barrierefreiheit gleich sind. Texte gehen nur als Textknoten in die Seite.
 
+  var current = null; // Plan und Wurzel des zuletzt gebauten Abschnitts, die Karten lesen daraus ihre Zeile
+  var observer = null;
+
+  // Zeile "Maßnahmen: n" an der Seitenkarte (SPEC-033 AK-6). n kommt vom Server (per_page), der Sprung führt zur ersten Maßnahme der Seite.
+  function jumpTo(box, ref) {
+    var item = box.querySelector('.cvz-cs-roadmap-item[data-ref="' + ref + '"]');
+    if (!item) return;
+    var node = item.parentNode;
+    while (node && node !== box) { if (node.tagName === 'DETAILS') node.open = true; node = node.parentNode; }
+    if (typeof item.scrollIntoView === 'function') item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    item.classList.add('cvz-cs-flash'); // vorhandene Markierung des Hauptskripts
+    setTimeout(function () { item.classList.remove('cvz-cs-flash'); }, 1600);
+  }
+  function decorate(card, ref) {
+    if (!current || card.getAttribute('data-cvz-ms') === '1') return;
+    var n = current.plan.per_page && current.plan.per_page[String(ref)];
+    if (!n) return;
+    card.setAttribute('data-cvz-ms', '1');
+    var a = current.el('a', { href: '#', class: 'cvz-cs-measures-line' }, ['Maßnahmen: ' + n + ' (zur ersten Maßnahme)']);
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); jumpTo(current.box, ref); });
+    var host = card.querySelector('.cvz-cs-page-acc-body') || card;
+    host.insertBefore(current.el('p', { class: 'cvz-cs-measures-line-wrap' }, [a]), host.firstChild);
+  }
+  function scan() {
+    if (!current) return;
+    var cards = document.querySelectorAll('details.cvz-cs-page-acc[data-ref], .cvz-cs-conversion-card');
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      decorate(c, c.classList.contains('cvz-cs-conversion-card') ? -1 : Number(c.getAttribute('data-ref')));
+    }
+  }
+  function watch() {
+    if (observer || typeof MutationObserver !== 'function') return;
+    observer = new MutationObserver(scan);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
   function build(ctx) {
     var plan = ctx && ctx.result && ctx.result.measures_plan;
-    if (!plan || !Array.isArray(plan.groups)) return null;
+    if (!plan || !Array.isArray(plan.groups)) { current = null; return null; }
     var el = ctx.el;
     var box = el('div', { class: 'cvz-cs-roadmap' });
     var groups = plan.groups.filter(function (g) { return g && g.items && g.items.length > 0; });
@@ -49,6 +86,9 @@
       fold.appendChild(list);
       box.appendChild(fold);
     });
+    current = { plan: plan, box: box, el: el };
+    watch();
+    scan();
     return box;
   }
 
