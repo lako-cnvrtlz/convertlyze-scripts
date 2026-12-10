@@ -17,6 +17,8 @@
  *   block(topicId, promptId, query)                   Element für die aufgeklappte Kernfrage oder null
  *   coverage(keywordCoverage)                         Element für den Fan-out-Tab oder null
  *   frameLabel(run)                                   "Mit Kontext" für Antworten der Formulierung, sonst null
+ *   Bearbeiten, Löschen und Ergänzen der Formulierung "mit Kontext" direkt im Block (SPEC-035, Story 5). Löschen
+ *   braucht einen zweiten Klick, damit kein Browser-Dialog nötig ist. Prüfen und Versionieren macht der Server.
  *   askedText(run, data)                              gestellter Text dieser Antwort aus data.frame_texts, sonst null
  *
  * Formulierungen (SPEC-035, Story 2): Hat die Kernfrage eine Formulierung "mit Kontext", zeigt der Block oben den
@@ -61,6 +63,16 @@
       return h.text + ': Hauptformulierung ' + pct(h.haupt_rate) + ', mit Kontext ' + pct(h.kontext_rate) + ' Nennungsquote.';
     },
   };
+  TEXT.edit = 'Bearbeiten';
+  TEXT.del = 'Löschen';
+  TEXT.delSure = 'Wirklich löschen?';
+  TEXT.add = 'Formulierung mit Kontext ergänzen';
+  TEXT.save = 'Speichern';
+  TEXT.cancel = 'Abbrechen';
+  TEXT.frameHint = '15 bis 40 Wörter: zuerst Rolle oder Situation, dann die Frage.';
+  var editing = {};   // Thema|Kernfrage -> {frameId, text} während Bearbeiten oder Ergänzen
+  var sureDel = {};   // Thema|Kernfrage -> true nach dem ersten Klick auf Löschen
+  var errors = {};    // Thema|Kernfrage -> Fehlertext der letzten Aktion
   var SWITCH = [['beide', 'Beide'], ['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
 
   function pct(v) { return (v === null || v === undefined) ? 'keine Daten' : String(v).replace('.', ',') + ' %'; }
@@ -131,6 +143,83 @@
     return row;
   }
 
+  function redrawFor(k2) { var l = last[k2] || {}; if (typeof l.onDone === 'function') l.onDone(); }
+
+  function button(cls, text, attr, onClick) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    b.setAttribute(attr, '');
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function mutate(topicId, promptId, query, method, url, body) {
+    var k2 = topicId + '|' + promptId, l = last[k2] || {};
+    if (typeof l.apiFetch !== 'function') return Promise.resolve();
+    delete errors[k2];
+    return Promise.resolve()
+      .then(function () { return l.apiFetch(url, body ? { method: method, body: body } : { method: method }); })
+      .then(function () {
+        delete editing[k2];
+        delete sureDel[k2];
+        Object.keys(cache).forEach(function (k) { if (k.indexOf(k2 + '|') === 0) delete cache[k]; });
+        return load(l.apiFetch, topicId, promptId, query, l.onDone);
+      })
+      .catch(function (e) {
+        errors[k2] = (e && e.message) || 'Die Formulierung konnte nicht gespeichert werden.';
+        redrawFor(k2);
+      });
+  }
+
+  function frameEditor(topicId, promptId, query) {
+    var k2 = topicId + '|' + promptId, ed = editing[k2];
+    var box = el('div', 'cvz-prompt-frame-edit');
+    var ta = el('textarea', 'cvz-create-input');
+    ta.rows = 3;
+    ta.style.width = '100%';
+    ta.value = ed.text || '';
+    ta.setAttribute('data-cvz-frame-text', '');
+    ta.setAttribute('aria-label', 'Formulierung mit Kontext');
+    ta.addEventListener('input', function () { ed.text = ta.value; });
+    box.appendChild(ta);
+    box.appendChild(el('p', 'cvz-card-placeholder-text', TEXT.frameHint));
+    var base = '/topics/' + encodeURIComponent(topicId) + '/prompts/' + encodeURIComponent(promptId) + '/frames';
+    box.appendChild(button('cvz-retry-btn', TEXT.save, 'data-cvz-frame-save', function () {
+      if (!(ed.text || '').trim()) return;
+      if (ed.frameId) mutate(topicId, promptId, query, 'PATCH', base + '/' + encodeURIComponent(ed.frameId), { frame_text: ed.text.trim() });
+      else mutate(topicId, promptId, query, 'POST', base, { frame_text: ed.text.trim() });
+    }));
+    box.appendChild(document.createTextNode(' '));
+    box.appendChild(button('cvz-archive-btn', TEXT.cancel, 'data-cvz-frame-cancel', function () {
+      delete editing[k2]; delete errors[k2]; redrawFor(k2);
+    }));
+    return box;
+  }
+
+  function frameActions(topicId, promptId, query, f) {
+    var k2 = topicId + '|' + promptId;
+    var row = el('div', null);
+    row.appendChild(button('cvz-archive-btn', TEXT.edit, 'data-cvz-frame-edit', function () {
+      editing[k2] = { frameId: f.id, text: f.text }; delete sureDel[k2]; redrawFor(k2);
+    }));
+    row.appendChild(document.createTextNode(' '));
+    row.appendChild(button('cvz-archive-btn', sureDel[k2] ? TEXT.delSure : TEXT.del, 'data-cvz-frame-delete', function () {
+      if (!sureDel[k2]) { sureDel[k2] = true; redrawFor(k2); return; }
+      mutate(topicId, promptId, query, 'DELETE',
+        '/topics/' + encodeURIComponent(topicId) + '/prompts/' + encodeURIComponent(promptId) + '/frames/' + encodeURIComponent(f.id));
+    }));
+    return row;
+  }
+
+  function addPart(wrap, topicId, promptId, query) {
+    var k2 = topicId + '|' + promptId;
+    if (editing[k2]) wrap.appendChild(frameEditor(topicId, promptId, query));
+    else wrap.appendChild(button('cvz-archive-btn', TEXT.add, 'data-cvz-frame-add', function () {
+      editing[k2] = { frameId: null, text: '' }; redrawFor(k2);
+    }));
+    if (errors[k2]) wrap.appendChild(el('p', 'cvz-create-error', errors[k2]));
+  }
+
   function framesPart(wrap, data, topicId, promptId, query) {
     wrap.appendChild(el('p', 'cvz-changelog-guided-label', TEXT.framesHeading));
     wrap.appendChild(switchRow(topicId, promptId, query));
@@ -145,8 +234,12 @@
       var head = el('span', 'cvz-changelog-guided-label', f.label);
       li.appendChild(head);
       if (f.is_new) li.appendChild(el('span', 'cvz-persona-chip', TEXT.newTag));
-      li.appendChild(el('div', null, f.text));
+      var k2 = topicId + '|' + promptId;
+      if (f.frame === 'kontext' && editing[k2] && editing[k2].frameId === f.id) li.appendChild(frameEditor(topicId, promptId, query));
+      else li.appendChild(el('div', null, f.text));
       li.appendChild(el('div', 'cvz-card-placeholder-text', TEXT.stats(f)));
+      if (f.frame === 'kontext' && f.id && !(editing[k2] && editing[k2].frameId === f.id)) li.appendChild(frameActions(topicId, promptId, query, f));
+      if (f.frame === 'kontext' && errors[k2]) li.appendChild(el('p', 'cvz-create-error', errors[k2]));
       list.appendChild(li);
     });
     wrap.appendChild(list);
@@ -167,10 +260,12 @@
     if (!data) return null;
     var fo = data.fan_out;
     var hasFrames = (data.frames || []).length >= 2;
-    if (!hasFrames && (!fo || !fo.runs_total)) return null;
+    var canAdd = (data.frames || []).length === 1;   // nur Hauptformulierung: Ergänzen anbieten
+    if (!hasFrames && !canAdd && (!fo || !fo.runs_total)) return null;
     var wrap = el('div', 'cvz-prompt-fanout');
     wrap.style.marginTop = '12px';
     if (hasFrames) framesPart(wrap, data, topicId, promptId, query);
+    else if (canAdd) addPart(wrap, topicId, promptId, query);
     if (!fo || !fo.runs_total) return wrap;
     wrap.appendChild(el('p', 'cvz-changelog-guided-label', TEXT.heading));
     if (!fo.web_search) {
