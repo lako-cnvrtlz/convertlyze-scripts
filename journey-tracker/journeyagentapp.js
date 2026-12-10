@@ -3117,8 +3117,8 @@
     state.createDraft.topicText = topicText;
     state.createDraft.offerUrl = ((urlInput && urlInput.value) || '').trim();
 
-    if (!topicText) {
-      state.createError = 'Bitte Thema ausfüllen.';
+    var salesError = window.CvzSalesQuestions && window.CvzSalesQuestions.error(state.createDraft); if (!topicText || salesError) {
+      state.createError = topicText ? salesError : 'Bitte Thema ausfüllen.';
       render();
       return;
     }
@@ -3250,7 +3250,7 @@
             seed_keyword: topicText,
             sample_prompts: [],
             target_group: targetGroup,
-            buying_center: roles, review_prompts: !!window.CVZPromptReview,   // SPEC-028: nur mit geladenem Modul
+            buying_center: roles, review_prompts: !!window.CVZPromptReview, sales_questions: window.CvzSalesQuestions ? window.CvzSalesQuestions.values(state.createDraft) : [],   // SPEC-028 und SPEC-035: nur mit geladenem Modul
           },
         });
         newTopic = { id: topicData.topic_id, project_id: project.id, name: topicText, seed_keyword: topicText, status: topicData.status || 'collecting', opportunities_count: 0 };
@@ -4122,7 +4122,7 @@
     form.appendChild(newDomainInput);
     form.appendChild(gscWarningSlot);
     form.appendChild(topicFieldWrap);
-    form.appendChild(urlFieldWrap);
+    form.appendChild(urlFieldWrap); if (window.CvzSalesQuestions) form.appendChild(window.CvzSalesQuestions.field(state.createDraft));   // SPEC-035: Vertriebsfragen
     form.appendChild(submitBtn);
 
     // GEÄNDERT (23.09.2026): Der Ausweg ohne Rollen erscheint nur noch, wenn
