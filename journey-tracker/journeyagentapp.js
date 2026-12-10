@@ -1397,7 +1397,7 @@
       render();
       return;
     }
-    state.expandedPromptId = promptId;
+    state.expandedPromptId = promptId; if (window.CvzPromptFanOut) window.CvzPromptFanOut.load(apiFetch, state.activeTopicId, promptId, periodQuery(state.activeTopicId), render);
     if (!state.promptCitationsCache[promptId]) {
       state.loadingPromptCitations[promptId] = true;
       render();
@@ -6834,7 +6834,7 @@
     }
     var pct = Math.round((withFo / total) * 100);
     coverage.textContent = fanOutSpan(topicId, 'Last') + ': Bei ' + withFo + ' von ' + total + ' ChatGPT-Läufen (' + pct + ' %) hat ChatGPT Suchanfragen geliefert. Nur diese Läufe sind in der Auswertung.';
-    section.appendChild(coverage);
+    section.appendChild(coverage); var kwCov = window.CvzPromptFanOut && window.CvzPromptFanOut.coverage(data.keyword_coverage); if (kwCov) section.appendChild(kwCov);
     if (withFo < 10) {
       var warn = document.createElement('p');
       warn.className = 'cvz-fanout-warn';
@@ -11315,7 +11315,7 @@
         var expTd = document.createElement('td');
         expTr.className = 'cvz-pt-exp-row';
         expTd.colSpan = 5;
-        expTd.appendChild(renderPromptExpansion(prompt, changelogEntries));
+        expTd.appendChild(renderPromptExpansion(prompt, changelogEntries)); var foBlock = window.CvzPromptFanOut && window.CvzPromptFanOut.block(state.activeTopicId, prompt.id, periodQuery(state.activeTopicId)); if (foBlock) expTd.appendChild(foBlock);
         expTr.appendChild(expTd);
         tbody.appendChild(expTr);
       }
