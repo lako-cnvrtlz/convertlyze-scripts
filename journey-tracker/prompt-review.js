@@ -270,6 +270,10 @@
       roles.map(function (r) { return '<option value="' + esc(r.role_id) + '"' + (p.role_id === r.role_id ? ' selected' : '') + '>' + esc(r.rolle) + '</option>'; }).join('') + '</select>';
   }
 
+  // Herkunft eines Prompts, wo sie für den Nutzer wichtig ist (SPEC-035: Kernfragen aus den eigenen Vertriebsfragen)
+  var SOURCE_LABELS = { vertrieb: 'Aus deinen Vertriebsfragen' };
+  function sourceLabel(source) { return SOURCE_LABELS[source] || null; }
+
   function promptRow(c, p) {
     if (c.editId === p.id) {
       return '<li class="cvz-pr-item"><textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-edit-text>' + esc(c.editText) + '</textarea>' +
@@ -278,6 +282,7 @@
     }
     return '<li class="cvz-pr-item"><span>' + esc(p.text) + '</span>' +
       (roleSelect(c, p) || (p.role ? ' <span class="cvz-status-hint">Rolle: ' + esc(p.role) + '</span>' : '')) +
+      (sourceLabel(p.source) ? ' <span class="cvz-status-hint">' + esc(sourceLabel(p.source)) + '</span>' : '') +
       ' <button type="button" class="cvz-archive-btn" data-pr-edit="' + esc(p.id) + '">Bearbeiten</button>' +
       ' <button type="button" class="cvz-archive-btn" data-pr-remove="' + esc(p.id) + '">Entfernen</button></li>';
   }
@@ -390,6 +395,6 @@
   window.CVZPromptReview = {
     init: init, get ready() { return ready; }, reset: reset, listAction: listAction, isReviewStatus: isReviewStatus, statusInfo: statusInfo, listHint: listHint,
     renderPanel: renderPanel, budgetText: budgetText, entryMoveInfo: entryMoveInfo, phaseOptionLabel: phaseOptionLabel,
-    entryMoveText: entryMoveText, COMPANY_NAME_NOTE: COMPANY_NAME_NOTE,
+    entryMoveText: entryMoveText, COMPANY_NAME_NOTE: COMPANY_NAME_NOTE, sourceLabel: sourceLabel,
   };
 })();
