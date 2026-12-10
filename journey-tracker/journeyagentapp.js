@@ -9993,12 +9993,12 @@
           '<span class="cvz-pv-when cvz-pv-when-first"><span class="cvz-pv-when-date">Antwort vom ' +
             when.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + '</span>' +
             '<span class="cvz-pv-when-sub">' + when.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr \u00b7 ' +
-              (isNewest && !run._old ? 'neueste' : pvPos(eng, run)) + '</span></span>' +
+              (isNewest && !run._old ? 'neueste' : pvPos(eng, run)) + (window.CvzPromptFanOut && window.CvzPromptFanOut.frameLabel(run) ? ' \u00b7 ' + escapeHtml(window.CvzPromptFanOut.frameLabel(run)) : '') + '</span></span>' +
           '<span class="cvz-pv-status cvz-pv-status-' + st.key + '" title="' + escapeHtml(st.key === 'cited' ? GLOSSARY.quelle : st.key === 'mentioned' ? GLOSSARY.genannt + ' Hier ohne Quelle.' : GLOSSARY.praesent) + '">' + escapeHtml(st.label) +
             (run.own_domain_recommended ? ' · empfohlen' : '') + '</span>' +
         '</div>' +
         '<div class="cvz-pv-chat">' +
-          '<div class="cvz-pv-bubble-user">' + escapeHtml(prompt.prompt_text || data.prompt_text || '') + '</div>' +
+          '<div class="cvz-pv-bubble-user">' + escapeHtml((window.CvzPromptFanOut && window.CvzPromptFanOut.askedText(run, data)) || prompt.prompt_text || data.prompt_text || '') + '</div>' +
           '<div class="cvz-pv-answer cvz-prompt-answer"></div>' +
         '</div>';
       var answerEl = stage.querySelector('.cvz-pv-answer');

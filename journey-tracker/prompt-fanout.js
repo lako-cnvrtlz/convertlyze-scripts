@@ -16,6 +16,13 @@
  *                                                     (query wie periodQuery des Trackers) und ruft danach onDone auf
  *   block(topicId, promptId, query)                   Element für die aufgeklappte Kernfrage oder null
  *   coverage(keywordCoverage)                         Element für den Fan-out-Tab oder null
+ *   frameLabel(run)                                   "Mit Kontext" für Antworten der Formulierung, sonst null
+ *   askedText(run, data)                              gestellter Text dieser Antwort aus data.frame_texts, sonst null
+ *
+ * Formulierungen (SPEC-035, Story 2): Hat die Kernfrage eine Formulierung "mit Kontext", zeigt der Block oben den
+ * Umschalter "Beide / Hauptformulierung / Mit Kontext" (Standard Beide), die Zahlen der Auswahl, den Hinweis, wenn die
+ * Formulierung einen Unterschied macht, und jede Formulierung mit Text, Antworten und Quoten. Ein Klick lädt die
+ * Details mit frame=... und zeichnet neu, Fan-out und Zahlen gelten dann nur für die gewählte Formulierung.
  * Alle Texte kommen als Text in die Seite, nie als HTML. Farben und Abstände kommen aus den Klassen des Trackers.
  */
 (function () {
@@ -43,12 +50,34 @@
     covNone: 'Für dieses Thema sind keine Keywords aktiv, deshalb gibt es keinen Abgleich mit den Suchanfragen.',
     covHint: 'Ein Keyword zählt, wenn alle seine Wörter in mindestens einer Suchanfrage von ChatGPT vorkommen.',
     notSearched: 'Sucht die KI nicht: ',
+    framesHeading: 'Formulierungen dieser Frage',
+    switchLabel: 'Formulierung wählen',
+    newTag: 'neu',
+    stats: function (s) {
+      return s.answers + (s.answers === 1 ? ' Antwort' : ' Antworten') + ', Nennungsquote ' + pct(s.mention_rate) +
+        ', Verlinkungsquote ' + pct(s.link_rate);
+    },
+    hint: function (h) {
+      return h.text + ': Hauptformulierung ' + pct(h.haupt_rate) + ', mit Kontext ' + pct(h.kontext_rate) + ' Nennungsquote.';
+    },
   };
+  var SWITCH = [['beide', 'Beide'], ['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
+
+  function pct(v) { return (v === null || v === undefined) ? 'keine Daten' : String(v).replace('.', ',') + ' %'; }
 
   var cache = {};     // Schlüssel -> Antwort der Route oder null (Fehler)
   var loading = {};   // Schlüssel -> Promise
+  var selected = {};  // Thema|Kernfrage -> gewählte Formulierung im Umschalter
+  var last = {};      // Thema|Kernfrage -> {apiFetch, onDone} aus dem letzten load, damit der Umschalter neu laden kann
 
-  function key(topicId, promptId, query) { return topicId + '|' + promptId + '|' + (query || ''); }
+  function frameOf(topicId, promptId) { return selected[topicId + '|' + promptId] || 'beide'; }
+  function withFrame(query, frame) {
+    if (frame === 'beide') return query || '';
+    return (query ? query + '&' : '') + 'frame=' + encodeURIComponent(frame);
+  }
+  function key(topicId, promptId, query) {
+    return topicId + '|' + promptId + '|' + withFrame(query, frameOf(topicId, promptId));
+  }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -59,11 +88,13 @@
 
   function load(apiFetch, topicId, promptId, query, onDone) {
     if (!topicId || !promptId || typeof apiFetch !== 'function') return Promise.resolve();
+    last[topicId + '|' + promptId] = { apiFetch: apiFetch, onDone: onDone };
     var k = key(topicId, promptId, query);
+    var fullQuery = withFrame(query, frameOf(topicId, promptId));
     if (k in cache) return Promise.resolve();
     if (loading[k]) return loading[k];
     var url = '/topics/' + encodeURIComponent(topicId) + '/prompts/' + encodeURIComponent(promptId) + '/details' +
-      (query ? '?' + query : '');
+      (fullQuery ? '?' + fullQuery : '');
     loading[k] = Promise.resolve()
       .then(function () { return apiFetch(url); })
       .then(function (data) { cache[k] = data || null; })
@@ -78,12 +109,69 @@
     return loading[k];
   }
 
+  function switchRow(topicId, promptId, query) {
+    var row = el('div', 'cvz-persona-filter');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', TEXT.switchLabel);
+    row.style.margin = '4px 0 8px';
+    var current = frameOf(topicId, promptId);
+    SWITCH.forEach(function (pair) {
+      var b = el('button', 'cvz-persona-chip' + (current === pair[0] ? ' cvz-persona-chip-active' : ''), pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-cvz-frame-switch', pair[0]);
+      b.setAttribute('aria-pressed', current === pair[0] ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        selected[topicId + '|' + promptId] = pair[0];
+        var l = last[topicId + '|' + promptId] || {};
+        if (key(topicId, promptId, query) in cache) { if (typeof l.onDone === 'function') l.onDone(); return; }
+        load(l.apiFetch, topicId, promptId, query, l.onDone);
+      });
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  function framesPart(wrap, data, topicId, promptId, query) {
+    wrap.appendChild(el('p', 'cvz-changelog-guided-label', TEXT.framesHeading));
+    wrap.appendChild(switchRow(topicId, promptId, query));
+    if (data.summary) wrap.appendChild(el('p', 'cvz-fanout-coverage', TEXT.stats(data.summary)));
+    if (data.hint) wrap.appendChild(el('p', 'cvz-changelog-guided-label', TEXT.hint(data.hint)));
+    var list = el('ul', 'cvz-prompt-frames-list');
+    list.style.margin = '4px 0 12px';
+    list.style.paddingLeft = '18px';
+    data.frames.forEach(function (f) {
+      var li = el('li', null);
+      li.setAttribute('data-cvz-frame-row', f.frame);
+      var head = el('span', 'cvz-changelog-guided-label', f.label);
+      li.appendChild(head);
+      if (f.is_new) li.appendChild(el('span', 'cvz-persona-chip', TEXT.newTag));
+      li.appendChild(el('div', null, f.text));
+      li.appendChild(el('div', 'cvz-card-placeholder-text', TEXT.stats(f)));
+      list.appendChild(li);
+    });
+    wrap.appendChild(list);
+  }
+
+  function frameLabel(run) {
+    return run && run.frame === 'kontext' ? 'Mit Kontext' : null;
+  }
+
+  // Gestellter Text einer Antwort der Formulierung "mit Kontext" (frame_texts aus der Antwortliste), sonst null
+  function askedText(run, data) {
+    if (!run || run.frame !== 'kontext' || !data || !data.frame_texts) return null;
+    return data.frame_texts[run.frame_id] || null;
+  }
+
   function block(topicId, promptId, query) {
     var data = cache[key(topicId, promptId, query)];
-    var fo = data && data.fan_out;
-    if (!fo || !fo.runs_total) return null;
+    if (!data) return null;
+    var fo = data.fan_out;
+    var hasFrames = (data.frames || []).length >= 2;
+    if (!hasFrames && (!fo || !fo.runs_total)) return null;
     var wrap = el('div', 'cvz-prompt-fanout');
     wrap.style.marginTop = '12px';
+    if (hasFrames) framesPart(wrap, data, topicId, promptId, query);
+    if (!fo || !fo.runs_total) return wrap;
     wrap.appendChild(el('p', 'cvz-changelog-guided-label', TEXT.heading));
     if (!fo.web_search) {
       wrap.appendChild(el('p', 'cvz-card-placeholder-text', TEXT.noWeb));
@@ -142,5 +230,5 @@
     return wrap;
   }
 
-  window.CvzPromptFanOut = { load: load, block: block, coverage: coverage };
+  window.CvzPromptFanOut = { load: load, block: block, coverage: coverage, frameLabel: frameLabel, askedText: askedText };
 })();
