@@ -1388,7 +1388,7 @@
     if (CONFIG.useMockData) {
       return { prompt_id: promptId, prompt_text: '', chat_gpt: [], gemini: [] };
     }
-    return apiFetch('/topics/' + topicId + '/prompts/' + promptId + '/citations');
+    return apiFetch(window.CvzAnswerLoader ? window.CvzAnswerLoader.citationsUrl(topicId, promptId) : '/topics/' + topicId + '/prompts/' + promptId + '/citations');   // SPEC-035: Texte nach Bedarf
   }
 
   async function togglePromptExpansion(promptId) {
@@ -9519,7 +9519,7 @@
 
     var answerBlock = document.createElement('div');
     answerBlock.className = 'cvz-prompt-answer';
-    answerBlock.innerHTML = renderMarkdownLite(run.answer_markdown);
+    if (window.CvzAnswerLoader && window.CvzAnswerLoader.isPending(run)) window.CvzAnswerLoader.ensure(apiFetch, state.activeTopicId, prompt.id, state.promptCitationsCache[prompt.id], run, render); answerBlock.innerHTML = window.CvzAnswerLoader && window.CvzAnswerLoader.isPending(run) ? '<p class="cvz-card-placeholder-text"><span class="cvz-spinner"></span>Antwort wird geladen \u2026</p>' : renderMarkdownLite(run.answer_markdown);
     wrap.appendChild(answerBlock);
 
     var sourcesHeading = document.createElement('p');
@@ -10002,7 +10002,7 @@
           '<div class="cvz-pv-answer cvz-prompt-answer"></div>' +
         '</div>';
       var answerEl = stage.querySelector('.cvz-pv-answer');
-      answerEl.innerHTML = renderMarkdownLite(run.answer_markdown) || '<p class="cvz-card-placeholder-text">Kein Antworttext gespeichert.</p>';
+      if (window.CvzAnswerLoader && window.CvzAnswerLoader.isPending(run)) window.CvzAnswerLoader.ensure(apiFetch, state.activeTopicId, pv.promptId, data, run, render); answerEl.innerHTML = window.CvzAnswerLoader && window.CvzAnswerLoader.isPending(run) ? '<p class="cvz-card-placeholder-text"><span class="cvz-spinner"></span>Antwort wird geladen \u2026</p>' : (renderMarkdownLite(run.answer_markdown) || '<p class="cvz-card-placeholder-text">Kein Antworttext gespeichert.</p>');
 
       // GEÄNDERT (21.10.2026): alle Anbieter markieren (eigene türkis,
       // Wettbewerber gelb, übrige dezent), anklickbar über "Genannte Anbieter".
