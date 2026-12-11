@@ -11,6 +11,10 @@
  * Benötigte Webflow-Elemente: keine. Der Tracker ruft das Modul beim Anlegen und auf der Themenseite auf.
  * Fehlt dieses Skript, legt der Tracker Themen wie bisher ohne Prüfschritt an (Feld review_prompts bleibt aus).
  *
+ * Formulierungen (SPEC-035, Story 5): Unter jeder Kernfrage steht eingerückt ihre Formulierung "mit Kontext" mit
+ * Bearbeiten und Löschen, ohne Formulierung ein Knopf zum Ergänzen. Prüfen (15 bis 40 Wörter, Markenregel) und
+ * Versionieren macht der Server (/prompts/{id}/frames).
+ *
  * Die Zählung, die Mindestzahl und der Sperrtext kommen vom Server (GET /topics/{id}/prompts/review).
  * Dieses Skript zeigt an, sendet Änderungen und rechnet nichts selbst, außer dem Hinweis "Einstieg wird vorgezogen".
  */
@@ -26,6 +30,7 @@
   var PHASES = ['exploration', 'evaluation', 'comparison', 'decision'];
   var PHASE_LABELS = { exploration: 'Erforschung', evaluation: 'Bewertung', comparison: 'Vergleich', decision: 'Entscheidung' };
   var PROMPT_MAX_CHARS = 400;
+  var FRAME_HINT = '15 bis 40 Wörter: zuerst Rolle oder Situation, dann die Frage.';
   var COMPANY_NAME_NOTE = 'Nenne in Prompts keine Unternehmensnamen. Wer die Marke schon in der Frage nennt, ' +
     'belegt damit kaum, dass die KI sie von sich aus empfiehlt.';
   var STATUS_INFO = {
@@ -108,7 +113,7 @@
   function errText(e, fallback) { return (e && e.message) || fallback; }
 
   function entry(topicId) {
-    if (!cache[topicId]) cache[topicId] = { data: null, loading: false, loadFailed: false, busy: false, editId: null, editText: '', draft: { text: '', phase: 'exploration', role: '' } };
+    if (!cache[topicId]) cache[topicId] = { data: null, loading: false, loadFailed: false, busy: false, editId: null, editText: '', draft: { text: '', phase: 'exploration', role: '' }, frameEdit: null };
     return cache[topicId];
   }
 
@@ -196,6 +201,34 @@
     }, 'Prompt konnte nicht gespeichert werden');
   }
 
+  function findPrompt(c, promptId) {
+    var found = null;
+    ((c.data && c.data.phases) || []).forEach(function (ph) { ph.prompts.forEach(function (p) { if (p.id === promptId) found = p; }); });
+    return found;
+  }
+
+  async function saveFrame(topicId) {
+    var c = entry(topicId), fe = c.frameEdit, text = fe ? (fe.text || '').trim() : '';
+    if (!fe || !text) return;
+    var base = '/topics/' + topicId + '/prompts/' + fe.promptId + '/frames';
+    await run(topicId, async function () {
+      if (fe.frameId) await deps.apiFetch(base + '/' + fe.frameId, { method: 'PATCH', body: { frame_text: text } });
+      else await deps.apiFetch(base, { method: 'POST', body: { frame_text: text } });
+      c.frameEdit = null;
+    }, 'Formulierung konnte nicht gespeichert werden');
+  }
+
+  async function removeFrame(topicId, promptId) {
+    var p = findPrompt(entry(topicId), promptId);
+    if (!p || !p.frame) return;
+    var ok = await deps.showConfirm('Diese Formulierung mit Kontext löschen? Die Frage wird dann nur noch in der Hauptformulierung gemessen.',
+      { title: 'Formulierung löschen?', confirmLabel: 'Löschen' });
+    if (!ok) return;
+    await run(topicId, function () {
+      return deps.apiFetch('/topics/' + topicId + '/prompts/' + promptId + '/frames/' + p.frame.id, { method: 'DELETE' });
+    }, 'Formulierung konnte nicht gelöscht werden');
+  }
+
   async function removePrompt(topicId, id) {
     var ok = await deps.showConfirm('Diesen Prompt entfernen? Er wird nicht gemessen und der Platz wird wieder frei.', { title: 'Prompt entfernen?', confirmLabel: 'Entfernen' });
     if (!ok) return;
@@ -280,11 +313,30 @@
         '<div><button type="button" class="cvz-retry-btn" data-pr-save>Speichern</button> ' +
         '<button type="button" class="cvz-archive-btn" data-pr-cancel>Abbrechen</button></div></li>';
     }
-    return '<li class="cvz-pr-item"><span>' + esc(p.text) + '</span>' +
+    return '<li class="cvz-pr-item"><span>' + esc(p.text) + '</span>' + frameBlock(c, p) +
       (roleSelect(c, p) || (p.role ? ' <span class="cvz-status-hint">Rolle: ' + esc(p.role) + '</span>' : '')) +
       (sourceLabel(p.source) ? ' <span class="cvz-status-hint">' + esc(sourceLabel(p.source)) + '</span>' : '') +
       ' <button type="button" class="cvz-archive-btn" data-pr-edit="' + esc(p.id) + '">Bearbeiten</button>' +
       ' <button type="button" class="cvz-archive-btn" data-pr-remove="' + esc(p.id) + '">Entfernen</button></li>';
+  }
+
+  // Formulierung "mit Kontext" eingerückt unter der Kernfrage (SPEC-035, AK-22, AK-24)
+  function frameBlock(c, p) {
+    var open = c.frameEdit && c.frameEdit.promptId === p.id;
+    var dis = c.busy ? ' disabled' : '';
+    var html = '<div class="cvz-pr-frame" data-pr-frame-of="' + esc(p.id) + '" style="margin:4px 0 4px 18px;">';
+    if (open) {
+      return html + '<textarea class="cvz-create-input" rows="3" data-pr-frame-text aria-label="Formulierung mit Kontext">' + esc(c.frameEdit.text) + '</textarea>' +
+        '<p class="cvz-status-hint">' + esc(FRAME_HINT) + '</p>' +
+        '<button type="button" class="cvz-retry-btn" data-pr-frame-save' + dis + '>Speichern</button> ' +
+        '<button type="button" class="cvz-archive-btn" data-pr-frame-cancel>Abbrechen</button></div>';
+    }
+    if (!p.frame) {
+      return html + '<button type="button" class="cvz-archive-btn" data-pr-frame-add="' + esc(p.id) + '"' + dis + '>Formulierung mit Kontext ergänzen</button></div>';
+    }
+    return html + '<span class="cvz-status-hint">Mit Kontext: </span><span>' + esc(p.frame.text) + '</span>' +
+      ' <button type="button" class="cvz-archive-btn" data-pr-frame-edit="' + esc(p.id) + '"' + dis + '>Bearbeiten</button>' +
+      ' <button type="button" class="cvz-archive-btn" data-pr-frame-remove="' + esc(p.id) + '"' + dis + '>Löschen</button></div>';
   }
 
   function addForm(c, data) {
@@ -341,6 +393,13 @@
       else if (t.hasAttribute('data-pr-add')) addPrompt(topicId);
       else if (t.hasAttribute('data-pr-save')) saveEdit(topicId);
       else if (t.hasAttribute('data-pr-cancel')) { c.editId = null; redraw(); }
+      else if (t.hasAttribute('data-pr-frame-save')) saveFrame(topicId);
+      else if (t.hasAttribute('data-pr-frame-cancel')) { c.frameEdit = null; redraw(); }
+      else if (t.hasAttribute('data-pr-frame-add')) { c.frameEdit = { promptId: t.getAttribute('data-pr-frame-add'), frameId: null, text: '' }; redraw(); }
+      else if (t.hasAttribute('data-pr-frame-edit')) {
+        var fp = findPrompt(c, t.getAttribute('data-pr-frame-edit'));
+        if (fp && fp.frame) { c.frameEdit = { promptId: fp.id, frameId: fp.frame.id, text: fp.frame.text }; redraw(); }
+      } else if (t.hasAttribute('data-pr-frame-remove')) removeFrame(topicId, t.getAttribute('data-pr-frame-remove'));
       else if (t.hasAttribute('data-pr-edit')) {
         var id = t.getAttribute('data-pr-edit');
         c.editId = id;
@@ -351,6 +410,7 @@
     el.addEventListener('input', function (ev) {
       if (ev.target.hasAttribute('data-pr-new-text')) { c.draft.text = ev.target.value; var b = el.querySelector('[data-pr-add]'); if (b) b.disabled = c.busy || !c.draft.text.trim() || (c.data && c.data.roles.length > 0 && !c.draft.role); }
       else if (ev.target.hasAttribute('data-pr-edit-text')) c.editText = ev.target.value;
+      else if (ev.target.hasAttribute('data-pr-frame-text') && c.frameEdit) c.frameEdit.text = ev.target.value;
     });
     el.addEventListener('change', function (ev) {
       if (ev.target.hasAttribute('data-pr-phase')) { c.draft.phase = ev.target.value; redraw(); }
