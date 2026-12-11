@@ -175,9 +175,9 @@
     expandedPromptEngine: {},
     expandedPromptRunIndex: {},
     expandedPromptRound: {},
-    // NEU (06.10.2026): Unterbereiche im Tab "Daten" (keywords | fragen | prompts | fanout | gsc)
+    // NEU (06.10.2026): Unterbereiche im Tab "Daten" (prompts | keywords | fanout | quellen | gsc)
     // und Fan-out-Queries (Daten kommen lazy von GET /topics/{id}/fan-out-queries).
-    activeDataView: 'keywords',
+    activeDataView: 'prompts',
     // NEU (13.11.2026): Sortierung und Filter der Tabellen unter "Daten" (je Tabelle: keywords, fragen, gsc).
     dataTableSort: {},    // { tabelle: { key, dir: 'asc'|'desc' } }
     dataTableFilter: {},  // { tabelle: { q, status, aio, pos } }
@@ -617,6 +617,8 @@
     state.period = window.CvzPeriodFilter ? window.CvzPeriodFilter.fromQuery(window.location.search) : null;
     if (!state.period && WINDOW_PRESETS.indexOf(paramWindow) !== -1) state.period = { mode: paramWindow === 0 ? 'since_start' : 'preset', days: paramWindow, compare: false };
     var paramView = new URLSearchParams(window.location.search).get('cvz_view');
+    // Der frühere Unterbereich "Fragen" steht jetzt in der Keyword-Tabelle.
+    if (paramView === 'fragen') paramView = 'keywords';
     if (paramView && isValidDataView(paramView)) state.activeDataView = paramView;
     // GEÄNDERT (14.11.2026): "Eure Seiten" steht jetzt in der Übersicht. Alte Links dorthin umleiten.
     if (paramView === 'seiten') state.activeSubTab = 'situation';
@@ -1435,7 +1437,7 @@
     state.activeView = 'topic-detail';
     if (state.activeTopicId !== topicId) {
       // NEU (06.10.2026): Unterbereich nur zurücksetzen, wenn nicht per URL (resetTab === false) geöffnet.
-      if (resetTab !== false) state.activeDataView = 'keywords';
+      if (resetTab !== false) state.activeDataView = 'prompts';
       state.activePersonaFilter = null;
       state.changelogDraftLinkedIds = { keywords: [], prompts: [] };
       state.changelogLinkSectionOpen = { keywords: false, prompts: false };
@@ -1775,6 +1777,7 @@
   function renderOwnPositionCell(kw) {
     var detail = state.topicDetailCache && state.topicDetailCache[state.activeTopicId];
     var depth = (detail && detail.serp_check_depth) || 10;
+    if (typeof window !== 'undefined' && window.CvzSerpCheckInfo) depth = window.CvzSerpCheckInfo.depthFor(kw, depth);
     var style = 'font-weight:600;color:var(--cvz-text,inherit);';
     var muted = 'color:var(--cvz-text-muted,#8b98a5);';
     var hasGsc = kw.gsc_position != null && !isNaN(Number(kw.gsc_position));
@@ -1802,7 +1805,7 @@
     } else {
       text = 'nicht geprüft';
       style = muted;
-      tip = 'Die Position wird beim nächsten Monatslauf geprüft.';
+      tip = 'Noch nicht bei Google geprüft, zum Beispiel weil das Keyword neu ist. Mehr dazu in der Erklärung über der Tabelle.';
     }
     return '<span title="' + escapeHtml(tip) + '" style="' + style + '">' + escapeHtml(text) + '</span>';
   }
@@ -1878,9 +1881,8 @@
   // NEU (06.10.2026): Unterbereiche des Tabs "Daten". Vorher standen Keywords,
   // PAA-Fragen, Prompts und GSC untereinander auf einer Seite.
   var DATA_VIEWS = [
-    { id: 'keywords', label: 'Keywords' },
-    { id: 'fragen', label: 'Fragen' },
     { id: 'prompts', label: 'Prompts' },
+    { id: 'keywords', label: 'Keywords' },
     { id: 'fanout', label: 'Fan-out' },
     { id: 'quellen', label: 'Quellen' },
     { id: 'gsc', label: 'Search Console' },
@@ -1904,9 +1906,7 @@
     'massnahmen':    { eyebrow: 'Maßnahmen', q: 'Was tut ihr, und was hat es gebracht?',
                        lead: 'Oben die Entwicklung mit euren umgesetzten Maßnahmen im Zeitverlauf. Darunter der Plan: Vorschläge und eigene Maßnahmen, und was sie bewirkt haben.' },
     'daten:keywords':{ eyebrow: 'Daten · Keywords', q: 'Wonach sucht eure Zielgruppe bei Google?',
-                       lead: 'Suchbegriffe rund ums Thema mit Suchvolumen, eurer Position und ob Google eine KI-Übersicht zeigt.' },
-    'daten:fragen':  { eyebrow: 'Daten · Fragen', q: 'Welche Fragen stellt eure Zielgruppe rund ums Thema?',
-                       lead: 'Fragen aus Googles „Ähnliche Fragen“ und KI-Vorschläge. Gute Kandidaten für FAQ-Abschnitte und neue Inhalte. Klickt eine Frage an, um die Antwort zu sehen, die Google dazu zeigt, samt Quelle.' },
+                       lead: 'Suchbegriffe und Fragen rund ums Thema mit Suchvolumen, eurer Position und ob Google eine KI-Übersicht zeigt. Fragen aus Googles „Ähnliche Fragen“ sind gute Kandidaten für FAQ-Abschnitte und neue Inhalte.' },
     'daten:prompts': { eyebrow: 'Daten · Prompts', q: 'Welche Fragen führen zu euch, welche nicht?',
                        lead: 'Die Fragen, die der Tracker regelmäßig an ChatGPT und Gemini stellt. Klickt auf eine Frage, um die Antworten zu sehen.' },
     'daten:fanout':  { eyebrow: 'Daten · Fan-out', q: 'Wonach suchen die KIs im Hintergrund?',
@@ -5235,8 +5235,6 @@
           // Rückfall für ein Backend ohne "rolling"
           tabContent.appendChild(renderDomainTrendChart(data.trend, state.isLoadingDomainDashboard));
         }
-        tabContent.appendChild(renderDomainOpportunitySection(data.opportunities));
-        tabContent.appendChild(renderContentIdeasSection(data.contentIdeas));
         break;
     }
 
@@ -5802,7 +5800,7 @@
 
     // NEU (21.10.2026): Frage als Einstieg in jeden Tab
     var introKey = state.activeSubTab === 'daten'
-      ? 'daten:' + (isValidDataView(state.activeDataView) ? state.activeDataView : 'keywords')
+      ? 'daten:' + (isValidDataView(state.activeDataView) ? state.activeDataView : 'prompts')
       : (state.activeSubTab || 'situation');
     var tabIntro = renderTabIntro(introKey);
     if (tabIntro) wrap.appendChild(tabIntro);
@@ -5957,24 +5955,17 @@
     });
     var allEntries = (detail.changelog || []).concat(ccMarkers);
 
-    // Keywords und Fragen trennen. Fragen = PAA (von Google) + KI-Problemfragen.
+    // Fragen aus Google (PAA) und KI-Vorschläge stehen als normale Zeilen in der Keyword-Tabelle.
     var allQueries = detail.search_queries || [];
     var thematicKws = keywordTableRows(allQueries);
-    var questionRows = allQueries.filter(function (q) {
-      return q.source === 'paa' || q.source === 'problem_question';
-    });
-    // NEU (13.11.2026): echte GSC-Position auch bei doppelt gespeicherten Keywords, siehe enrichKeywordsWithGsc.
-    var gscSourceRows = allQueries.filter(function (q) { return q.source === 'gsc_near_miss'; });
-    questionRows = enrichKeywordsWithGsc(questionRows, gscSourceRows);
     var gscFiltered = filterGscByTopicRelevance(detail.gsc_rows, detail);
 
-    if (!isValidDataView(state.activeDataView)) state.activeDataView = 'keywords';
+    if (!isValidDataView(state.activeDataView)) state.activeDataView = 'prompts';
     var view = state.activeDataView;
 
     var fanOutData = state.fanOutCache[fanOutKey(state.activeTopicId)];
     var counts = {
       keywords: dedupeKeywords(thematicKws).length,
-      fragen: dedupeKeywords(questionRows).length,
       prompts: (detail.prompts || []).length,
       fanout: fanOutData ? (fanOutData.queries.length >= 200 ? '200+' : fanOutData.queries.length) : null,
       quellen: (function () {
@@ -5996,15 +5987,7 @@
       wrap.appendChild(renderNextRunNote(detail.topic, 'prompts', 'Nächster Durchlauf (Prompts)'));
     }
 
-    if (view === 'fragen') {
-      monthlyNotes('Fragen zuletzt aktualisiert');
-      wrap.appendChild(renderKeywordsTable(questionRows, true, allEntries, {
-        heading: 'Fragen aus Google (People Also Ask) und KI-Vorschläge',
-        showManualForm: false,
-        tableKey: 'fragen',
-        emptyText: 'Noch keine Fragen verfügbar.',
-      }));
-    } else if (view === 'prompts') {
+    if (view === 'prompts') {
       promptNotes();
       wrap.appendChild(renderPromptsByPhase(detail.prompts, true, allEntries, detail.prompt_suggestions));
     } else if (view === 'fanout') {
@@ -6022,6 +6005,7 @@
       monthlyNotes('Keywords zuletzt aktualisiert');
       var serpStepNotice = renderStepNotice(detail, ['serp_check']);
       if (serpStepNotice) wrap.appendChild(serpStepNotice);
+      if (window.CvzSerpCheckInfo) wrap.appendChild(window.CvzSerpCheckInfo.render((detail && detail.serp_check_depth) || 10));
       wrap.appendChild(renderKeywordsTable(thematicKws, true, allEntries));
       var posInsight = renderPositioningInsight(detail.positioning_insight);
       if (posInsight) wrap.appendChild(posInsight);
@@ -8790,7 +8774,6 @@
   function keywordTableRows(allQueries) {
     var gsc = allQueries.filter(function (q) { return q.source === 'gsc_near_miss'; });
     var rows = allQueries.filter(function (q) {
-      if (q.source === 'paa' || q.source === 'problem_question') return false;
       return q.source !== 'gsc_near_miss' || q.show_in_keyword_table === true;
     });
     return enrichKeywordsWithGsc(rows, gsc);
@@ -9005,13 +8988,20 @@
     details.style.cssText = 'margin:8px 0 16px;';
     if (state.openKeywordIdeaGroups[groupKey]) details.open = true;
     var summary = document.createElement('summary');
-    summary.style.cssText = 'cursor:pointer;font-size:12px;color:var(--cvz-text-muted,#8b98a5);padding:6px 0;';
-    summary.textContent = ideas.length + (ideas.length === 1 ? ' KI-Idee' : ' KI-Ideen') +
+    summary.style.cssText = 'cursor:pointer;font-size:13px;font-weight:600;color:var(--cvz-teal);padding:8px 12px;' +
+      'border:1px solid var(--cvz-teal);display:inline-block;list-style:none;';
+    summary.setAttribute('title', 'Klicken zum Aufklappen');
+    var ideasTitle = ideas.length + (ideas.length === 1 ? ' KI-Idee' : ' KI-Ideen') +
       ' ohne Nachfragedaten' + (real.length === 0 ? ' (f\u00fcr diese Phase gibt es keine echten Keywords)' : '');
+    function setIdeasSummary() {
+      summary.textContent = (details.open ? '\u25be ' : '\u25b8 ') + ideasTitle + (details.open ? ' ausblenden' : ' anzeigen');
+    }
     details.appendChild(summary);
     details.appendChild(_buildKeywordTable(ideas, enableExpansion, changelogEntries, tableKey));
+    setIdeasSummary();
     details.addEventListener('toggle', function () {
       state.openKeywordIdeaGroups[groupKey] = details.open;
+      setIdeasSummary();
     });
     section.appendChild(details);
   }
