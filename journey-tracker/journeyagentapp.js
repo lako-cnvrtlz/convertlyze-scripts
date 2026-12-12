@@ -1807,6 +1807,7 @@
       style = muted;
       tip = 'Noch nicht bei Google geprüft, zum Beispiel weil das Keyword neu ist. Mehr dazu in der Erklärung über der Tabelle.';
     }
+    if (typeof window !== 'undefined' && window.CvzSerpGap) { var gapCell = window.CvzSerpGap.cell(kw, text, tip); text = gapCell.text; tip = gapCell.tip; }
     return '<span title="' + escapeHtml(tip) + '" style="' + style + '">' + escapeHtml(text) + '</span>';
   }
 
@@ -6003,6 +6004,12 @@
       wrap.appendChild(renderGscBlock(gscFiltered, state.activeTopicId, allEntries));
     } else {
       monthlyNotes('Keywords zuletzt aktualisiert');
+      var gapBox = window.CvzSerpGap && detail && detail.serp_gap && window.CvzSerpGap.render(detail.serp_gap, {
+        topicId: state.activeTopicId, apiFetch: apiFetch,
+        onStarted: function () { detail.serp_gap.running = true; render(); startStepPolling(state.activeTopicId); },
+        onError: function (e) { showCvzAlert('Das Nachholen konnte nicht gestartet werden: ' + (e.message || 'Unbekannter Fehler')); }
+      });
+      if (gapBox) wrap.appendChild(gapBox);
       var serpStepNotice = renderStepNotice(detail, ['serp_check']);
       if (serpStepNotice) wrap.appendChild(serpStepNotice);
       if (window.CvzSerpCheckInfo) wrap.appendChild(window.CvzSerpCheckInfo.render((detail && detail.serp_check_depth) || 10));
