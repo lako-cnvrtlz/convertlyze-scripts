@@ -20,6 +20,8 @@
  *   Bearbeiten, Löschen und Ergänzen der Formulierung "mit Kontext" direkt im Block (SPEC-035, Story 5). Löschen
  *   braucht einen zweiten Klick, damit kein Browser-Dialog nötig ist. Prüfen und Versionieren macht der Server.
  *   askedText(run, data)                              gestellter Text dieser Antwort aus data.frame_texts, sonst null
+ *   popupFilter(runs, frame)                          Läufe der Antwortliste nach Formulierung filtern (alle, haupt, kontext), AK-35
+ *   popupSwitch(runs, current, onPick)                Umschalter für die Antwortliste oder null ohne Läufe "mit Kontext"
  *
  * Formulierungen (SPEC-035, Story 2): Hat die Kernfrage eine Formulierung "mit Kontext", zeigt der Block oben den
  * Umschalter "Beide / Hauptformulierung / Mit Kontext" (Standard Beide), die Zahlen der Auswahl, den Hinweis, wenn die
@@ -325,5 +327,35 @@
     return wrap;
   }
 
-  window.CvzPromptFanOut = { load: load, block: block, coverage: coverage, frameLabel: frameLabel, askedText: askedText };
+  // Antwortliste (SPEC-035, AK-35): Läufe nach Formulierung filtern. Läufe ohne frame gelten als Hauptformulierung.
+  var POPUP_SWITCH = [['alle', 'Alle'], ['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
+
+  function popupFilter(runs, frame) {
+    var list = runs || [];
+    if (frame !== 'haupt' && frame !== 'kontext') return list;
+    return list.filter(function (r) { return (r && r.frame === 'kontext') === (frame === 'kontext'); });
+  }
+
+  // Umschalter für das Antwort-Fenster. Nur sichtbar, wenn die Kernfrage Läufe der Formulierung "mit Kontext" hat.
+  function popupSwitch(runs, current, onPick) {
+    var hasContext = (runs || []).some(function (r) { return r && r.frame === 'kontext'; });
+    if (!hasContext) return null;
+    var row = el('div', 'cvz-persona-filter');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Formulierung der Antworten');
+    row.style.margin = '8px 0';
+    var active = (current === 'haupt' || current === 'kontext') ? current : 'alle';
+    POPUP_SWITCH.forEach(function (pair) {
+      var b = el('button', 'cvz-persona-chip' + (active === pair[0] ? ' cvz-persona-chip-active' : ''), pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-cvz-popup-frame-switch', pair[0]);
+      b.setAttribute('aria-pressed', active === pair[0] ? 'true' : 'false');
+      b.addEventListener('click', function () { if (typeof onPick === 'function') onPick(pair[0]); });
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  window.CvzPromptFanOut = { load: load, block: block, coverage: coverage, frameLabel: frameLabel, askedText: askedText,
+    popupFilter: popupFilter, popupSwitch: popupSwitch };
 })();

@@ -9805,7 +9805,7 @@
 
   // Alle geladenen Antworten (bis 15 je KI). Ältere oder spätere als der Zeitraum tragen _old = true: ansehbar, zählen aber nicht in die Quote.
   function pvRunsFor(data, engine) {
-    var runs = ((data && data[engine]) || []).filter(function (r) { return !isNaN(new Date(r.collected_at).getTime()); });
+    var runs = ((data && data[engine]) || []).filter(function (r) { return !isNaN(new Date(r.collected_at).getTime()); }); if (window.CvzPromptFanOut && window.CvzPromptFanOut.popupFilter && state.promptViewer) runs = window.CvzPromptFanOut.popupFilter(runs, state.promptViewer.frame); // SPEC-035, AK-35
     runs.sort(function (a, b) { return new Date(a.collected_at) - new Date(b.collected_at); }); // alt -> neu
     var w = pvWindow();
     runs.forEach(function (r) { var d = w.day(new Date(r.collected_at).getTime()); r._old = d < w.from || d > w.to; });
@@ -9960,7 +9960,7 @@
       '<span class="cvz-pv-summary-main' + (totalCited ? ' cvz-pv-ok' : '') + '">' +
         (totalCited ? 'Verlinkt in ' + totalCited + ' von ' + totalRuns + ' Antworten' : 'In keiner von ' + totalRuns + ' Antworten verlinkt') +
       '</span><span class="cvz-pv-summary-sub">' + winp('last', pvWindow().days) + ', ChatGPT und Gemini</span>';
-    box.appendChild(summary);
+    box.appendChild(summary); if (window.CvzPromptFanOut && window.CvzPromptFanOut.popupSwitch) { var frameRow = window.CvzPromptFanOut.popupSwitch((data.chat_gpt || []).concat(data.gemini || []), pv.frame, function (f) { pv.frame = f; pv.runId = null; renderPromptViewer(); }); if (frameRow) box.appendChild(frameRow); } // SPEC-035, AK-35
 
     var grid = document.createElement('div');
     grid.className = 'cvz-pv-grid';
