@@ -882,17 +882,9 @@
             page_url: q.page_url || q.gsc_page || q.top_url || q.ranking_url || null,
           };
         }),
-      // GEÄNDERT (08.10.2026): Discovery-Prompts sind nur Vorschläge. Sie werden
-      // nicht gemessen und fließen deshalb nirgends in Zahlen ein (Rollup,
-      // Buying Center, Budget). Sie stehen getrennt in prompt_suggestions und
-      // erscheinen nur im Prompts-Tab als Liste zum Hinzufügen.
-      prompts: (data.prompts || []).filter(function (p) {
-        return p.prompt_type !== 'discovery';
-      }).map(function (p) {
+      // Alle aktiven und inaktiven Fragen eines Themas sind Kernfragen, der interne Typ spielt für die Anzeige keine Rolle.
+      prompts: (data.prompts || []).map(function (p) {
         return Object.assign({ visibility_status: null }, p, { phase: p.messymiddle_phase || null });
-      }),
-      prompt_suggestions: (data.prompts || []).filter(function (p) {
-        return p.prompt_type === 'discovery' && p.is_active !== false;
       }),
     };
   }
@@ -2334,19 +2326,6 @@
       render();
       return;
     }
-    var suggestionAdd = event.target.closest('[data-cvz-suggestion-add]');
-    if (suggestionAdd) {
-      var sugId = suggestionAdd.getAttribute('data-cvz-suggestion-add');
-      var sugRow = suggestionAdd.closest('.cvz-prompt-suggestion');
-      var sugSelect = sugRow ? sugRow.querySelector('[data-cvz-suggestion-phase]') : null;
-      addPromptSuggestion(state.activeTopicId, sugId, sugSelect ? sugSelect.value : '');
-      return;
-    }
-    var suggestionDismiss = event.target.closest('[data-cvz-suggestion-dismiss]');
-    if (suggestionDismiss) {
-      deactivatePrompt(state.activeTopicId, suggestionDismiss.getAttribute('data-cvz-suggestion-dismiss'));
-      return;
-    }
     var promptEdit = event.target.closest('[data-cvz-prompt-edit]');
     if (promptEdit) {
       editPromptText(state.activeTopicId, promptEdit.getAttribute('data-cvz-prompt-edit'));
@@ -3526,38 +3505,6 @@
 
     state.isSubmittingManualPrompt = false;
     render();
-  }
-
-  // NEU (08.10.2026): Vorschlag ins feste Prompt-Set \u00fcbernehmen. Die Phase ist
-  // Pflicht, weil Vorschl\u00e4ge keine haben (das Backend lehnt sonst mit 422 ab).
-  // Gemessen wird der Prompt ab dem n\u00e4chsten regul\u00e4ren Durchlauf.
-  async function addPromptSuggestion(topicId, promptId, phase) {
-    if (!phase) {
-      await showCvzAlert('Bitte zuerst eine Phase w\u00e4hlen.');
-      return;
-    }
-    if (CONFIG.useMockData) {
-      await showCvzAlert('Im Mock-Modus nicht verf\u00fcgbar.');
-      return;
-    }
-    // NEU (13.11.2026): Phase vor dem Einstieg der Rolle des Vorschlags -> nachfragen, dann Einstieg vorziehen
-    var sugDetail = state.topicDetailCache[topicId];
-    var sug = sugDetail && (sugDetail.prompt_suggestions || []).filter(function (p) { return p.id === promptId; })[0];
-    var moveEntry = await confirmEntryMove(topicId, sug && sug.role_id, phase);
-    if (moveEntry === null) return;
-    try {
-      await apiFetch('/topics/' + topicId + '/prompts/' + promptId + '/set-type', {
-        method: 'POST',
-        body: { prompt_type: 'stable_core', messymiddle_phase: phase, move_entry_phase: moveEntry },
-      });
-      delete state.dashboardDataCache[topicId];  // NEU (13.11.2026): Journey-Zahlen neu laden
-      delete state.topicDetailCache[topicId];
-      delete state.buyingCenterCache[topicId];
-      await openTopicDetail(topicId, false);
-    } catch (e) {
-      console.error('[CVZ Visibility] Vorschlag konnte nicht hinzugef\u00fcgt werden:', e);
-      await showCvzAlert('Vorschlag konnte nicht hinzugef\u00fcgt werden: ' + (e.message || 'Unbekannter Fehler'));
-    }
   }
 
   async function deactivatePrompt(topicId, promptId) {
@@ -5990,7 +5937,7 @@
 
     if (view === 'prompts') {
       promptNotes();
-      wrap.appendChild(renderPromptsByPhase(detail.prompts, true, allEntries, detail.prompt_suggestions));
+      wrap.appendChild(renderPromptsByPhase(detail.prompts, true, allEntries));
     } else if (view === 'fanout') {
       promptNotes();
       wrap.appendChild(renderFanOutView(state.activeTopicId, detail));
@@ -10911,7 +10858,7 @@
   function getPromptBudget(prompts, topicId) {
     var detail = state.topicDetailCache[topicId];
     if (detail && detail.prompt_budget) return detail.prompt_budget;
-    var active = (prompts || []).filter(function (p) { return p.prompt_type === 'stable_core' && p.is_active !== false; }).length;
+    var active = (prompts || []).filter(function (p) { return p.is_active !== false; }).length;
     return { aktiv_gesamt: active, max_gesamt: MAX_TOTAL_PROMPTS, frei_eigene: Math.max(0, MAX_TOTAL_PROMPTS - active) };
   }
 
@@ -11021,7 +10968,7 @@
   // GEÄNDERT (25.09.2026, Kundenwunsch): Prompt-Liste jetzt als echte
   // <table> mit Kopfzeile statt Flex-Divs ohne Header, gleiches Muster wie
   // renderKeywordsTable/_buildKeywordTable.
-  function renderPromptsByPhase(prompts, enableCitations, changelogEntries, suggestions) {
+  function renderPromptsByPhase(prompts, enableCitations, changelogEntries) {
     var section = document.createElement('div');
     section.className = 'cvz-section';
 
@@ -11065,127 +11012,17 @@
       section.appendChild(_buildPromptTable(promptsInPhase, enableCitations, changelogEntries));
     });
 
-    // NEU (08.10.2026): Vorschläge unter den gemessenen Prompts.
-    var suggestionBlock = renderPromptSuggestions(suggestions, getPromptBudget(prompts, state.activeTopicId));
-    if (suggestionBlock) section.appendChild(suggestionBlock);
-
-    return section;
-  }
-
-  // NEU (08.10.2026): Prompt-Vorschläge (Backend-Typ "discovery"). Claude schlägt
-  // sie zusätzlich zum festen Prompt-Set vor. Sie werden NICHT gemessen, haben
-  // keine Phase und tauchen in keiner Auswertung oder Zusammenfassung auf, bis
-  // der Nutzer einen Vorschlag mit einer gewählten Phase zum Set hinzufügt.
-  var SUGGESTION_SOURCE_LABELS = {
-    ai_search_real: 'Angelehnt an eine echte AI-Overview-Frage',
-    paa: 'Angelehnt an eine People-Also-Ask-Frage',
-    keyword: 'Angelehnt an ein Keyword',
-    context: 'Aus dem Themenkontext abgeleitet, nicht aus Suchdaten',
-  };
-
-  function renderPromptSuggestions(suggestions, budget) {
-    if (!suggestions || suggestions.length === 0) return null;
-
-    // Freie Pl\u00e4tze wie im Backend (set_prompt_type_endpoint pr\u00fcft frei_system):
-    // hinzugef\u00fcgte Vorschl\u00e4ge z\u00e4hlen dort als vom System erzeugte Prompts.
-    budget = budget || {};
-    var freeSlots = budget.frei_system != null ? budget.frei_system
-      : (budget.frei_gesamt != null ? budget.frei_gesamt
-      : (budget.frei_eigene != null ? budget.frei_eigene : null));
-    var noSlots = freeSlots !== null && freeSlots <= 0;
-
-    var wrap = document.createElement('div');
-    wrap.className = 'cvz-section';
-    wrap.style.marginTop = '28px';
-
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'Vorschl\u00e4ge f\u00fcr weitere Prompts';
-    wrap.appendChild(heading);
-
-    var note = document.createElement('p');
-    note.className = 'cvz-card-placeholder-text';
-    note.textContent =
-      // GEÄNDERT (13.11.2026): klarstellen, dass es offene Entdeckungsfragen ohne Phase sind und dass sie in keiner
-      // Phase mitzählen (auch nicht in der Erforschung). Zur Wahl stehen nur Phasen ab der Einstiegsphase der Rolle.
-      'Das sind offene Entdeckungsfragen der KI, noch keine gemessenen Prompts. Sie haben keine Phase und z\u00e4hlen ' +
-      'in keiner Phase mit, auch nicht in der Erforschung. Beim Hinzuf\u00fcgen zum festen Set w\u00e4hlt ihr die Phase; ' +
-      'liegt sie vor dem Einstieg der Rolle, wird der Einstieg nach R\u00fcckfrage vorgezogen.';
-    wrap.appendChild(note);
-
-    // NEU (08.10.2026): Platz-Anzeige, bevor jemand einen Vorschlag w\u00e4hlt.
-    if (freeSlots !== null) {
-      var slotInfo = document.createElement('p');
-      slotInfo.className = 'cvz-prompt-slot-info' + (noSlots ? ' cvz-prompt-slot-info-full' : '');
-      slotInfo.setAttribute('role', 'status');
-      if (noSlots) {
-        var usedSys = budget.aktiv_system != null && budget.max_system != null
-          ? ' (' + budget.aktiv_system + '/' + budget.max_system + ' Pl\u00e4tze f\u00fcr vorgeschlagene Prompts' +
-            (budget.aktiv_gesamt != null && budget.max_gesamt != null ? ', ' + budget.aktiv_gesamt + '/' + budget.max_gesamt + ' insgesamt' : '') + ' belegt)'
-          : '';
-        slotInfo.textContent =
-          'Keine freien Pl\u00e4tze mehr' + usedSys + '. Deaktiviert zuerst einen Prompt, den ihr nicht braucht, ' +
-          'dann k\u00f6nnt ihr hier einen Vorschlag hinzuf\u00fcgen.';
-      } else {
-        slotInfo.textContent = 'Noch ' + freeSlots + (freeSlots === 1 ? ' freier Platz' : ' freie Pl\u00e4tze') +
-          (suggestions.length > freeSlots ? ' \u2013 es lassen sich nicht alle ' + suggestions.length + ' Vorschl\u00e4ge hinzuf\u00fcgen.' : '.');
-      }
-      wrap.appendChild(slotInfo);
+    // Kernfragen ohne Phase werden gemessen und stehen unter einer eigenen Überschrift am Ende.
+    var promptsWithoutPhase = filteredPrompts.filter(function (p) { return PHASE_ORDER.indexOf(p.phase) === -1; });
+    if (promptsWithoutPhase.length > 0) {
+      var noPhaseHeading = document.createElement('p');
+      noPhaseHeading.className = 'cvz-phase-heading';
+      noPhaseHeading.textContent = 'ohne Phase';
+      section.appendChild(noPhaseHeading);
+      section.appendChild(_buildPromptTable(promptsWithoutPhase, enableCitations, changelogEntries));
     }
 
-    suggestions.forEach(function (sug) {
-      var row = document.createElement('div');
-      row.className = 'cvz-prompt-suggestion';
-      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--cvz-border,rgba(139,152,165,0.25));';
-
-      var textCol = document.createElement('div');
-      textCol.style.cssText = 'flex:1;min-width:220px;';
-      var sourceLabel = SUGGESTION_SOURCE_LABELS[sug.source] || 'KI-Vorschlag';
-      textCol.innerHTML =
-        '<div>' + escapeHtml(sug.prompt_text) + '</div>' +
-        '<div style="margin-top:4px;">' +
-          '<span class="cvz-prompt-citation-count" style="border:1px solid var(--cvz-text-muted,#8b98a5);padding:1px 6px;">KI-Vorschlag \u00b7 nicht gemessen</span> ' +
-          '<span class="cvz-prompt-citation-count">' + escapeHtml(sourceLabel) + '</span>' +
-          (sug.persona ? ' <span class="cvz-prompt-persona">' + escapeHtml(sug.persona) + '</span>' : '') +
-        '</div>';
-      row.appendChild(textCol);
-
-      var phaseSelect = document.createElement('select');
-      phaseSelect.setAttribute('data-cvz-suggestion-phase', sug.id);
-      phaseSelect.className = 'cvz-changelog-custom-input';
-      phaseSelect.style.maxWidth = '180px';
-      phaseSelect.setAttribute('aria-label', 'Phase w\u00e4hlen');
-      // GEÄNDERT (13.11.2026): alle Phasen; vor dem Einstieg der Rolle markiert (siehe phaseOptionLabel).
-      phaseSelect.innerHTML =
-        '<option value="">Phase w\u00e4hlen \u2026</option>' +
-        PHASE_ORDER.map(function (ph) {
-          return '<option value="' + ph + '">' + escapeHtml(phaseOptionLabel(state.activeTopicId, sug.role_id, ph)) + '</option>';
-        }).join('');
-      phaseSelect.disabled = noSlots;
-      row.appendChild(phaseSelect);
-
-      var addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'cvz-changelog-submit-btn';
-      addBtn.setAttribute('data-cvz-suggestion-add', sug.id);
-      addBtn.textContent = 'Zum Set hinzuf\u00fcgen';
-      addBtn.disabled = noSlots;
-      if (noSlots) addBtn.title = 'Keine freien Pl\u00e4tze';
-      row.appendChild(addBtn);
-
-      var dismissBtn = document.createElement('button');
-      dismissBtn.type = 'button';
-      dismissBtn.className = 'cvz-prompt-delete-btn';
-      dismissBtn.setAttribute('data-cvz-suggestion-dismiss', sug.id);
-      dismissBtn.setAttribute('aria-label', 'Vorschlag verwerfen');
-      dismissBtn.setAttribute('title', 'Vorschlag verwerfen');
-      dismissBtn.textContent = '\u00d7';
-      row.appendChild(dismissBtn);
-
-      wrap.appendChild(row);
-    });
-
-    return wrap;
+    return section;
   }
 
   // NEU (25.09.2026): Baut eine <table> für eine Prompt-Liste einer Phase,

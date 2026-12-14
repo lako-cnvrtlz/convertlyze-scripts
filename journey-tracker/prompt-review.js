@@ -372,9 +372,6 @@
         (ok ? '' : ' (es fehlen noch ' + ph.missing + ')') + '</p>');
       parts.push('<ul class="cvz-pr-list">' + ph.prompts.map(function (p) { return promptRow(c, p); }).join('') + '</ul>');
     });
-    if (data.discovery && data.discovery.length) {
-      parts.push('<p class="cvz-status-hint">Zusätzlich misst das System ' + data.discovery.length + ' offene Prompts ohne Phase. Sie zählen nicht zu den Mindestzahlen.</p>');
-    }
     parts.push(addForm(c, data));
     var blocked = !data.can_confirm;
     parts.push('<div class="cvz-pr-actions"><button type="button" class="cvz-retry-btn" data-pr-confirm' + (blocked || c.busy ? ' disabled' : '') + '>Prompts bestätigen und Messung starten</button> ' +
