@@ -15,7 +15,12 @@
  * Bearbeiten und Löschen, ohne Formulierung ein Knopf zum Ergänzen. Prüfen (15 bis 40 Wörter, Markenregel) und
  * Versionieren macht der Server (/prompts/{id}/frames).
  *
- * Die Zählung, die Mindestzahl und der Sperrtext kommen vom Server (GET /topics/{id}/prompts/review).
+ * Eigene Kernfragen (SPEC-044): Das Formular hat ein optionales Feld "Formulierung mit Kontext". Das Skript legt zuerst die
+ * Kernfrage an und danach, wenn das Feld gefüllt ist, die Formulierung über dieselbe Route wie das Nachtragen. Scheitert der
+ * zweite Aufruf, bleibt die Kernfrage stehen. Dasselbe Feld gibt es im Formular des fertigen Themas (der Tracker ruft
+ * frameFieldHtml und afterManualCreate auf).
+ *
+ * Die Zählung, die Mindestzahl, die Zielzahl und der Sperrtext kommen vom Server (GET /topics/{id}/prompts/review).
  * Dieses Skript zeigt an, sendet Änderungen und rechnet nichts selbst, außer dem Hinweis "Einstieg wird vorgezogen".
  */
 (function () {
@@ -31,6 +36,9 @@
   var PHASE_LABELS = { exploration: 'Erforschung', evaluation: 'Bewertung', comparison: 'Vergleich', decision: 'Entscheidung' };
   var PROMPT_MAX_CHARS = 400;
   var FRAME_HINT = '15 bis 40 Wörter: zuerst Rolle oder Situation, dann die Frage.';
+  var FRAME_FIELD_LABEL = 'Formulierung mit Kontext (optional)';
+  var COLOR_WARN = 'var(--cvz-amber,#c98e2a)';
+  var COLOR_BLOCKED = 'var(--cvz-red,#de5b50)';
   var COMPANY_NAME_NOTE = 'Nenne in Prompts keine Unternehmensnamen. Wer die Marke schon in der Frage nennt, ' +
     'belegt damit kaum, dass die KI sie von sich aus empfiehlt.';
   var STATUS_INFO = {
@@ -113,7 +121,7 @@
   function errText(e, fallback) { return (e && e.message) || fallback; }
 
   function entry(topicId) {
-    if (!cache[topicId]) cache[topicId] = { data: null, loading: false, loadFailed: false, busy: false, editId: null, editText: '', draft: { text: '', phase: 'exploration', role: '' }, frameEdit: null };
+    if (!cache[topicId]) cache[topicId] = { data: null, loading: false, loadFailed: false, busy: false, editId: null, editText: '', draft: { text: '', phase: 'exploration', role: '', frame: '' }, frameEdit: null };
     return cache[topicId];
   }
 
@@ -150,6 +158,41 @@
     load(topicId);
   }
 
+  // Formulierung "mit Kontext" zu einer gerade angelegten Kernfrage. Gibt true zurück, wenn nichts zu tun war oder es
+  // geklappt hat. Bei einem Fehler bleibt die Kernfrage bestehen, der Nutzer sieht den Grund und kann nachtragen.
+  async function createFrameFor(topicId, promptId, text) {
+    text = (text || '').trim();
+    if (!text || !promptId) return true;
+    try {
+      await deps.apiFetch('/topics/' + topicId + '/prompts/' + promptId + '/frames', { method: 'POST', body: { frame_text: text } });
+      return true;
+    } catch (e) {
+      console.error('[CVZ Prompt-Review] Formulierung konnte nicht angelegt werden:', e);
+      if (deps.showAlert) {
+        await deps.showAlert('Die Kernfrage ist angelegt. Die Formulierung mit Kontext wurde nicht gespeichert: ' +
+          errText(e, 'Unbekannter Fehler') + ' Du kannst sie unter der Kernfrage ergänzen.');
+      }
+      return false;
+    }
+  }
+
+  // Formular des fertigen Themas (im Tracker): der Entwurf liegt hier im Modul, damit der Tracker nicht wächst.
+  var trackerFrameDraft = '';
+  function frameFieldHtml() {
+    return '<label class="cvz-status-hint" for="cvz-manual-prompt-frame" style="display:block;">' + esc(FRAME_FIELD_LABEL) + '</label>' +
+      '<textarea id="cvz-manual-prompt-frame" class="cvz-changelog-input" rows="2" data-pr-tracker-frame>' + esc(trackerFrameDraft) + '</textarea>' +
+      '<p class="cvz-status-hint">' + esc(FRAME_HINT) + '</p>';
+  }
+  async function afterManualCreate(topicId, response) {
+    var text = trackerFrameDraft;
+    trackerFrameDraft = '';
+    if (!ready) return;
+    await createFrameFor(topicId, response && response.prompt_id, text);
+  }
+  document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute('data-pr-tracker-frame')) trackerFrameDraft = ev.target.value;
+  });
+
   async function addPrompt(topicId) {
     var c = entry(topicId), d = c.draft, text = (d.text || '').trim();
     if (!text) return;
@@ -163,20 +206,24 @@
     }
     await run(topicId, async function () {
       var body = { prompt_text: text, messymiddle_phase: d.phase, role_id: d.role || null, move_entry_phase: move, force: false };
+      var created = null;
       try {
-        await deps.apiFetch('/topics/' + topicId + '/prompts', { method: 'POST', body: body });
+        created = await deps.apiFetch('/topics/' + topicId + '/prompts', { method: 'POST', body: body });
       } catch (e) {
         if (e.status === 422 && /Rolle/.test(e.message || '')) throw e;
         if (e.status === 422 && deps.showConfirm) {
           var force = await deps.showConfirm(errText(e, 'Der Prompt wirkt wie ein reines Stichwort.') + ' Trotzdem speichern?');
           if (!force) return;
           body.force = true;
-          await deps.apiFetch('/topics/' + topicId + '/prompts', { method: 'POST', body: body });
+          created = await deps.apiFetch('/topics/' + topicId + '/prompts', { method: 'POST', body: body });
         } else {
           throw e;
         }
       }
       c.draft.text = '';
+      var frameText = c.draft.frame;
+      c.draft.frame = '';
+      await createFrameFor(topicId, created && created.prompt_id, frameText);
     }, 'Prompt konnte nicht angelegt werden');
   }
 
@@ -355,9 +402,23 @@
       : (needsRole ? 'Wähle eine Rolle für den eigenen Prompt.' : '');
     return '<p class="cvz-section-label">Eigenen Prompt ergänzen</p>' +
       '<textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-new-text aria-label="Prompt" placeholder="z.B. Welches CRO-Tool lohnt sich für B2B-SaaS?">' + esc(d.text) + '</textarea>' +
+      '<label class="cvz-status-hint" for="cvz-pr-new-frame" style="display:block;">' + esc(FRAME_FIELD_LABEL) + '</label>' +
+      '<textarea class="cvz-create-input" id="cvz-pr-new-frame" rows="2" data-pr-new-frame>' + esc(d.frame) + '</textarea>' +
+      '<p class="cvz-status-hint">' + esc(FRAME_HINT) + '</p>' +
       '<div><select class="cvz-create-input" data-pr-phase aria-label="Phase">' + phaseOpts + '</select> ' + roleField + '</div>' +
       '<button type="button" class="cvz-retry-btn" data-pr-add' + (disabled ? ' disabled' : '') + '>Prompt hinzufügen</button>' +
       (why ? ' <span class="cvz-status-hint">' + esc(why) + '</span>' : '');
+  }
+
+  // Zähler je Phase. Mit Zielzahl vom Server (SPEC-044): "x von 5 Kernfragen", gelb ab der Mindestzahl, rot darunter.
+  // Ohne Zielzahl (älterer Server) bleibt der bisherige Text.
+  function countHead(ph, ok) {
+    if (!ph.target) {
+      return esc(ph.label) + ': ' + ph.count + ' von mindestens ' + ph.minimum + (ok ? '' : ' (es fehlen noch ' + ph.missing + ')');
+    }
+    var color = ph.missing > 0 ? COLOR_BLOCKED : (ph.count < ph.target ? COLOR_WARN : '');
+    return esc(ph.label) + ': <span data-pr-count' + (color ? ' style="color:' + color + ';"' : '') + '>' + ph.count + ' von ' + ph.target + ' Kernfragen</span>' +
+      (ok ? '' : ' (zum Bestätigen fehlen noch ' + ph.missing + ')');
   }
 
   function reviewHtml(c, data) {
@@ -368,8 +429,7 @@
       '<p class="cvz-status-hint" data-pr-budget>' + esc(budgetText(data.budget)) + '</p>'];
     data.phases.forEach(function (ph) {
       var ok = ph.missing === 0;
-      parts.push('<p class="cvz-section-label" data-pr-phase-head="' + esc(ph.phase) + '">' + esc(ph.label) + ': ' + ph.count + ' von mindestens ' + ph.minimum +
-        (ok ? '' : ' (es fehlen noch ' + ph.missing + ')') + '</p>');
+      parts.push('<p class="cvz-section-label" data-pr-phase-head="' + esc(ph.phase) + '">' + countHead(ph, ok) + '</p>');
       parts.push('<ul class="cvz-pr-list">' + ph.prompts.map(function (p) { return promptRow(c, p); }).join('') + '</ul>');
     });
     if (data.discovery && data.discovery.length) {
@@ -409,6 +469,7 @@
     });
     el.addEventListener('input', function (ev) {
       if (ev.target.hasAttribute('data-pr-new-text')) { c.draft.text = ev.target.value; var b = el.querySelector('[data-pr-add]'); if (b) b.disabled = c.busy || !c.draft.text.trim() || (c.data && c.data.roles.length > 0 && !c.draft.role); }
+      else if (ev.target.hasAttribute('data-pr-new-frame')) c.draft.frame = ev.target.value;
       else if (ev.target.hasAttribute('data-pr-edit-text')) c.editText = ev.target.value;
       else if (ev.target.hasAttribute('data-pr-frame-text') && c.frameEdit) c.frameEdit.text = ev.target.value;
     });
@@ -456,5 +517,6 @@
     init: init, get ready() { return ready; }, reset: reset, listAction: listAction, isReviewStatus: isReviewStatus, statusInfo: statusInfo, listHint: listHint,
     renderPanel: renderPanel, budgetText: budgetText, entryMoveInfo: entryMoveInfo, phaseOptionLabel: phaseOptionLabel,
     entryMoveText: entryMoveText, COMPANY_NAME_NOTE: COMPANY_NAME_NOTE, sourceLabel: sourceLabel,
+    frameFieldHtml: frameFieldHtml, afterManualCreate: afterManualCreate,
   };
 })();

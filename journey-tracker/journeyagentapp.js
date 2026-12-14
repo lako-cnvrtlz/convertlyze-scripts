@@ -3508,11 +3508,12 @@
       if (CONFIG.useMockData) {
         await showCvzAlert('Im Mock-Modus nicht verf\u00fcgbar.');
       } else {
-        await apiFetch('/topics/' + topicId + '/prompts', {
+        var createdPrompt = await apiFetch('/topics/' + topicId + '/prompts', {
           method: 'POST',
           body: { prompt_text: promptText, messymiddle_phase: phase, role_id: state.manualPromptDraftRoleId || null,
             move_entry_phase: moveEntry },
         });
+        if (window.CVZPromptReview) await window.CVZPromptReview.afterManualCreate(topicId, createdPrompt);   // SPEC-044: optionale Formulierung mit Kontext
         delete state.dashboardDataCache[topicId];  // NEU (13.11.2026): Journey-Zahlen nach neuem Prompt/Einstieg neu laden
         state.manualPromptDraftText = '';
         delete state.topicDetailCache[topicId];
@@ -10982,7 +10983,7 @@
           'maxlength="' + PROMPT_MAX_CHARS + '" ' +
           'placeholder="z.B. Welches CRO-Tool lohnt sich f\u00fcr B2B-SaaS?">' +
           escapeHtml(state.manualPromptDraftText || '') +
-        '</textarea>' +
+        '</textarea>' + (window.CVZPromptReview ? window.CVZPromptReview.frameFieldHtml() : '') +
         '<select id="cvz-manual-prompt-phase" class="cvz-changelog-custom-input" aria-label="Journey-Phase" title="Journey-Phase">' +
           phaseOptionsHtml +
         '</select>' +
