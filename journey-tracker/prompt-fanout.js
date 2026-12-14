@@ -328,12 +328,13 @@
   }
 
   // Antwortliste (SPEC-035, AK-35): Läufe nach Formulierung filtern. Läufe ohne frame gelten als Hauptformulierung.
-  var POPUP_SWITCH = [['alle', 'Alle'], ['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
+  // Ohne gültige Wahl gilt die Hauptformulierung, einen Knopf "Alle" gibt es nicht.
+  var POPUP_SWITCH = [['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
 
   function popupFilter(runs, frame) {
     var list = runs || [];
-    if (frame !== 'haupt' && frame !== 'kontext') return list;
-    return list.filter(function (r) { return (r && r.frame === 'kontext') === (frame === 'kontext'); });
+    var wantContext = frame === 'kontext';
+    return list.filter(function (r) { return (r && r.frame === 'kontext') === wantContext; });
   }
 
   // Umschalter für das Antwort-Fenster. Nur sichtbar, wenn die Kernfrage Läufe der Formulierung "mit Kontext" hat.
@@ -344,7 +345,7 @@
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', 'Formulierung der Antworten');
     row.style.margin = '8px 0';
-    var active = (current === 'haupt' || current === 'kontext') ? current : 'alle';
+    var active = current === 'kontext' ? 'kontext' : 'haupt';
     POPUP_SWITCH.forEach(function (pair) {
       var b = el('button', 'cvz-persona-chip' + (active === pair[0] ? ' cvz-persona-chip-active' : ''), pair[1]);
       b.type = 'button';
