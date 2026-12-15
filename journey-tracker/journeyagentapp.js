@@ -13664,6 +13664,8 @@
         'font-family: "Geist", sans-serif; font-size: 13px; color: var(--cvz-teal);' +
         'background: none; border: 1px solid var(--cvz-teal); padding: 8px 14px; border-radius: 0; cursor: pointer;' +
       '}' +
+      // Auf dem Smartphone stehen diese Schaltflächen links, auch wenn sie am Desktop nach rechts geschoben sind.
+      '@media (max-width: 600px) { .cvz-create-toggle-btn { margin-left: 0 !important; text-align: left; } }' +
       '.cvz-create-form-fields { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }' +
       '.cvz-create-input {' +
         'font-family: "Geist", sans-serif; font-size: 14px; padding: 8px 10px; flex: 1; min-width: 180px;' +
@@ -16640,7 +16642,9 @@
       knowledgeFull.style.marginBottom = '0';
       var kDetails = document.createElement('details');
       kDetails.className = 'cvz-summary-details';
-      kDetails.style.marginBottom = '24px';
+      // Der Aufklapper steht als letzte Zeile in der Box der Zusammenfassung, damit beides zusammengehört.
+      var kCard = knowledgeLine && knowledgeLine.querySelector('.cvz-sit-knowledge');
+      kDetails.style.marginBottom = kCard ? '0' : '24px';
       if (state.knowledgeDetailsOpen) kDetails.open = true;
       var kSummary = document.createElement('summary');
       kSummary.className = 'cvz-summary-details-toggle';
@@ -16650,7 +16654,7 @@
       kDetails.appendChild(kSummary);
       kDetails.appendChild(knowledgeFull);
       kDetails.addEventListener('toggle', function () { state.knowledgeDetailsOpen = kDetails.open; });
-      wrap.appendChild(kDetails);
+      (kCard || wrap).appendChild(kDetails);
     }
 
     // Beste Content-Chancen
