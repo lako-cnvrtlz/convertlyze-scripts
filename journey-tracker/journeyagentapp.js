@@ -15677,8 +15677,9 @@
       if (g && g.keywords) {
         var gl = document.createElement('p');
         gl.className = 'cvz-sit-tile-google';
-        gl.textContent = 'Google: ' + g.top10 + ' von ' + g.keywords + ' Keywords in Top 10';
-        gl.appendChild(makeTip(GLOSSARY.top10));
+        // "Top 10" und Fragezeichen bleiben zusammen, sonst rutscht das Fragezeichen schmal allein in eine eigene Zeile.
+        gl.innerHTML = escapeHtml('Google: ' + g.top10 + ' von ' + g.keywords + ' Keywords in ') +
+          '<span style="white-space:nowrap;">Top 10' + tipHtml(GLOSSARY.top10) + '</span>';
         tile.appendChild(gl);
       }
       grid.appendChild(tile);
@@ -17614,9 +17615,9 @@
         var gLine = document.createElement('p');
         gLine.className = 'cvz-jc-google';
         gLine.innerHTML = '<span class="cvz-gp-label">Google</span>' +
-          escapeHtml(gSum.top10 + ' von ' + gSum.keywords + ' Keywords in Top 10' +
-            (gSum.search_volume ? ' · Nachfrage ' + Number(gSum.search_volume).toLocaleString('de-DE') + '/Monat' : '')) +
-          tipHtml(GLOSSARY.top10);
+          escapeHtml(gSum.top10 + ' von ' + gSum.keywords + ' Keywords in ') +
+          '<span style="white-space:nowrap;">Top 10' + tipHtml(GLOSSARY.top10) + '</span>' +
+          escapeHtml(gSum.search_volume ? ' · Nachfrage ' + Number(gSum.search_volume).toLocaleString('de-DE') + '/Monat' : '');
         card.appendChild(gLine);
       }
       var phasePages = renderPhaseOwnPages(state.activeTopicId, phase, cfg.windowDays, tot);
