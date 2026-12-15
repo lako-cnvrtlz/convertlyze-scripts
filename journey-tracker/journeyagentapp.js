@@ -11800,6 +11800,7 @@
     praesent: 'Präsent: genannt oder als Quelle verlinkt. Nicht präsent: weder noch.',
     fanout: 'Bevor ChatGPT antwortet, zerlegt es die Frage in eigene Suchanfragen (Fan-Out) und sucht damit im Web. Diese Suchbegriffe zeigen, wonach ChatGPT für die Antwort tatsächlich gesucht hat.',
     farben: 'Teal: eure Domain. Gold umrandet: eure beobachteten Wettbewerber.',
+    top10: 'Gezählt werden Keywords dieser Phase mit belegter Nachfrage. Top 10 heißt: Die Search Console zeigt das Keyword mit mindestens 10 Impressionen auf Platz 1 bis 10, oder unsere eigene Google-Prüfung findet es dort. Positionen mit weniger Impressionen sind Zufall und zählen nicht.',
   };
 
   function tipHtml(text) {
@@ -15676,8 +15677,8 @@
       if (g && g.keywords) {
         var gl = document.createElement('p');
         gl.className = 'cvz-sit-tile-google';
-        gl.title = 'Aktive Keywords dieser Phase mit belegter Nachfrage. Position laut Google-Prüfung, sonst Search Console.';
         gl.textContent = 'Google: ' + g.top10 + ' von ' + g.keywords + ' Keywords in Top 10';
+        gl.appendChild(makeTip(GLOSSARY.top10));
         tile.appendChild(gl);
       }
       grid.appendChild(tile);
@@ -17614,7 +17615,8 @@
         gLine.className = 'cvz-jc-google';
         gLine.innerHTML = '<span class="cvz-gp-label">Google</span>' +
           escapeHtml(gSum.top10 + ' von ' + gSum.keywords + ' Keywords in Top 10' +
-            (gSum.search_volume ? ' · Nachfrage ' + Number(gSum.search_volume).toLocaleString('de-DE') + '/Monat' : ''));
+            (gSum.search_volume ? ' · Nachfrage ' + Number(gSum.search_volume).toLocaleString('de-DE') + '/Monat' : '')) +
+          tipHtml(GLOSSARY.top10);
         card.appendChild(gLine);
       }
       var phasePages = renderPhaseOwnPages(state.activeTopicId, phase, cfg.windowDays, tot);
