@@ -96,11 +96,38 @@
       '<p class="cvz-rs-text"><span class="cvz-spinner"></span><strong>' + step[0] + ':</strong> ' + step[1] + '</p>' +
       '<p class="cvz-rs-text">Du kannst die Seite schließen. Sobald die Messung durch ist, bekommst du eine E-Mail. ' +
         'Wenn du die Seite wieder öffnest, siehst du den Report.</p>';
+    attachGame(box, topic);
     return box;
+  }
+
+  // Das Spiel (wait-game.js) ist ein Zusatz. Fehlt die Datei oder wirft sie einen Fehler, bleibt der Statusbereich ohne Spiel.
+  function attachGame(box, topic) {
+    try { if (window.CVZWaitGame && topic && topic.id) window.CVZWaitGame.attach(box, topic.id); } catch (e) { /* ohne Spiel weiter */ }
+  }
+
+  // Der erste Durchlauf ist fertig, aber jemand spielt noch: Der Report öffnet sich nicht von allein, im Spiel steht "Dein Report ist fertig."
+  // und "Zum Report" öffnet ihn (SPEC-050, AK-27). Gibt null zurück, wenn der Report sofort erscheinen soll.
+  function doneBox(topic, openReport) {
+    try {
+      var game = window.CVZWaitGame;
+      if (!game || !topic || topic.status !== 'active' || !game.isActive(topic.id)) return null;
+      addStyle();
+      var box = document.createElement('div');
+      box.className = 'cvz-card cvz-rs-box';
+      box.setAttribute('role', 'status');
+      box.setAttribute('data-cvz-run-status', '');
+      box.innerHTML = '<h3 class="cvz-section-title">Die erste Messung ist fertig</h3>';
+      if (!game.attach(box, topic.id)) return null;
+      game.setReportReady(topic.id, openReport);
+      return box;
+    } catch (e) {
+      return null;
+    }
   }
 
   window.CVZRunStatus = {
     runBox: runBox,
+    doneBox: doneBox,
     hidesRunInfo: hidesRunInfo,
     queuedLine: queuedLine,
     prepareBox: prepareBox,

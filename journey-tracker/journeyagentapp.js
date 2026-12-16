@@ -399,7 +399,7 @@
   // Gibt null zurück, wenn der Report offen sein darf.
   function renderTopicRunBanner(topic) {
     var status = topic.status;
-    if (!isPendingStatus(status)) return null;
+    if (!isPendingStatus(status)) return window.CVZRunStatus ? window.CVZRunStatus.doneBox(topic, function () { openTopicDetail(topic.id, false); }) : null;   // SPEC-050: Report wartet, solange gespielt wird
 
     var banner = document.createElement('div');
     banner.className = 'cvz-card cvz-collecting-banner';
