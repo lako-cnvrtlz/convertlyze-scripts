@@ -422,7 +422,7 @@
   }
 
   function reviewHtml(c, data) {
-    var parts = ['<p class="cvz-collecting-banner-text"><strong>Prompts prüfen und bestätigen</strong></p>',
+    var parts = ['<p class="cvz-collecting-banner-text" data-pr-heading tabindex="-1"><strong>Prompts prüfen und bestätigen</strong></p>',
       '<p class="cvz-collecting-banner-text">Das System hat Prompts für dieses Thema erstellt. Prüfe sie, passe sie an oder ergänze eigene. ' +
       'Erst wenn du bestätigst, startet die erste Messung.</p>',
       '<p class="cvz-status-hint" data-pr-note>' + esc(COMPANY_NAME_NOTE) + '</p>',
@@ -482,6 +482,9 @@
     var topicId = topic.id, c = entry(topicId), status = topic.status;
     var el;
     if (status === STATUS_PREPARING) {
+      c.wasPreparing = true;
+      // Texte, Zeitspanne und Zusatzhinweis kommen aus run-status.js. Fehlt das Skript, bleibt der bisherige Text.
+      if (window.CVZRunStatus) return window.CVZRunStatus.prepareBox(topic);
       el = card('<p class="cvz-collecting-banner-text"><span class="cvz-spinner"></span>Die Prompts werden erstellt. Das dauert meist wenige Minuten. ' +
         'Diese Seite aktualisiert sich automatisch.</p>');
       return el;
@@ -507,7 +510,21 @@
     }
     el = card(reviewHtml(c, c.data));
     bind(el, topicId);
+    focusHeadingAfterWait(c);
     return el;
+  }
+
+  // Wer vorher den Wartebereich gesehen hat, bekommt beim Wechsel zum Prüfschritt den Fokus auf die Überschrift, damit Screenreader
+  // die Änderung ansagen. Nur einmal je Thema und nur, wenn der Nutzer gerade in kein Feld schreibt.
+  function focusHeadingAfterWait(c) {
+    if (!c.wasPreparing || c.headingFocused) return;
+    c.headingFocused = true;
+    setTimeout(function () {
+      var active = document.activeElement;
+      if (active && active !== document.body) return;
+      var heading = document.querySelector('[data-pr-heading]');
+      if (heading) heading.focus();
+    }, 0);
   }
 
   window.CVZPromptReview = {
