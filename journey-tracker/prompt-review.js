@@ -35,7 +35,11 @@
   var PHASES = ['exploration', 'evaluation', 'comparison', 'decision'];
   var PHASE_LABELS = { exploration: 'Erforschung', evaluation: 'Bewertung', comparison: 'Vergleich', decision: 'Entscheidung' };
   var PROMPT_MAX_CHARS = 400;
-  var FRAME_HINT = '15 bis 40 Wörter: zuerst Rolle oder Situation, dann die Frage.';
+  var FRAME_HINT = 'Optional. 15 bis 40 Wörter: zuerst Rolle oder Situation, dann die Frage. Ohne Eintrag messen wir die Kernfrage nur in der Hauptformulierung.';
+  var WHY_TITLE = 'Warum zwei Formulierungen?';
+  var WHY_TEXT = 'Jede Kernfrage messen wir zweimal: einmal in der Hauptformulierung und einmal mit vorangestellter Rolle oder Situation (Kontext). ' +
+    'So siehst du, ob du auch genannt wirst, wenn die KI weiß, wer fragt. Du musst nichts ändern. ' +
+    'Prüfe nur, ob die Formulierung mit Kontext zu deiner Rolle passt, und passe sie sonst an.';
   var FRAME_FIELD_LABEL = 'Formulierung mit Kontext (optional)';
   var COLOR_WARN = 'var(--cvz-amber,#c98e2a)';
   var COLOR_BLOCKED = 'var(--cvz-red,#de5b50)';
@@ -345,6 +349,12 @@
       '.cvz-pr-field { display: flex; flex-direction: column; gap: 4px; }' +
       '.cvz-pr-field .cvz-create-input { width: 100%; box-sizing: border-box; }' +
       '.cvz-pr-actions { gap: 8px; align-items: flex-start; }' +
+      '.cvz-pr-why { border-top: 1px solid var(--cvz-border); border-bottom: 1px solid var(--cvz-border); padding: 8px 0; }' +
+      '.cvz-pr-why-toggle { cursor: pointer; font-size: 15px; font-weight: 600; color: var(--cvz-teal); list-style: none; }' +
+      '.cvz-pr-why-toggle::-webkit-details-marker { display: none; }' +
+      '.cvz-pr-why-toggle::before { content: "\u25B8  "; }' +
+      '.cvz-pr-why[open] > .cvz-pr-why-toggle::before { content: "\u25BE  "; }' +
+      '.cvz-pr-why .cvz-pr-text { margin-top: 8px; }' +
       '@media (max-width: 480px) { .cvz-pr-panel { padding: 16px; } }';
     document.head.appendChild(style);
   }
@@ -482,7 +492,8 @@
   function reviewHtml(c, data) {
     var parts = ['<h3 class="cvz-pr-title" data-pr-heading tabindex="-1">Prompts prüfen und bestätigen</h3>',
       '<p class="cvz-pr-text" data-pr-intro>Das System hat Prompts für dieses Thema erstellt. Prüfe sie, passe sie an oder ergänze eigene. ' +
-      'Erst wenn du bestätigst, startet die erste Messung.</p>'];
+      'Erst wenn du bestätigst, startet die erste Messung.</p>',
+      '<details class="cvz-pr-why" data-pr-why><summary class="cvz-pr-why-toggle">' + esc(WHY_TITLE) + '</summary><p class="cvz-pr-text">' + esc(WHY_TEXT) + '</p></details>'];
     data.phases.forEach(function (ph) {
       var ok = ph.missing === 0;
       parts.push('<h4 class="cvz-pr-phase" data-pr-phase-head="' + esc(ph.phase) + '">' + countHead(ph, ok) + '</h4>');
