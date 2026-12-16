@@ -118,6 +118,17 @@
     }
     deps.maybeStartPolling();
     await deps.openTopicDetail(topicId, false);
+    scrollToRunStatus(0);
+  }
+
+  // Nach dem Bestätigen steht der Statusbereich des Erstlaufs oft weit unter dem sichtbaren Bereich, weil vorher der lange Prüfschritt
+  // dort stand. Ein Sprung bringt ihn ins Bild (SPEC-050, AK-19). Ohne Statusbereich (z. B. nach "Erneut versuchen") passiert nichts.
+  // Das Zeichnen kann kurz nach openTopicDetail noch laufen, deshalb ein zweiter Versuch.
+  function scrollToRunStatus(attempt) {
+    var el = document.querySelector('[data-cvz-run-status]');
+    if (!el) { if (attempt < 1) setTimeout(function () { scrollToRunStatus(attempt + 1); }, 150); return; }
+    var top = el.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.pageYOffset + top - 96), behavior: 'auto' });
   }
   function reset(topicId) { delete cache[topicId]; }
   function esc(s) { return deps.escapeHtml ? deps.escapeHtml(s) : String(s == null ? '' : s); }
@@ -299,6 +310,7 @@
     var c = entry(topicId);
     if (c.busy) return;
     c.busy = true;
+    c.confirmError = null;
     redraw();
     try {
       await deps.apiFetch('/topics/' + topicId + '/prompts/confirm', { method: 'POST' });
@@ -306,11 +318,12 @@
       return;
     } catch (e) {
       console.error('[CVZ Prompt-Review] Bestätigen fehlgeschlagen:', e);
-      if (deps.showAlert) await deps.showAlert('Die Prompts konnten nicht bestätigt werden: ' + errText(e, 'Unbekannter Fehler'));
+      // Die Meldung steht direkt am Hauptknopf, der Prüfschritt bleibt mit allen Eingaben offen (SPEC-050, AK-22).
+      c.confirmError = 'Die Prompts konnten nicht bestätigt werden: ' + errText(e, 'Unbekannter Fehler');
     }
     c.busy = false;
-    c.data = null;
-    load(topicId);
+    redraw();
+    setTimeout(function () { var m = document.querySelector('[data-pr-confirm-error]'); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' }); }, 0);
   }
 
   async function retryPrepare(topicId) {
@@ -503,7 +516,8 @@
     parts.push('<p class="cvz-pr-hint" data-pr-budget>' + esc(budgetText(data.budget)) + '</p>');
     var blocked = !data.can_confirm;
     if (blocked && data.blocked_text) parts.push('<p class="cvz-pr-hint" data-pr-blocked>' + esc(data.blocked_text) + '</p>');
-    parts.push('<div class="cvz-pr-actions"><div><button type="button" class="cvz-retry-btn" data-pr-confirm' + (blocked || c.busy ? ' disabled' : '') + '>Prompts bestätigen und Messung starten</button></div>' +
+    var confirmErr = c.confirmError ? '<p class="cvz-pr-error" id="cvz-pr-confirm-error" role="alert" data-pr-confirm-error>' + esc(c.confirmError) + '</p>' : '';
+    parts.push('<div class="cvz-pr-actions"><div><button type="button" class="cvz-retry-btn" data-pr-confirm' + (confirmErr ? ' aria-describedby="cvz-pr-confirm-error"' : '') + (blocked || c.busy ? ' disabled' : '') + '>Prompts bestätigen und Messung starten</button></div>' + confirmErr +
       '<div><button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(data.topic_id) + '"' + (c.busy ? ' disabled' : '') + '>Thema verwerfen</button></div></div>');
     return parts.join('');
   }
