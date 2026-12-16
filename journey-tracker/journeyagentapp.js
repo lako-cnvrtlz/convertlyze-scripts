@@ -7400,7 +7400,7 @@
   function renderSummaryCard(topic) {
     var card = document.createElement('div');
     card.className = 'cvz-card cvz-summary-card';
-    var archivedNotice = '';
+    var archivedNotice = '', runInfoHidden = !!(window.CVZRunStatus && window.CVZRunStatus.hidesRunInfo(topic.status));   // SPEC-050: Durchlauf-Infos erst nach dem ersten Durchlauf
     if (topic.status === 'archived') {
       archivedNotice = '<p class="cvz-archived-notice">Archiviert. Es werden aktuell keine neuen Datenläufe für dieses Thema gestartet. Alle bisher gesammelten Daten bleiben unten sichtbar.</p>';
     } else if (topic.status === 'active' && topic.archive_effective_at) {
@@ -7409,7 +7409,7 @@
         (archiveDate ? ' für ' + archiveDate : '') +
         ' Bis dahin laufen die regulären Datenläufe für dieses Thema noch normal weiter.</p>';
     } else if (topic.status === 'queued') {
-      archivedNotice = '<p class="cvz-archived-notice">Wartet auf einen freien Themen-Slot. Der erste Datenlauf startet automatisch, kann nach Freiwerden eines Slots aber bis zu 30 Minuten dauern.</p>';
+      archivedNotice = '<p class="cvz-archived-notice">' + (runInfoHidden ? window.CVZRunStatus.queuedLine() : 'Wartet auf einen freien Themen-Slot. Der erste Datenlauf startet automatisch, kann nach Freiwerden eines Slots aber bis zu 30 Minuten dauern.') + '</p>';
     }
     card.innerHTML =
       '<h3 class="cvz-section-title">' + escapeHtml(topic.name) + '</h3>' +
@@ -7424,7 +7424,7 @@
       // NEU (25.09.2026, Kundenwunsch): zeigt, aus welchem Lauf diese
       // Zusammenfassung (inkl. Meistzitierte Quellen, Stärkster Wettbewerber,
       // Je Phase, Keyword-Chancen) stammt.
-      (topic.last_monthly_collection_at
+      (runInfoHidden ? '' : topic.last_monthly_collection_at
         // GEÄNDERT (02.10.2026): "Zusammenfassung vom" statt "Datenstand",
         // weil die Zusammenfassung nur monatlich entsteht, die Prompt-Daten
         // darunter aber täglich aktualisiert werden.
@@ -7432,8 +7432,8 @@
           ' (' + escapeHtml(formatRelativeTime(topic.last_monthly_collection_at)) + ', wird monatlich aktualisiert)</p>'
         : '<p class="cvz-freshness-note">Zusammenfassung: noch kein abgeschlossener Analyse-Lauf.</p>') +
       archivedNotice +
-      '<p class="cvz-summary-text">' + escapeHtml(topic.latest_summary || 'Noch keine Zusammenfassung vorhanden.') + '</p>';
-    card.appendChild(renderNextRunNote(topic, 30));
+      (runInfoHidden ? '' : '<p class="cvz-summary-text">' + escapeHtml(topic.latest_summary || 'Noch keine Zusammenfassung vorhanden.') + '</p>');
+    if (!runInfoHidden) card.appendChild(renderNextRunNote(topic, 30));
     // GEÄNDERT (07.10.2026): Die Detail-Abschnitte (Quellen, Wettbewerber, Je Phase, Keyword-Chancen,
     // KI-Wissen) liegen in einem aufklappbaren Bereich. Der Kurztext bleibt sichtbar, die Tabs
     // darunter sind dadurch ohne langes Scrollen erreichbar. Der Auf-/Zu-Zustand bleibt beim

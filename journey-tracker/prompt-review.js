@@ -47,7 +47,7 @@
     prep_error: { label: 'Fehler bei den Prompts', className: 'cvz-status-error' },
   };
   var LIST_HINTS = {
-    preparing: 'Die Prompts werden erstellt. Das dauert meist wenige Minuten.',
+    preparing: 'Die Prompts werden erstellt. Das dauert meist 2 bis 4 Minuten.',
     prompts_review: 'Prompts bestätigen, damit die Messung startet.',
     prep_error: 'Die Prompts konnten nicht erstellt werden. Öffne das Thema und versuche es erneut.',
   };
@@ -195,7 +195,14 @@
 
   async function addPrompt(topicId) {
     var c = entry(topicId), d = c.draft, text = (d.text || '').trim();
-    if (!text) return;
+    var errs = draftErrors(c);
+    if (errs) {
+      c.formErrors = errs;
+      redraw();
+      setTimeout(function () { var bad = document.querySelector('[data-pr-form] [aria-invalid="true"]'); if (bad) bad.focus(); }, 0);
+      return;
+    }
+    c.formErrors = null;
     var roles = c.data ? c.data.roles : [];
     var info = entryMoveInfo(roles, d.role, d.phase);
     var move = false;
@@ -320,9 +327,31 @@
     load(topicId);
   }
 
-  function card(html) {
+  // Eigene Schriftgrößen des Prüfschritts: Überschrift, Standardtext, Hilfetext. Mehr gibt es hier nicht (SPEC-050, AK-11).
+  function addPanelStyle() {
+    if (document.getElementById('cvz-pr-style')) return;
+    var style = document.createElement('style');
+    style.id = 'cvz-pr-style';
+    style.textContent =
+      '.cvz-pr-panel { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px; }' +
+      '.cvz-pr-title { font-size: 20px; margin: 0; color: var(--cvz-text); }' +
+      '.cvz-pr-text, .cvz-pr-label, .cvz-pr-item { font-size: 15px; line-height: 1.5; margin: 0; color: var(--cvz-text); }' +
+      '.cvz-pr-phase { font-size: 15px; font-weight: 600; margin: 8px 0 0; color: var(--cvz-text); }' +
+      '.cvz-pr-hint { font-size: 13px; line-height: 1.5; margin: 0; color: var(--cvz-text-muted); }' +
+      '.cvz-pr-error { font-size: 13px; line-height: 1.5; margin: 0; color: ' + COLOR_BLOCKED + '; }' +
+      '.cvz-pr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }' +
+      '.cvz-pr-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }' +
+      '.cvz-pr-form, .cvz-pr-actions { display: flex; flex-direction: column; gap: 12px; }' +
+      '.cvz-pr-field { display: flex; flex-direction: column; gap: 4px; }' +
+      '.cvz-pr-field .cvz-create-input { width: 100%; box-sizing: border-box; }' +
+      '.cvz-pr-actions { gap: 8px; align-items: flex-start; }' +
+      '@media (max-width: 480px) { .cvz-pr-panel { padding: 16px; } }';
+    document.head.appendChild(style);
+  }
+
+  function card(html, panel) {
     var el = document.createElement('div');
-    el.className = 'cvz-card cvz-collecting-banner';
+    el.className = panel ? 'cvz-card cvz-pr-panel' : 'cvz-card cvz-collecting-banner';
     el.setAttribute('data-cvz-prompt-review', '');
     el.innerHTML = html;
     return el;
@@ -356,13 +385,13 @@
 
   function promptRow(c, p) {
     if (c.editId === p.id) {
-      return '<li class="cvz-pr-item"><textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-edit-text>' + esc(c.editText) + '</textarea>' +
+      return '<li class="cvz-pr-item"><textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-edit-text aria-label="Prompt bearbeiten">' + esc(c.editText) + '</textarea>' +
         '<div><button type="button" class="cvz-retry-btn" data-pr-save>Speichern</button> ' +
         '<button type="button" class="cvz-archive-btn" data-pr-cancel>Abbrechen</button></div></li>';
     }
-    return '<li class="cvz-pr-item"><span>' + esc(p.text) + '</span>' + frameBlock(c, p) +
-      (roleSelect(c, p) || (p.role ? ' <span class="cvz-status-hint">Rolle: ' + esc(p.role) + '</span>' : '')) +
-      (sourceLabel(p.source) ? ' <span class="cvz-status-hint">' + esc(sourceLabel(p.source)) + '</span>' : '') +
+    return '<li class="cvz-pr-item"><span class="cvz-pr-text">' + esc(p.text) + '</span>' + frameBlock(c, p) +
+      (roleSelect(c, p) || (p.role ? ' <span class="cvz-pr-hint">Rolle: ' + esc(p.role) + '</span>' : '')) +
+      (sourceLabel(p.source) ? ' <span class="cvz-pr-hint">' + esc(sourceLabel(p.source)) + '</span>' : '') +
       ' <button type="button" class="cvz-archive-btn" data-pr-edit="' + esc(p.id) + '">Bearbeiten</button>' +
       ' <button type="button" class="cvz-archive-btn" data-pr-remove="' + esc(p.id) + '">Entfernen</button></li>';
   }
@@ -374,16 +403,41 @@
     var html = '<div class="cvz-pr-frame" data-pr-frame-of="' + esc(p.id) + '" style="margin:4px 0 4px 18px;">';
     if (open) {
       return html + '<textarea class="cvz-create-input" rows="3" data-pr-frame-text aria-label="Formulierung mit Kontext">' + esc(c.frameEdit.text) + '</textarea>' +
-        '<p class="cvz-status-hint">' + esc(FRAME_HINT) + '</p>' +
+        '<p class="cvz-pr-hint">' + esc(FRAME_HINT) + '</p>' +
         '<button type="button" class="cvz-retry-btn" data-pr-frame-save' + dis + '>Speichern</button> ' +
         '<button type="button" class="cvz-archive-btn" data-pr-frame-cancel>Abbrechen</button></div>';
     }
     if (!p.frame) {
       return html + '<button type="button" class="cvz-archive-btn" data-pr-frame-add="' + esc(p.id) + '"' + dis + '>Formulierung mit Kontext ergänzen</button></div>';
     }
-    return html + '<span class="cvz-status-hint">Mit Kontext: </span><span>' + esc(p.frame.text) + '</span>' +
+    return html + '<span class="cvz-pr-hint">Mit Kontext: </span><span>' + esc(p.frame.text) + '</span>' +
       ' <button type="button" class="cvz-archive-btn" data-pr-frame-edit="' + esc(p.id) + '"' + dis + '>Bearbeiten</button>' +
       ' <button type="button" class="cvz-archive-btn" data-pr-frame-remove="' + esc(p.id) + '"' + dis + '>Löschen</button></div>';
+  }
+
+  // Formular "Eigene Kernfrage ergänzen": alle Felder untereinander, Label über dem Feld, Hilfetext und Fehler direkt darunter (SPEC-050, AK-12, AK-13).
+  function fieldHtml(label, id, control, hintHtml) {
+    return '<div class="cvz-pr-field"><label class="cvz-pr-label" for="' + id + '">' + esc(label) + '</label>' + control + (hintHtml || '') + '</div>';
+  }
+
+  function errorHtml(c, key) {
+    var msg = c.formErrors && c.formErrors[key];
+    return msg ? '<p class="cvz-pr-error" id="cvz-pr-err-' + key + '" data-pr-error-for="' + key + '">' + esc(msg) + '</p>' : '';
+  }
+
+  function describedBy(c, key, extra) {
+    var ids = (extra || []).slice();
+    if (c.formErrors && c.formErrors[key]) ids.push('cvz-pr-err-' + key);
+    var invalid = c.formErrors && c.formErrors[key] ? ' aria-invalid="true"' : '';
+    return (ids.length ? ' aria-describedby="' + ids.join(' ') + '"' : '') + invalid;
+  }
+
+  // Prüft die Pflichtfelder vor dem Senden. Der Server prüft zusätzlich, hier geht es nur um die Meldung am richtigen Feld.
+  function draftErrors(c) {
+    var d = c.draft, errs = {}, roles = c.data ? c.data.roles : [];
+    if (roles.length > 0 && !d.role) errs.role = 'Wähle eine Rolle für den eigenen Prompt.';
+    if (!(d.text || '').trim()) errs.text = 'Gib den Prompt ein.';
+    return Object.keys(errs).length ? errs : null;
   }
 
   function addForm(c, data) {
@@ -393,21 +447,24 @@
       return '<option value="' + ph + '"' + (d.phase === ph ? ' selected' : '') + '>' + esc(phaseOptionLabel(roles, d.role, ph)) + '</option>';
     }).join('');
     var roleField = roles.length
-      ? '<select class="cvz-create-input" data-pr-role aria-label="Rolle"><option value="">Rolle wählen</option>' +
-        roles.map(function (r) { return '<option value="' + esc(r.role_id) + '"' + (d.role === r.role_id ? ' selected' : '') + '>' + esc(r.rolle) + '</option>'; }).join('') + '</select>'
+      ? fieldHtml('Rolle', 'cvz-pr-new-role',
+        '<select class="cvz-create-input" id="cvz-pr-new-role" data-pr-role' + describedBy(c, 'role') + '><option value="">Rolle wählen</option>' +
+        roles.map(function (r) { return '<option value="' + esc(r.role_id) + '"' + (d.role === r.role_id ? ' selected' : '') + '>' + esc(r.rolle) + '</option>'; }).join('') + '</select>',
+        errorHtml(c, 'role'))
       : '';
-    var needsRole = roles.length > 0 && !d.role;
-    var disabled = c.busy || full || !(d.text || '').trim() || needsRole;
-    var why = full ? 'Alle ' + data.budget.max_gesamt + ' Prompt-Plätze sind belegt. Entferne einen Prompt, um einen eigenen zu ergänzen.'
-      : (needsRole ? 'Wähle eine Rolle für den eigenen Prompt.' : '');
-    return '<p class="cvz-section-label">Eigenen Prompt ergänzen</p>' +
-      '<textarea class="cvz-create-input" rows="2" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-new-text aria-label="Prompt" placeholder="z.B. Welches CRO-Tool lohnt sich für B2B-SaaS?">' + esc(d.text) + '</textarea>' +
-      '<label class="cvz-status-hint" for="cvz-pr-new-frame" style="display:block;">' + esc(FRAME_FIELD_LABEL) + '</label>' +
-      '<textarea class="cvz-create-input" id="cvz-pr-new-frame" rows="2" data-pr-new-frame>' + esc(d.frame) + '</textarea>' +
-      '<p class="cvz-status-hint">' + esc(FRAME_HINT) + '</p>' +
-      '<div><select class="cvz-create-input" data-pr-phase aria-label="Phase">' + phaseOpts + '</select> ' + roleField + '</div>' +
-      '<button type="button" class="cvz-retry-btn" data-pr-add' + (disabled ? ' disabled' : '') + '>Prompt hinzufügen</button>' +
-      (why ? ' <span class="cvz-status-hint">' + esc(why) + '</span>' : '');
+    var disabled = c.busy || full;
+    var why = full ? 'Alle ' + data.budget.max_gesamt + ' Prompt-Plätze sind belegt. Entferne einen Prompt, um einen eigenen zu ergänzen.' : '';
+    return '<div class="cvz-pr-form" data-pr-form>' +
+      '<h4 class="cvz-pr-phase">Eigene Kernfrage ergänzen</h4>' +
+      fieldHtml('Phase', 'cvz-pr-new-phase', '<select class="cvz-create-input" id="cvz-pr-new-phase" data-pr-phase>' + phaseOpts + '</select>') +
+      roleField +
+      fieldHtml('Prompt', 'cvz-pr-new-text',
+        '<textarea class="cvz-create-input" rows="2" id="cvz-pr-new-text" maxlength="' + PROMPT_MAX_CHARS + '" data-pr-new-text' + describedBy(c, 'text', ['cvz-pr-note']) + '>' + esc(d.text) + '</textarea>',
+        '<p class="cvz-pr-hint" id="cvz-pr-note" data-pr-note>' + esc(COMPANY_NAME_NOTE) + '</p>' + errorHtml(c, 'text')) +
+      fieldHtml(FRAME_FIELD_LABEL, 'cvz-pr-new-frame', '<textarea class="cvz-create-input" id="cvz-pr-new-frame" rows="2" data-pr-new-frame>' + esc(d.frame) + '</textarea>',
+        '<p class="cvz-pr-hint">' + esc(FRAME_HINT) + '</p>') +
+      '<div class="cvz-pr-form-actions"><button type="button" class="cvz-archive-btn" data-pr-add' + (disabled ? ' disabled' : '') + '>Prompt hinzufügen</button>' +
+      (why ? ' <span class="cvz-pr-hint" data-pr-full>' + esc(why) + '</span>' : '') + '</div></div>';
   }
 
   // Zähler je Phase. Mit Zielzahl vom Server (SPEC-044): "x von 5 Kernfragen", gelb ab der Mindestzahl, rot darunter.
@@ -421,22 +478,22 @@
       (ok ? '' : ' (zum Bestätigen fehlen noch ' + ph.missing + ')');
   }
 
+  // Reihenfolge von oben nach unten (SPEC-050, AK-10): Überschrift, Erklärsatz, Kernfragen je Phase, Formular, Platz-Anzeige, Hauptknopf, Verwerfen.
   function reviewHtml(c, data) {
-    var parts = ['<p class="cvz-collecting-banner-text"><strong>Prompts prüfen und bestätigen</strong></p>',
-      '<p class="cvz-collecting-banner-text">Das System hat Prompts für dieses Thema erstellt. Prüfe sie, passe sie an oder ergänze eigene. ' +
-      'Erst wenn du bestätigst, startet die erste Messung.</p>',
-      '<p class="cvz-status-hint" data-pr-note>' + esc(COMPANY_NAME_NOTE) + '</p>',
-      '<p class="cvz-status-hint" data-pr-budget>' + esc(budgetText(data.budget)) + '</p>'];
+    var parts = ['<h3 class="cvz-pr-title" data-pr-heading tabindex="-1">Prompts prüfen und bestätigen</h3>',
+      '<p class="cvz-pr-text" data-pr-intro>Das System hat Prompts für dieses Thema erstellt. Prüfe sie, passe sie an oder ergänze eigene. ' +
+      'Erst wenn du bestätigst, startet die erste Messung.</p>'];
     data.phases.forEach(function (ph) {
       var ok = ph.missing === 0;
-      parts.push('<p class="cvz-section-label" data-pr-phase-head="' + esc(ph.phase) + '">' + countHead(ph, ok) + '</p>');
+      parts.push('<h4 class="cvz-pr-phase" data-pr-phase-head="' + esc(ph.phase) + '">' + countHead(ph, ok) + '</h4>');
       parts.push('<ul class="cvz-pr-list">' + ph.prompts.map(function (p) { return promptRow(c, p); }).join('') + '</ul>');
     });
     parts.push(addForm(c, data));
+    parts.push('<p class="cvz-pr-hint" data-pr-budget>' + esc(budgetText(data.budget)) + '</p>');
     var blocked = !data.can_confirm;
-    parts.push('<div class="cvz-pr-actions"><button type="button" class="cvz-retry-btn" data-pr-confirm' + (blocked || c.busy ? ' disabled' : '') + '>Prompts bestätigen und Messung starten</button> ' +
-      '<button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(data.topic_id) + '"' + (c.busy ? ' disabled' : '') + '>Thema verwerfen</button></div>');
-    if (blocked && data.blocked_text) parts.push('<p class="cvz-status-hint" data-pr-blocked>' + esc(data.blocked_text) + '</p>');
+    if (blocked && data.blocked_text) parts.push('<p class="cvz-pr-hint" data-pr-blocked>' + esc(data.blocked_text) + '</p>');
+    parts.push('<div class="cvz-pr-actions"><div><button type="button" class="cvz-retry-btn" data-pr-confirm' + (blocked || c.busy ? ' disabled' : '') + '>Prompts bestätigen und Messung starten</button></div>' +
+      '<div><button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(data.topic_id) + '"' + (c.busy ? ' disabled' : '') + '>Thema verwerfen</button></div></div>');
     return parts.join('');
   }
 
@@ -465,14 +522,18 @@
       } else if (t.hasAttribute('data-pr-remove')) removePrompt(topicId, t.getAttribute('data-pr-remove'));
     });
     el.addEventListener('input', function (ev) {
-      if (ev.target.hasAttribute('data-pr-new-text')) { c.draft.text = ev.target.value; var b = el.querySelector('[data-pr-add]'); if (b) b.disabled = c.busy || !c.draft.text.trim() || (c.data && c.data.roles.length > 0 && !c.draft.role); }
+      if (ev.target.hasAttribute('data-pr-new-text')) {
+        c.draft.text = ev.target.value;
+        var te = el.querySelector('[data-pr-error-for="text"]');
+        if (te && c.draft.text.trim()) { te.remove(); ev.target.removeAttribute('aria-invalid'); if (c.formErrors) delete c.formErrors.text; }
+      }
       else if (ev.target.hasAttribute('data-pr-new-frame')) c.draft.frame = ev.target.value;
       else if (ev.target.hasAttribute('data-pr-edit-text')) c.editText = ev.target.value;
       else if (ev.target.hasAttribute('data-pr-frame-text') && c.frameEdit) c.frameEdit.text = ev.target.value;
     });
     el.addEventListener('change', function (ev) {
       if (ev.target.hasAttribute('data-pr-phase')) { c.draft.phase = ev.target.value; redraw(); }
-      else if (ev.target.hasAttribute('data-pr-role')) { c.draft.role = ev.target.value; redraw(); }
+      else if (ev.target.hasAttribute('data-pr-role')) { c.draft.role = ev.target.value; if (c.formErrors) delete c.formErrors.role; redraw(); }
       else if (ev.target.hasAttribute('data-pr-prompt-role') && ev.target.value) changeRole(topicId, ev.target.getAttribute('data-pr-prompt-role'), ev.target.value);
     });
   }
@@ -482,6 +543,9 @@
     var topicId = topic.id, c = entry(topicId), status = topic.status;
     var el;
     if (status === STATUS_PREPARING) {
+      c.wasPreparing = true;
+      // Texte, Zeitspanne und Zusatzhinweis kommen aus run-status.js. Fehlt das Skript, bleibt der bisherige Text.
+      if (window.CVZRunStatus) return window.CVZRunStatus.prepareBox(topic);
       el = card('<p class="cvz-collecting-banner-text"><span class="cvz-spinner"></span>Die Prompts werden erstellt. Das dauert meist wenige Minuten. ' +
         'Diese Seite aktualisiert sich automatisch.</p>');
       return el;
@@ -490,7 +554,7 @@
     if ((!c.data && !c.loading && !c.loadFailed) || stale) load(topicId);
     if (status === STATUS_ERROR) {
       var err = c.data && c.data.error ? c.data.error : topic.last_run_error;
-      el = card('<p class="cvz-collecting-banner-text">⚠️ Die Prompts konnten nicht erstellt werden.' +
+      el = card('<p class="cvz-collecting-banner-text">Die Prompts konnten nicht erstellt werden.' +
         (err ? '<br><span class="cvz-run-error-detail">' + esc(err) + '</span>' : '') + '</p>' +
         '<button type="button" class="cvz-retry-btn" data-pr-retry' + (c.busy ? ' disabled' : '') + '>Erneut versuchen</button> ' +
         '<button type="button" class="cvz-delete-topic-btn" data-cvz-delete-topic="' + esc(topicId) + '"' + (c.busy ? ' disabled' : '') + '>Thema verwerfen</button>');
@@ -505,9 +569,24 @@
       if (reload) reload.addEventListener('click', function () { c.loadFailed = false; load(topicId); redraw(); });
       return el;
     }
-    el = card(reviewHtml(c, c.data));
+    addPanelStyle();
+    el = card(reviewHtml(c, c.data), true);
     bind(el, topicId);
+    focusHeadingAfterWait(c);
     return el;
+  }
+
+  // Wer vorher den Wartebereich gesehen hat, bekommt beim Wechsel zum Prüfschritt den Fokus auf die Überschrift, damit Screenreader
+  // die Änderung ansagen. Nur einmal je Thema und nur, wenn der Nutzer gerade in kein Feld schreibt.
+  function focusHeadingAfterWait(c) {
+    if (!c.wasPreparing || c.headingFocused) return;
+    c.headingFocused = true;
+    setTimeout(function () {
+      var active = document.activeElement;
+      if (active && active !== document.body) return;
+      var heading = document.querySelector('[data-pr-heading]');
+      if (heading) heading.focus();
+    }, 0);
   }
 
   window.CVZPromptReview = {
