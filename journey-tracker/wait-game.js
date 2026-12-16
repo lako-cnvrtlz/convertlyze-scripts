@@ -2,9 +2,9 @@
  * Convertlyze - Snake für die Wartezeit des ersten Durchlaufs (KI-Sichtbarkeits-Tracker)
  * https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/wait-game.js
  *
- * Zweck (SPEC-050, Scheibe 5): Während der erste Durchlauf läuft, steht unter dem Statusbereich ein kleines Snake-Spiel.
- * Die Ziele sind die vier Kaufphasen in fester Reihenfolge (Erforschung, Bewertung, Vergleich, Entscheidung).
- * Vier Ziele nacheinander sind eine vollständige Customer Journey.
+ * Zweck (SPEC-050, Scheibe 5 und 6): Während der erste Durchlauf läuft, steht unter dem Statusbereich ein kleines Snake-Spiel
+ * nach den klassischen Regeln: Punkte einsammeln, wachsen, nicht an die Wand oder an sich selbst stoßen.
+ * Auf Touch-Geräten und schmalen Bildschirmen sind die Richtungsknöpfe als Steuerkreuz angeordnet.
  *
  * Einbinden (Webflow, vor </body>, VOR run-status.js und journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/wait-game.js"></script>
@@ -13,7 +13,7 @@
  * Fehlt diese Datei oder wirft sie einen Fehler, sieht der Statusbereich aus wie ohne Spiel.
  *
  * Es wird nichts gespeichert, weder im Browser noch auf dem Server. "Spiel ausblenden" gilt nur, solange die Seite offen ist.
- * An dataLayer gehen nur die Ereignisse game_start und game_end mit den Zahlen Journeys und Ziele, ohne Personenbezug.
+ * An dataLayer gehen nur die Ereignisse game_start und game_end (mit der Zahl der Punkte), ohne Personenbezug.
  */
 (function () {
   'use strict';
@@ -21,7 +21,6 @@
   window._cvzWaitGameInit = true;
 
   // Konfiguration
-  var PHASE_LABELS = ['Erforschung', 'Bewertung', 'Vergleich', 'Entscheidung'];
   var STEP_MS = 140;
   var STEP_MS_REDUCED = 240;
   var ROWS = 12;
@@ -39,7 +38,7 @@
   var DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
   var OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
   var KEY_DIRS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-  var DIR_BUTTONS = [['up', '↑', 'Nach oben'], ['left', '←', 'Nach links'], ['down', '↓', 'Nach unten'], ['right', '→', 'Nach rechts']];
+  var DIR_BUTTONS = [['up', '↑', 'Nach oben', 'top'], ['left', '←', 'Nach links', 'left'], ['right', '→', 'Nach rechts', 'right'], ['down', '↓', 'Nach unten', 'bottom']];
 
   // ---------- Spielregeln (rein, ohne Oberfläche) ----------
 
@@ -56,14 +55,14 @@
     }
     if (!free.length) { st.target = null; return false; }
     var cell = free[Math.min(free.length - 1, Math.floor(rnd() * free.length))];
-    st.target = { x: cell.x, y: cell.y, phase: st.phase, label: PHASE_LABELS[st.phase] };
+    st.target = { x: cell.x, y: cell.y };
     return true;
   }
 
   function create(cols, rows, rnd) {
     var cx = Math.floor(cols / 2), cy = Math.floor(rows / 2), snake = [];
     for (var i = 0; i < START_LENGTH; i++) snake.push({ x: cx - i, y: cy });
-    var st = { cols: cols, rows: rows, snake: snake, dir: 'right', nextDir: 'right', goals: 0, journeys: 0, phase: 0, over: false, reason: null, target: null };
+    var st = { cols: cols, rows: rows, snake: snake, dir: 'right', nextDir: 'right', goals: 0, over: false, reason: null, target: null };
     placeTarget(st, rnd || Math.random);
     return st;
   }
@@ -87,14 +86,12 @@
     st.snake.unshift({ x: nx, y: ny });
     if (!eating) { st.snake.pop(); return st; }
     st.goals += 1;
-    st.phase = (st.phase + 1) % PHASE_LABELS.length;
-    if (st.phase === 0) st.journeys += 1;
     if (!placeTarget(st, rnd || Math.random)) { st.over = true; st.reason = 'full'; }
     return st;
   }
 
   function resultText(r) {
-    return r.journeys + (r.journeys === 1 ? ' Journey' : ' Journeys') + ', ' + r.goals + (r.goals === 1 ? ' Ziel' : ' Ziele');
+    return r.goals + (r.goals === 1 ? ' Punkt' : ' Punkte');
   }
 
   // ---------- Oberfläche ----------
@@ -111,26 +108,34 @@
       '.cvz-wg-title { font-size: 15px; font-weight: 600; margin: 0; color: var(--cvz-text); }' +
       '.cvz-wg-line, .cvz-wg-counter, .cvz-wg-ready { font-size: 13px; line-height: 1.5; margin: 0; color: var(--cvz-text-muted); }' +
       '.cvz-wg-ready { color: var(--cvz-text); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-left: 3px solid var(--cvz-teal); padding-left: 12px; }' +
-      '.cvz-wg-phases { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--cvz-text-muted); }' +
-      '.cvz-wg-phases li[aria-current="step"] { color: var(--cvz-teal); font-weight: 600; }' +
       '.cvz-wg-field { display: block; width: 100%; height: auto; border: 1px solid var(--cvz-border); }' +
       '.cvz-wg-field:focus { outline: 2px solid var(--cvz-teal); outline-offset: 2px; }' +
       '.cvz-wg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }' +
-      '.cvz-wg-pad { display: flex; gap: 4px; }';
+      '.cvz-wg-controls button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }' +
+      '.cvz-wg-pad { display: flex; gap: 4px; }' +
+      // Steuerkreuz für Touch und schmale Bildschirme: Hoch oben, Links und Rechts daneben, Runter unten, mittig unter dem Feld.
+      '@media (pointer: coarse), (max-width: 600px) {' +
+      '.cvz-wg-pad { order: 2; flex: 0 0 100%; display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); grid-template-areas: ". top ." "left . right" ". bottom ."; gap: 8px; justify-content: center; }' +
+      '.cvz-wg-pad button { min-height: 64px; min-width: 64px; padding: 0; font-size: 24px; line-height: 1; }' +
+      '.cvz-wg-pad button[data-wg-pos="top"] { grid-area: top; }' +
+      '.cvz-wg-pad button[data-wg-pos="left"] { grid-area: left; }' +
+      '.cvz-wg-pad button[data-wg-pos="right"] { grid-area: right; }' +
+      '.cvz-wg-pad button[data-wg-pos="bottom"] { grid-area: bottom; }' +
+      '}';
     document.head.appendChild(style);
   }
 
   function readColors(root) {
     var cs = window.getComputedStyle ? window.getComputedStyle(root) : null;
     function v(name, fallback) { var x = cs ? cs.getPropertyValue(name).trim() : ''; return x || fallback; }
-    return { bg: v('--cvz-bg', FALLBACK_DARK), snake: v('--cvz-teal', FALLBACK_TEAL), target: v('--cvz-amber', FALLBACK_TEAL), text: v('--cvz-text', FALLBACK_TEAL) };
+    return { bg: v('--cvz-bg', FALLBACK_DARK), snake: v('--cvz-teal', FALLBACK_TEAL), target: v('--cvz-amber', FALLBACK_TEAL) };
   }
 
   function track(event, data) {
     try {
       window.dataLayer = window.dataLayer || [];
       var e = { event: event };
-      if (data) { e.journeys = data.journeys; e.goals = data.goals; }
+      if (data) e.goals = data.goals;
       window.dataLayer.push(e);
     } catch (err) { /* Messung darf das Spiel nie stören */ }
   }
@@ -160,9 +165,6 @@
 
     var root = el('div', 'cvz-wg', { 'data-wg-root': '' });
     root.appendChild(el('p', 'cvz-wg-title', null, 'Kleines Spiel für die Wartezeit'));
-    var phases = el('ol', 'cvz-wg-phases', { 'data-wg-phases': '', 'aria-label': 'Kaufphasen in der Reihenfolge der Ziele' });
-    g.phaseItems = PHASE_LABELS.map(function (p) { var li = el('li', null, null, p); phases.appendChild(li); return li; });
-    root.appendChild(phases);
     var canvas = el('canvas', 'cvz-wg-field', { 'data-wg-field': '', tabindex: '0', 'aria-label': 'Spielfeld von Snake. Mit den Pfeiltasten lenken, mit Escape pausieren.' });
     var dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(cols * cell * dpr);
@@ -185,8 +187,8 @@
     g.startBtn = el('button', 'cvz-retry-btn', { type: 'button', 'data-wg-start': '' }, 'Spiel starten');
     g.againBtn = el('button', 'cvz-retry-btn', { type: 'button', 'data-wg-again': '' }, 'Noch einmal spielen');
     g.againBtn.hidden = true;
-    var pad = el('div', 'cvz-wg-pad', { role: 'group', 'aria-label': 'Richtung wählen' });
-    DIR_BUTTONS.forEach(function (d) { pad.appendChild(el('button', 'cvz-archive-btn', { type: 'button', 'data-wg-dir': d[0], 'aria-label': d[2] }, d[1])); });
+    var pad = el('div', 'cvz-wg-pad', { role: 'group', 'aria-label': 'Steuerkreuz', 'data-wg-pad': '' });
+    DIR_BUTTONS.forEach(function (d) { pad.appendChild(el('button', 'cvz-archive-btn', { type: 'button', 'data-wg-dir': d[0], 'data-wg-pos': d[3], 'aria-label': d[2] }, d[1])); });
     var hideBtn = el('button', 'cvz-archive-btn', { type: 'button', 'data-wg-hide': '' }, 'Spiel ausblenden');
     [g.startBtn, g.againBtn, pad, hideBtn].forEach(function (n) { controls.appendChild(n); });
     root.appendChild(controls);
@@ -261,20 +263,17 @@
     g.result.textContent = 'Runde zu Ende: ' + resultText(g.state) + '.';
     g.result.hidden = false;
     g.againBtn.hidden = false;
-    track('game_end', { journeys: g.state.journeys, goals: g.state.goals });
+    track('game_end', { goals: g.state.goals });
     draw(g);
     refresh(g);
   }
 
   function refresh(g) {
-    g.counter.textContent = 'Journeys: ' + g.state.journeys + ', Ziele: ' + g.state.goals;
-    g.phaseItems.forEach(function (li, i) {
-      if (i === g.state.phase && g.phase !== 'over') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-    });
-    g.line.textContent = g.phase === 'idle' ? 'Sammle die vier Phasen in dieser Reihenfolge ein. Das Spiel startet erst, wenn du auf "Spiel starten" klickst.'
+    g.counter.textContent = 'Punkte: ' + g.state.goals;
+    g.line.textContent = g.phase === 'idle' ? 'Sammle Punkte ein und stoße nicht an die Wand oder an dich selbst. Das Spiel startet erst, wenn du auf "Spiel starten" klickst.'
       : g.phase === 'paused' ? 'Pausiert. Drücke eine Pfeiltaste oder klicke ins Feld, um weiterzuspielen.'
       : g.phase === 'over' ? 'Die Schlange ist an die Wand oder an sich selbst gestoßen.'
-      : 'Lenke mit den Pfeiltasten oder den Richtungsknöpfen.';
+      : 'Lenke mit den Pfeiltasten oder dem Steuerkreuz.';
   }
 
   function draw(g) {
@@ -292,13 +291,10 @@
       c.globalAlpha = 1;
       if (st.target) {
         c.fillStyle = col.target;
-        c.fillRect(st.target.x * cell + 2, st.target.y * cell + 2, cell - 4, cell - 4);
-        c.font = '600 12px sans-serif';
-        c.fillStyle = col.text;
-        var tw = c.measureText ? c.measureText(st.target.label).width : 60;
-        var tx = st.target.x * cell + cell + 4;
-        if (tx + tw > w) tx = st.target.x * cell - tw - 4;
-        c.fillText(st.target.label, Math.max(2, tx), st.target.y * cell + cell / 2 + 4);
+        // Rund, damit das Ziel nicht nur über die Farbe von der eckigen Schlange zu unterscheiden ist.
+        c.beginPath();
+        c.arc(st.target.x * cell + cell / 2, st.target.y * cell + cell / 2, cell / 2 - 2, 0, Math.PI * 2);
+        c.fill();
       }
       if (g.phase === 'paused') { c.globalAlpha = 0.5; c.fillStyle = col.bg; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
     } catch (e) { /* Zeichnen darf nie den Tracker stören */ }
@@ -370,7 +366,7 @@
   }
 
   window.CVZWaitGame = {
-    logic: { create: create, step: step, turn: turn, resultText: resultText, STEP_MS: STEP_MS, STEP_MS_REDUCED: STEP_MS_REDUCED, PHASE_LABELS: PHASE_LABELS },
+    logic: { create: create, step: step, turn: turn, resultText: resultText, STEP_MS: STEP_MS, STEP_MS_REDUCED: STEP_MS_REDUCED },
     attach: attach, isActive: isActive, getState: getState, getStepMs: getStepMs, setReportReady: setReportReady,
   };
 })();
