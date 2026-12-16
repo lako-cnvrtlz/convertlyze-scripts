@@ -407,8 +407,7 @@
     if (status === 'queued') {
       banner.innerHTML =
         '<p class="cvz-collecting-banner-text">' +
-          'Dieses Thema wartet auf einen freien Themen-Slot. ' +
-          'Der Report erscheint hier, sobald der erste Lauf abgeschlossen ist.' +
+          (window.CVZRunStatus ? window.CVZRunStatus.queuedLine() : 'Dieses Thema wartet auf einen freien Themen-Slot. Der Report erscheint hier, sobald der erste Lauf abgeschlossen ist.') +
         '</p>';
       return banner;
     }
@@ -431,6 +430,7 @@
       return banner;
     }
 
+    if (window.CVZRunStatus) return window.CVZRunStatus.runBox(topic, status);   // SPEC-050: Texte und Statusbereich, Rückfall unten
     var text = status === 'collecting'
       ? 'Schritt 1 von 2: Daten werden gesammelt (KI-Antworten, Keywords, Google-Rankings). ' +
         'Das kann mehrere Minuten dauern. Der Report \u00f6ffnet sich automatisch, sobald die komplette Analyse fertig ist.'
@@ -2037,13 +2037,13 @@
   }
 
   function stabilizeAppHeight(container, heightBefore) {
-    var floor = 0;
+    var floor = 0, noHold = !!container.querySelector('[data-cvz-run-status]');   // SPEC-050: Statusbereich des Erstlaufs hält keinen Leerraum der vorherigen Ansicht
     var nav = container.querySelector('.cvz-tab-nav-wrap');
-    if (nav) {
+    if (nav && !noHold) {
       var navOffset = nav.getBoundingClientRect().top - container.getBoundingClientRect().top;
       floor = Math.max(0, Math.round(navOffset + window.innerHeight));
     }
-    var loading = isAnythingLoading() || !!container.querySelector('.cvz-spinner, .cvz-spinner-lg, .cvz-initial-loading');
+    var loading = !noHold && (isAnythingLoading() || !!container.querySelector('.cvz-spinner, .cvz-spinner-lg, .cvz-initial-loading'));
     if (loading) {
       state._heldAppHeight = Math.max(state._heldAppHeight || 0, heightBefore || 0);
     } else {

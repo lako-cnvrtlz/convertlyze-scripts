@@ -77,7 +77,30 @@
     return box;
   }
 
+  // Statusbereich des ersten Durchlaufs (Status "collecting" und "analyzing"). Das Attribut data-cvz-run-status sagt dem Tracker,
+  // dass hier kein Leerraum von der vorherigen, höheren Ansicht gehalten werden soll.
+  var RUN_STEPS = {
+    collecting: ['Schritt 1 von 2', 'Daten werden gesammelt (KI-Antworten, Keywords, Google-Rankings). Das kann mehrere Minuten dauern.'],
+    analyzing: ['Schritt 2 von 2', 'Wettbewerber, Content-Lücken, Maßnahmenplan und Zusammenfassung werden erstellt.'],
+  };
+
+  function runBox(topic, status) {
+    addStyle();
+    var step = RUN_STEPS[status] || RUN_STEPS.collecting;
+    var box = document.createElement('div');
+    box.className = 'cvz-card cvz-rs-box';
+    box.setAttribute('role', 'status');
+    box.setAttribute('data-cvz-run-status', '');
+    box.innerHTML =
+      '<h3 class="cvz-section-title">Die erste Messung läuft</h3>' +
+      '<p class="cvz-rs-text"><span class="cvz-spinner"></span><strong>' + step[0] + ':</strong> ' + step[1] + '</p>' +
+      '<p class="cvz-rs-text">Du kannst die Seite schließen. Sobald die Messung durch ist, bekommst du eine E-Mail. ' +
+        'Wenn du die Seite wieder öffnest, siehst du den Report.</p>';
+    return box;
+  }
+
   window.CVZRunStatus = {
+    runBox: runBox,
     hidesRunInfo: hidesRunInfo,
     queuedLine: queuedLine,
     prepareBox: prepareBox,
