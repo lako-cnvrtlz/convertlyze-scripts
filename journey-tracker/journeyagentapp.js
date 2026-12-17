@@ -13178,6 +13178,8 @@
       cmpNote.textContent = 'Diese Prüfung deckt mehr Wissensbereiche ab als die vorherige. Ein Vergleich der Abdeckung ist deshalb nicht möglich.';
       card.appendChild(cmpNote);
     }
+    var noteMode = window.CVZKnowledgeMode, fullNote = noteMode && noteMode.comparisonNote ? noteMode.comparisonNote(k) : null;
+    if (fullNote) card.appendChild(fullNote);
 
     if (k.overall) {
       var overall = document.createElement('p');
