@@ -126,6 +126,8 @@
   // Namen der KI-Systeme für Nutzertexte. Der KI-Wissens-Check schreibt "chatgpt", der Server "chat_gpt".
   var LABELS = { chatgpt: 'ChatGPT', chat_gpt: 'ChatGPT', gemini: 'Gemini', google_ai_overview: 'Google' };
   var WHEN_BACK = 'sobald der Dienst wieder verfügbar ist';
+  // Der Knopf ist während der Pause ausgeblendet. Ohne diesen Satz wirkt er verschwunden.
+  var RESTART_HINT = 'Der Knopf zum Neustart erscheint wieder, sobald der Dienst verfügbar ist. Lade die Seite dafür in ein paar Minuten neu.';
 
   // Anzeigename oder null, wenn die Kennung unbekannt ist. Unbekanntes kommt nie in einen Text.
   function label(id) {
@@ -157,10 +159,13 @@
     if (!list.length) return null;
     var text = entry.label + ': ' + silentSentence(list);
     var stand = formatDate(standIso);
+    var tried = formatDate(entry.last_attempt_at);
+    // Sonst hält man das ältere Ergebnis für das des letzten Versuchs.
+    if (stand && tried && tried !== stand) text += ' Der Versuch vom ' + tried + ' hat kein neues Ergebnis gebracht.';
     // Fehlen dem angezeigten KI-Wissens-Check Systeme (engines_failed), gilt die Auswertung nur für die übrigen.
     var shown = Array.isArray(failedIds) && failedIds.length ? names(['chatgpt', 'gemini'].filter(function (id) { return failedIds.indexOf(id) === -1; })) : [];
     if (stand) text += ' Angezeigt wird die Auswertung' + (shown.length ? ' für ' + joinNames(shown) : '') + ' vom ' + stand + '.';
-    return text + (entry.next_retry_at ? ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : ' Wir wurden informiert.');
+    return text + (entry.next_retry_at ? ' Wir holen es automatisch nach, ' + WHEN_BACK + '.' : ' ' + RESTART_HINT + ' Wir wurden informiert.');
   }
 
   // Vorübergehender Fehler, die automatische Wiederholung steht an: kein Knopf, keine Zeitangabe.
