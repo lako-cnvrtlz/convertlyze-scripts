@@ -13133,7 +13133,8 @@
       'Einmal im Monat fragen wir ChatGPT und Gemini, was sie über euer Unternehmen wissen und wie sie euch mit Wettbewerbern vergleichen würden. ' +
       'Die Modelle nutzen dabei auch die Websuche. Ihr seht also, was ein Nutzer heute als Antwort bekommt. ' +
       'Ob die Angaben stimmen, prüfen wir nicht. Wir zeigen nur Lücken und Widersprüche zwischen den Modellen. ' +
-      'Die Quellen unter einer Angabe sind die Seiten, die das Modell selbst direkt an diese Aussage geschrieben hat.'
+      'Die Quellen unter einer Angabe sind die Seiten, die das Modell selbst direkt an diese Aussage geschrieben hat. ' +
+      'Steht dort „ohne Quelle“, hat es keine Seite genannt. Prüft solche Angaben, bevor ihr euch darauf verlasst.'
     ));
     section.appendChild(headRow);
 
@@ -13168,7 +13169,7 @@
         '<span class="cvz-journey-channel-label" style="font-weight:600;">' + pair[1] + '</span>' +
         '<div class="cvz-journey-bar-wrap"><div class="cvz-journey-bar-fill" style="width:' + (pct || 0) + '%;background:#4fd1c5"></div></div>' +
         '<span class="cvz-journey-channel-num" style="font-weight:600;">' + (pct == null ? '-' : pct + '%') + '</span>' + deltaHtml;
-      card.appendChild(row); var modeNote = window.CVZKnowledgeMode && window.CVZKnowledgeMode.noteElement(k, pair[0]); if (modeNote) card.appendChild(modeNote);
+      card.appendChild(row);
     });
 
     if (k.previous_not_comparable) {
@@ -13207,7 +13208,8 @@
         var src = d.sources || {};
         ['chatgpt', 'gemini'].forEach(function (e) { ids = ids.concat(src[e] || []); });
         if (d.known) {
-          body += '<p class="cvz-stack-text">' + escapeHtml(d.known) + '</p>' + knowledgeSourceChipsHtml(ids, sourceIndex, ownDomain);
+          body += '<p class="cvz-stack-text">' + escapeHtml(d.known) + '</p>' + knowledgeSourceChipsHtml(ids, sourceIndex, ownDomain) +
+            (window.CVZKnowledgeMode && window.CVZKnowledgeMode.unsourcedHtml ? window.CVZKnowledgeMode.unsourcedHtml(d, sourceIndex) : '');
         }
         if (d.missing) body += '<p class="cvz-stack-text"><strong>Fehlt:</strong> ' + escapeHtml(d.missing) + '</p>';
         if (d.conflict) body += '<p class="cvz-stack-text cvz-ks-conflict"><strong>Widerspruch:</strong> ' + escapeHtml(d.conflict) + '</p>';
@@ -15698,7 +15700,7 @@
     var cov = k.coverage || {};
     var parts = [];
     if (cov.chatgpt != null) parts.push('ChatGPT ' + cov.chatgpt + ' %');
-    if (cov.gemini != null) parts.push('Gemini ' + cov.gemini + ' %' + (window.CVZKnowledgeMode ? window.CVZKnowledgeMode.shortLabel(k, 'gemini') : ''));
+    if (cov.gemini != null) parts.push('Gemini ' + cov.gemini + ' %');
     var toCheck = (k.wrong_or_outdated || []).length;
     var groups = knowledgeGroupStats(k.dimensions);
 
