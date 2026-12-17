@@ -1,10 +1,12 @@
 /**
- * Convertlyze - Angaben ohne Quelle im KI-Wissens-Check (KI-Sichtbarkeits-Tracker)
+ * Convertlyze - Hinweise im KI-Wissens-Check: Angaben ohne Quelle, fehlender Vergleich (KI-Sichtbarkeits-Tracker)
  * https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js
  *
  * Zweck: Unter jeder Angabe stehen die Seiten, die ein Modell dazu genannt hat. Nennt ein Modell zu einem Bereich, den
  * es kennt, keine Seite, steht dort "Gemini: ohne Quelle" beziehungsweise "ChatGPT: ohne Quelle". So ist je Angabe
  * sichtbar, was belegt ist. Woher eine Angabe ohne Quelle stammt, ist nicht bekannt und wird deshalb nicht behauptet.
+ *
+ * Dazu der Hinweis, warum es bei dieser Prüfung keine Veränderung zur vorherigen gibt (Feld comparison_note).
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js"></script>
@@ -49,5 +51,20 @@
     }).join('') + '</div>';
   }
 
-  window.CVZKnowledgeMode = { unsourced: unsourced, unsourcedHtml: unsourcedHtml };
+  // Gründe, aus denen die Abdeckung nicht mit der vorherigen Prüfung vergleichbar ist. Unbekannte Werte zeigen nichts.
+  var COMPARISON_NOTES = {
+    full_answers: 'Wir werten die Antworten jetzt vollständig aus. Ein Vergleich mit der vorherigen Prüfung ist deshalb nicht möglich.'
+  };
+
+  // Fertiger Absatz für die Karte mit der Abdeckung, oder null.
+  function comparisonNote(check) {
+    var key = check && typeof check === 'object' ? check.comparison_note : null;
+    if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(COMPARISON_NOTES, key)) return null;
+    var p = document.createElement('p');
+    p.className = 'cvz-thin-data-note';
+    p.textContent = COMPARISON_NOTES[key];
+    return p;
+  }
+
+  window.CVZKnowledgeMode = { unsourced: unsourced, unsourcedHtml: unsourcedHtml, comparisonNote: comparisonNote };
 })();
