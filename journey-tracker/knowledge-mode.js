@@ -1,91 +1,53 @@
 /**
- * Convertlyze - Antwortmodus im KI-Wissens-Check (KI-Sichtbarkeits-Tracker)
+ * Convertlyze - Angaben ohne Quelle im KI-Wissens-Check (KI-Sichtbarkeits-Tracker)
  * https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js
  *
- * Zweck: Gemini nutzt die Websuche nach eigenem Bedarf. Antwortet es ohne Suche, gilt die Antwort als normaler
- * Messwert. Dieses Skript liefert die Texte, die erklären, dass die Angaben dann nicht durch Quellen belegt sind,
- * und dass sich der Modus gegenüber der vorherigen Prüfung geändert hat.
+ * Zweck: Unter jeder Angabe stehen die Seiten, die ein Modell dazu genannt hat. Nennt ein Modell zu einem Bereich, den
+ * es kennt, keine Seite, steht dort "Gemini: ohne Quelle" beziehungsweise "ChatGPT: ohne Quelle". So ist je Angabe
+ * sichtbar, was belegt ist. Woher eine Angabe ohne Quelle stammt, ist nicht bekannt und wird deshalb nicht behauptet.
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js"></script>
+ * Zusammen mit journeyagentapp.js aus demselben Commit einbinden.
  *
- * Benötigte Webflow-Elemente: keine. Der Tracker ruft die Funktionen beim Zeichnen auf. Fehlt dieses Skript
- * oder liefert das Backend die Felder noch nicht, zeigt der Tracker die Ansicht wie bisher.
+ * Benötigte Webflow-Elemente: keine. Der Tracker ruft die Funktion beim Zeichnen auf. Fehlt dieses Skript, zeigt der
+ * Tracker die Bereiche ohne diese Kennzeichnung.
  *
- * Eingabe: der Wissens-Check aus GET /topics/{id} (Feld ai_knowledge) mit
- *   answer_modes:          { gemini: 'mit_websuche' | 'nur_modellwissen' }
- *   previous_answer_modes: { gemini: 'mit_websuche' | 'nur_modellwissen' } (Modus der vorherigen Prüfung, falls bekannt)
- * Das Backend bestimmt den Modus. Dieses Skript formuliert nur die Anzeigetexte. Alle Funktionen liefern einen
- * Text oder einen leeren String und nehmen Text, nie HTML.
+ * Eingabe: ein Bereich aus ai_knowledge.dimensions (GET /topics/{id}) mit den Einstufungen chatgpt und gemini und
+ * sources: { chatgpt: [Kennungen], gemini: [Kennungen] }, dazu das Quellenverzeichnis { Kennung: Eintrag }.
  */
 (function () {
   'use strict';
   if (window.CVZKnowledgeMode) return;
 
   // Konfiguration
-  var MODE_WEB = 'mit_websuche';
-  var MODE_MODEL_ONLY = 'nur_modellwissen';
-  // Nur Gemini hat einen Modus, ChatGPT antwortet unverändert.
-  var TRACKED_ENGINE = 'gemini';
-  var HINT_REST = ', die Angaben sind nicht durch Quellen belegt.';
-  var HINT = 'Gemini hat ohne Websuche geantwortet' + HINT_REST;
-  var SHORT_LABEL = ' (ohne Websuche)';
-  var CHANGE_TEXT = {};
-  CHANGE_TEXT[MODE_MODEL_ONLY] = 'Gemini hat diesmal ohne Websuche geantwortet';
-  CHANGE_TEXT[MODE_WEB] = 'Gemini hat diesmal mit Websuche geantwortet';
+  var ENGINES = [['chatgpt', 'ChatGPT'], ['gemini', 'Gemini']];
+  // Nur bei diesen Einstufungen hat das Modell etwas angegeben, zu dem eine Quelle fehlen kann.
+  var ANSWERED = ['bekannt', 'teilweise', 'widersprüchlich', 'widerspruechlich'];
+  var LABEL = 'ohne Quelle';
+  var HINT = ' hat zu diesen Angaben keine Seite genannt. Prüfe sie, bevor du dich darauf verlässt.';
 
-  function valid(mode) {
-    return mode === MODE_WEB || mode === MODE_MODEL_ONLY;
+  // Anzeigenamen der Modelle, die den Bereich kennen, dazu aber keine Quelle aus dem Verzeichnis haben.
+  // Ohne Verzeichnis (Prüfung aus der Zeit davor) ist nicht bekannt, ob Quellen fehlen: leere Liste.
+  function unsourced(dimension, index) {
+    if (!dimension || typeof dimension !== 'object' || !index || typeof index !== 'object') return [];
+    var sources = dimension.sources && typeof dimension.sources === 'object' ? dimension.sources : {};
+    return ENGINES.filter(function (pair) {
+      if (ANSWERED.indexOf(dimension[pair[0]]) === -1) return false;
+      var ids = Array.isArray(sources[pair[0]]) ? sources[pair[0]] : [];
+      return !ids.some(function (id) { return Object.prototype.hasOwnProperty.call(index, id); });
+    }).map(function (pair) { return pair[1]; });
   }
 
-  function pick(map, engine) {
-    if (engine !== TRACKED_ENGINE || !map || typeof map !== 'object') return null;
-    var mode = map[engine];
-    return valid(mode) ? mode : null;
+  // Kennzeichnung im Stil der Quellen. Der Text besteht nur aus festen Bausteinen dieser Datei.
+  function unsourcedHtml(dimension, index) {
+    var names = unsourced(dimension, index);
+    if (!names.length) return '';
+    return '<div class="cvz-ks-chips">' + names.map(function (name) {
+      return '<span class="cvz-ks-chip" title="' + name + HINT + '">' +
+        '<span class="cvz-ks-chip-engine">' + name + ':</span> ' + LABEL + '</span>';
+    }).join('') + '</div>';
   }
 
-  // Aktueller Modus des Modells oder null, wenn unbekannt.
-  function modeOf(knowledge, engine) {
-    if (!knowledge || typeof knowledge !== 'object') return null;
-    return pick(knowledge.answer_modes, engine);
-  }
-
-  // Hinweis am Messpunkt, nur bei Antwort ohne Websuche.
-  function noteFor(knowledge, engine) {
-    return modeOf(knowledge, engine) === MODE_MODEL_ONLY ? HINT : '';
-  }
-
-  // Zusatz neben der Veränderung, nur wenn beide Modi bekannt sind und sich unterscheiden.
-  function deltaNote(knowledge, engine) {
-    var now = modeOf(knowledge, engine);
-    if (!now) return '';
-    var before = pick(knowledge.previous_answer_modes, engine);
-    return before && before !== now ? CHANGE_TEXT[now] : '';
-  }
-
-  // Kurzform für die einzeilige Übersicht.
-  function shortLabel(knowledge, engine) {
-    return modeOf(knowledge, engine) === MODE_MODEL_ONLY ? SHORT_LABEL : '';
-  }
-
-  // Fertiger Absatz unter der Balkenzeile des Modells. Bei Wechsel zu "ohne Websuche" ein einziger Satz,
-  // der Zusatz und Hinweis verbindet. Gibt null zurück, wenn es nichts zu sagen gibt.
-  function noteElement(knowledge, engine) {
-    var change = deltaNote(knowledge, engine);
-    var hint = noteFor(knowledge, engine);
-    var text = hint && change ? change + HINT_REST : (hint || (change ? change + '.' : ''));
-    if (!text) return null;
-    var p = document.createElement('p');
-    p.className = 'cvz-thin-data-note';
-    p.textContent = text;
-    return p;
-  }
-
-  window.CVZKnowledgeMode = {
-    modeOf: modeOf,
-    noteFor: noteFor,
-    deltaNote: deltaNote,
-    shortLabel: shortLabel,
-    noteElement: noteElement,
-  };
+  window.CVZKnowledgeMode = { unsourced: unsourced, unsourcedHtml: unsourcedHtml };
 })();
