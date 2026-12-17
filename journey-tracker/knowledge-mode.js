@@ -6,7 +6,9 @@
  * es kennt, keine Seite, steht dort "Gemini: ohne Quelle" beziehungsweise "ChatGPT: ohne Quelle". So ist je Angabe
  * sichtbar, was belegt ist. Woher eine Angabe ohne Quelle stammt, ist nicht bekannt und wird deshalb nicht behauptet.
  *
- * Dazu der Hinweis, warum es bei dieser Prüfung keine Veränderung zur vorherigen gibt (Feld comparison_note).
+ * Dazu Hinweise unter der Abdeckung:
+ * - warum es keine Veränderung zur vorherigen Prüfung gibt (Felder comparison_note und source_use_changed)
+ * - warum Änderungen an der Website bei Antworten ohne Quelle später wirken (Feld answers_without_source)
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js"></script>
@@ -56,14 +58,46 @@
     full_answers: 'Wir werten die Antworten jetzt vollständig aus. Ein Vergleich mit der vorherigen Prüfung ist deshalb nicht möglich.'
   };
 
-  // Fertiger Absatz für die Karte mit der Abdeckung, oder null.
+  // Anzeigenamen in fester Reihenfolge. Unbekannte Einträge fallen weg.
+  function engineNames(list) {
+    if (!Array.isArray(list)) return [];
+    return ENGINES.filter(function (pair) { return list.indexOf(pair[0]) !== -1; }).map(function (pair) { return pair[1]; });
+  }
+
+  function changedText(names) {
+    return names.join(' und ') + (names.length > 1 ? ' haben' : ' hat') + ' diesmal zu anderen Fragen Quellen genannt als bei der ' +
+      'vorherigen Prüfung. Das allein kann die Abdeckung stark verändern. Deshalb zeigen wir hier keine Veränderung.';
+  }
+
+  function withoutSourceText(names) {
+    var many = names.length > 1;
+    return names.join(' und ') + (many ? ' haben' : ' hat') + ' bei dieser Prüfung nicht für alle Antworten Quellen genannt. ' +
+      'Auf Antworten ohne Quelle wirken sich Änderungen an deiner Website oft erst mit einem neuen Modell aus. ' +
+      (many ? 'Suchen ' + names.join(' und ') : 'Sucht ' + names[0]) + ' im Web, können sie früher sichtbar werden.';
+  }
+
+  function noteTexts(check) {
+    var texts = [], key = check.comparison_note;
+    if (typeof key === 'string' && Object.prototype.hasOwnProperty.call(COMPARISON_NOTES, key)) texts.push(COMPARISON_NOTES[key]);
+    var changed = engineNames(check.source_use_changed);
+    if (changed.length) texts.push(changedText(changed));
+    var open = engineNames(check.answers_without_source);
+    if (open.length) texts.push(withoutSourceText(open));
+    return texts;
+  }
+
+  // Hinweise für die Karte mit der Abdeckung: ein Absatz, bei mehreren ein Fragment mit allen Absätzen, sonst null.
   function comparisonNote(check) {
-    var key = check && typeof check === 'object' ? check.comparison_note : null;
-    if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(COMPARISON_NOTES, key)) return null;
-    var p = document.createElement('p');
-    p.className = 'cvz-thin-data-note';
-    p.textContent = COMPARISON_NOTES[key];
-    return p;
+    var nodes = (check && typeof check === 'object' ? noteTexts(check) : []).map(function (text) {
+      var p = document.createElement('p');
+      p.className = 'cvz-thin-data-note';
+      p.textContent = text;
+      return p;
+    });
+    if (nodes.length < 2) return nodes[0] || null;
+    var all = document.createDocumentFragment();
+    nodes.forEach(function (p) { all.appendChild(p); });
+    return all;
   }
 
   window.CVZKnowledgeMode = { unsourced: unsourced, unsourcedHtml: unsourcedHtml, comparisonNote: comparisonNote };
