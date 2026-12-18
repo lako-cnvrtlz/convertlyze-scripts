@@ -9,6 +9,7 @@
  * Dazu Hinweise unter der Abdeckung:
  * - warum es keine Veränderung zur vorherigen Prüfung gibt (Felder comparison_note und source_use_changed)
  * - warum Änderungen an der Website bei Antworten ohne Quelle später wirken (Feld answers_without_source)
+ * - wie viele Bereiche geprüft sind, wenn Antworten fehlen (Felder engines_incomplete, checked_dimensions)
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js"></script>
@@ -76,8 +77,22 @@
       (many ? 'Suchen ' + names.join(' und ') : 'Sucht ' + names[0]) + ' im Web, können sie früher sichtbar werden.';
   }
 
+  // "ChatGPT: 7 von 13 Bereichen geprüft. ..." für KI-Systeme, bei denen Antworten fehlen, sonst null.
+  function partialText(check) {
+    var checked = check.checked_dimensions, total = check.dimension_count;
+    if (!checked || typeof checked !== 'object' || typeof total !== 'number') return null;
+    var parts = ENGINES.filter(function (pair) {
+      var list = checked[pair[0]];
+      return engineNames(check.engines_incomplete).indexOf(pair[1]) !== -1 && Array.isArray(list) && list.length < total;
+    }).map(function (pair) { return pair[1] + ': ' + checked[pair[0]].length + ' von ' + total + ' Bereichen geprüft'; });
+    if (!parts.length) return null;
+    return parts.join(', ') + '. Zu den übrigen Bereichen kam keine Antwort. Die Abdeckung bezieht sich nur auf die geprüften ' +
+      'Bereiche, deshalb zeigen wir keine Veränderung.';
+  }
+
   function noteTexts(check) {
-    var texts = [], key = check.comparison_note;
+    var texts = [], key = check.comparison_note, partial = partialText(check);
+    if (partial) texts.push(partial);
     if (typeof key === 'string' && Object.prototype.hasOwnProperty.call(COMPARISON_NOTES, key)) texts.push(COMPARISON_NOTES[key]);
     var changed = engineNames(check.source_use_changed);
     if (changed.length) texts.push(changedText(changed));
