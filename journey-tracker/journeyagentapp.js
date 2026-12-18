@@ -11316,6 +11316,13 @@
     // NEU (13.11.2026): Filterleiste und Sortierung, siehe DATA_TABLE_COLUMNS.
     var gscTotal = gscRows.length;
     var allGscRows = gscRows;
+    // Anteil belastbarer Positionen über alle Anfragen, damit man ihn ohne Scrollen sieht (die Tabelle steht nach Impressionen sortiert).
+    var gscReliable = allGscRows.filter(function (r) { return Number(r.impressions) >= GSC_MIN_IMPRESSIONS; }).length;
+    var gscReliableNote = document.createElement('p');
+    gscReliableNote.className = 'cvz-card-placeholder-text cvz-gsc-reliable-note';
+    gscReliableNote.style.marginBottom = '12px';
+    gscReliableNote.textContent = gscReliable.toLocaleString('de-DE') + ' von ' + gscTotal.toLocaleString('de-DE') + ' Anfragen haben eine belastbare Position (ab ' + GSC_MIN_IMPRESSIONS + ' Impressionen).';
+    section.appendChild(gscReliableNote);
     gscRows = applyDataTableSort('gsc', filterGscRows(gscRows));
     section.appendChild(renderDataTableFilterBar('gsc', 'Suchanfrage oder URL durchsuchen …',
       dataTableFilterFields('gsc', allGscRows, function (r) { return r.position; }, 10), gscRows.length, gscTotal));
