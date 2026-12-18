@@ -2393,7 +2393,8 @@
     }
     var kwDeactivate = event.target.closest('[data-cvz-keyword-deactivate]');
     if (kwDeactivate) {
-      deactivateKeyword(state.activeTopicId, kwDeactivate.getAttribute('data-cvz-keyword-deactivate'));
+      deactivateKeyword(state.activeTopicId, kwDeactivate.getAttribute('data-cvz-keyword-deactivate'),
+        kwDeactivate.getAttribute('data-cvz-keyword-text') || '');
       return;
     }
     var manualKeywordSubmit = event.target.closest('[data-cvz-manual-keyword-submit]');
@@ -3579,10 +3580,14 @@
     }
   }
 
-  async function deactivateKeyword(topicId, keywordId) {
+  async function deactivateKeyword(topicId, keywordId, keywordText) {
+    // Auf dem Smartphone ist diese Rückfrage die einzige Erklärung, ein title am Knopf erscheint dort nicht.
     var confirmed = await showCvzConfirm(
-      'Dieses Keyword wirklich deaktivieren?',
-      { title: 'Keyword deaktivieren?', confirmLabel: 'Deaktivieren' }
+      (keywordText ? '„' + keywordText + '“ zählt' : 'Das Keyword zählt') +
+        ' dann in diesem Thema nicht mehr mit, auch nicht in „Keywords in Top 10“. ' +
+        'Liefert die Search Console es weiter, bleibt es trotzdem ausgeblendet. ' +
+        'In deinen anderen Themen ändert sich nichts. Zurückholen lässt es sich im Tool derzeit nicht.',
+      { title: 'Keyword aus diesem Thema entfernen?', confirmLabel: 'Entfernen' }
     );
     if (!confirmed) return;
 
@@ -3597,8 +3602,8 @@
       delete state.topicDetailCache[topicId];
       await openTopicDetail(topicId, false);
     } catch (e) {
-      console.error('[CVZ Visibility] Keyword konnte nicht deaktiviert werden:', e);
-      await showCvzAlert('Keyword konnte nicht deaktiviert werden: ' + (e.message || 'Unbekannter Fehler'));
+      console.error('[CVZ Visibility] Keyword konnte nicht entfernt werden:', e);
+      await showCvzAlert('Keyword konnte nicht entfernt werden: ' + (e.message || 'Unbekannter Fehler'));
     }
   }
 
@@ -9039,7 +9044,7 @@
         '<td>' + renderAiOverviewCell(kw) + '</td>' +
         '<td style="color:var(--cvz-text-muted,#8b98a5);">' + escapeHtml(KEYWORD_SOURCE_LABELS[kw.source] || kw.source) + '</td>' +
         '<td style="white-space:nowrap;text-align:right;">' +
-          (kw.id ? '<button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + kw.id + '" aria-label="Keyword deaktivieren" title="Keyword deaktivieren">\u00d7</button>' : '') +
+          (kw.id ? '<button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + kw.id + '" data-cvz-keyword-text="' + escapeHtml(kw.keyword || '') + '" aria-label="' + escapeHtml('„' + (kw.keyword || '') + '“ aus diesem Thema entfernen') + '" title="Aus diesem Thema entfernen">\u00d7</button>' : '') +
         '</td>';
       tbody.appendChild(tr);
 
@@ -11347,7 +11352,7 @@
         '<td>' + escapeHtml(row.position.toFixed(1)) + '</td>' +
         '<td>' + renderAiOverviewCell(row) + '</td>' +
         '<td class="cvz-gsc-cell-linked">' + linkedCell + '</td>' +
-        '<td><button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + (row.id || '') + '" aria-label="Keyword deaktivieren" title="Keyword deaktivieren">\u00d7</button></td>';
+        '<td><button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + (row.id || '') + '" data-cvz-keyword-text="' + escapeHtml(row.query || '') + '" aria-label="' + escapeHtml('„' + (row.query || '') + '“ aus diesem Thema entfernen') + '" title="Aus diesem Thema entfernen">\u00d7</button></td>';
       tbody.appendChild(tr);
 
       if (isExpanded) {
