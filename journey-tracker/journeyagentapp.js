@@ -1709,6 +1709,7 @@
     sehr_weit_hinten:       '#8b98a5',
     nachfrage_unsichtbar:   '#5aacd2',
     reine_idee:             '#8b98a5',
+    zu_wenig_daten:         '#8b98a5',
   };
 
   var MODEL_LABELS = {
@@ -1754,16 +1755,19 @@
   // NEU (02.10.2026): Eigene Google-Position eines Keywords.
   // Vorrang hat die Search Console (echte Durchschnittsposition eurer
   // Domain), sonst die Position aus dem monatlichen SERP-Check.
-  // GEÄNDERT (13.11.2026): Search Console hat Vorrang vor der Google-Prüfung, sobald mindestens
-  // GSC_MIN_IMPRESSIONS Impressionen dahinterstehen (gleiche Regel wie keyword_status.effective_rank im
-  // Backend). GSC = echte Daten der Domain, Durchschnitt über 90 Tage; die Prüfung = eine einzelne Abfrage.
-  // Bei 1–2 Impressionen ist die GSC-Position Rauschen, dann zählt die Prüfung, falls vorhanden.
-  // Der jeweils andere Wert steht im Tooltip.
-  var GSC_MIN_IMPRESSIONS = 3;
+  // Search Console hat Vorrang vor der Google-Prüfung, sobald mindestens GSC_MIN_IMPRESSIONS (10) Impressionen
+  // dahinterstehen. Darunter zählt die Prüfung, sonst gibt es keine belastbare Position: Der Wert der Search Console
+  // steht dann grau mit Hinweis da (weakPositionTip). Eine Regel überall (SPEC-056), wie keyword_status.effective_rank.
+  // GSC = echte Daten der Domain, Durchschnitt über 90 Tage; die Prüfung = eine einzelne Abfrage.
+  var GSC_MIN_IMPRESSIONS = 10;
+  function weakPositionTip(impressions) {
+    return 'Durchschnitt aus nur ' + Number(impressions || 0).toLocaleString('de-DE') + ' Impressionen in der Search Console. ' +
+      'Das ist zu wenig für eine belastbare Position, deshalb zählt der Wert nicht als Ranking. Ab 10 Impressionen oder nach einer Google-Prüfung gilt er.';
+  }
 
   function gscPositionTrusted(kw) {
     if (kw.gsc_position == null || isNaN(Number(kw.gsc_position))) return false;
-    return kw.gsc_impressions == null || Number(kw.gsc_impressions) >= GSC_MIN_IMPRESSIONS;
+    return kw.gsc_impressions != null && Number(kw.gsc_impressions) >= GSC_MIN_IMPRESSIONS;
   }
 
   function renderOwnPositionCell(kw) {
@@ -1778,18 +1782,21 @@
     var gscImpr = kw.gsc_impressions != null ? Number(kw.gsc_impressions).toLocaleString('de-DE') + ' Impressionen' : '';
     var checkText = kw.organic_rank != null ? 'Platz ' + kw.organic_rank : (kw.serp_checked_at ? 'nicht in Top ' + depth : '');
     var text, tip;
-    if (hasGsc && (gscPositionTrusted(kw) || kw.organic_rank == null)) {
+    if (hasGsc && gscPositionTrusted(kw)) {
       var p = Number(kw.gsc_position);
       text = gscText;
       tip = 'Durchschnittliche Position laut Google Search Console (letzte 90 Tage, alle Geräte und Orte)' +
         (gscImpr ? ', ' + gscImpr : '') + '. Das sind echte Daten eurer Domain.' +
-        (!gscPositionTrusted(kw) ? ' Achtung: sehr wenige Impressionen, der Wert ist wenig belastbar.' : '') +
         (p > 10 && p <= 20 ? ' Seite 2: Mit gezielter Optimierung ist Seite 1 oft schnell erreichbar.' : '') +
         (checkText ? ' Google-Prüfung' + checkDate + ': ' + checkText + ' (einzelne Abfrage).' : '');
     } else if (kw.organic_rank != null) {
       text = String(kw.organic_rank);
       tip = 'Position bei der letzten Google-Prüfung' + checkDate + ' (Deutschland).' +
         (hasGsc ? ' Search Console: ' + gscText + ' aus nur ' + gscImpr + ', zu wenig für einen belastbaren Durchschnitt.' : '');
+    } else if (hasGsc) {
+      text = gscText;
+      style = muted;
+      tip = weakPositionTip(kw.gsc_impressions) + (kw.serp_checked_at ? ' Google-Prüfung' + checkDate + ': nicht in Top ' + depth + '.' : '');
     } else if (kw.serp_checked_at) {
       text = 'nicht in Top ' + depth;
       style = muted;
@@ -1800,7 +1807,7 @@
       tip = 'Noch nicht bei Google geprüft, zum Beispiel weil das Keyword neu ist. Mehr dazu in der Erklärung über der Tabelle.';
     }
     if (typeof window !== 'undefined' && window.CvzSerpGap) { var gapCell = window.CvzSerpGap.cell(kw, text, tip); text = gapCell.text; tip = gapCell.tip; }
-    return '<span title="' + escapeHtml(tip) + '" style="' + style + '">' + escapeHtml(text) + '</span>';
+    return '<span tabindex="0" title="' + escapeHtml(tip) + '" style="' + style + '">' + escapeHtml(text) + '</span>';
   }
 
   function renderAiOverviewCell(row) {
@@ -1899,7 +1906,7 @@
     'massnahmen':    { eyebrow: 'Maßnahmen', q: 'Was tut ihr, und was hat es gebracht?',
                        lead: 'Oben die Entwicklung mit euren umgesetzten Maßnahmen im Zeitverlauf. Darunter der Plan: Vorschläge und eigene Maßnahmen, und was sie bewirkt haben.' },
     'daten:keywords':{ eyebrow: 'Daten · Keywords', q: 'Wonach sucht eure Zielgruppe bei Google?',
-                       lead: 'Suchbegriffe und Fragen rund ums Thema mit Suchvolumen, eurer Position und ob Google eine KI-Übersicht zeigt. Fragen aus Googles „Ähnliche Fragen“ sind gute Kandidaten für FAQ-Abschnitte und neue Inhalte.' },
+                       lead: 'Alle Suchbegriffe zum Thema, auch solche, bei denen Google euch noch nicht zeigt. Suchbegriffe und Fragen rund ums Thema mit Suchvolumen, eurer Position und ob Google eine KI-Übersicht zeigt. Fragen aus Googles „Ähnliche Fragen“ sind gute Kandidaten für FAQ-Abschnitte und neue Inhalte.' },
     'daten:prompts': { eyebrow: 'Daten · Prompts', q: 'Welche Fragen führen zu euch, welche nicht?',
                        lead: 'Die Fragen, die der Tracker regelmäßig an ChatGPT und Gemini stellt. Klickt auf eine Frage, um die Antworten zu sehen.' },
     'daten:fanout':  { eyebrow: 'Daten · Fan-out', q: 'Wonach suchen die KIs im Hintergrund?',
@@ -1907,7 +1914,7 @@
     'daten:quellen': { eyebrow: 'Daten · Quellen', q: 'Welche Seiten findet ChatGPT, und welche nennt es?',
                        lead: 'Bei der Websuche sieht ChatGPT viel mehr Seiten, als es am Ende verlinkt. Hier steht beides nebeneinander, je Domain.' },
     'daten:gsc':     { eyebrow: 'Daten · Search Console', q: 'Über welche Suchen findet man euch heute?',
-                       lead: 'Echte Suchanfragen aus eurer Google Search Console, mit Klicks, Impressionen und Position.' },
+                       lead: 'Nur Suchanfragen, bei denen Google euch schon zeigt, mit euren echten Klicks und Impressionen. Positionen unter 10 Impressionen sind grau, sie zählen nicht als Ranking.' },
     'domain:uebersicht': { eyebrow: 'Domain · Übersicht', q: 'Wie sichtbar ist die Domain über alle Themen?',
                        lead: 'Der Durchschnitt aller aktiven Themen, jedes Thema zählt gleich. Darunter der Vergleich der Themen.' },
     'domain:themen': { eyebrow: 'Domain · Themen', q: 'Welche Themen laufen gut, welche nicht?',
@@ -8611,7 +8618,7 @@
   // GEÄNDERT (13.11.2026): gleiche Rangfolge wie renderOwnPositionCell (GSC ab 3 Impressionen vor Prüfung).
   function keywordOwnPosition(kw) {
     var hasGsc = kw.gsc_position != null && !isNaN(Number(kw.gsc_position));
-    if (hasGsc && (gscPositionTrusted(kw) || kw.organic_rank == null)) return Number(kw.gsc_position);
+    if (hasGsc && gscPositionTrusted(kw)) return Number(kw.gsc_position);
     if (kw.organic_rank != null) return Number(kw.organic_rank);
     if (kw.serp_checked_at) return 1000;
     return null;
@@ -9038,7 +9045,9 @@
             // GEÄNDERT (25.09.2026): max-width + Ellipsis, damit ein zu
             // langes Badge nie mehr in die Nachbarspalte ragt. Der volle
             // Text steht dann im Tooltip (title).
-            ? '<span title="' + escapeHtml(kw.keyword_status_label) + '" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-size:10px;font-weight:700;text-transform:uppercase;' +
+            ? '<span title="' + escapeHtml(kw.keyword_status === 'zu_wenig_daten'
+                ? 'Google zeigt euch bei dieser Suche, aber zu selten für eine belastbare Position (unter 10 Impressionen).'
+                : kw.keyword_status_label) + '" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-size:10px;font-weight:700;text-transform:uppercase;' +
               'letter-spacing:.04em;padding:3px 8px;border-radius:0;white-space:nowrap;box-sizing:border-box;' +
               'color:' + (KEYWORD_STATUS_COLORS[kw.keyword_status] || '#8b98a5') + ';' +
               'background:' + (KEYWORD_STATUS_COLORS[kw.keyword_status] || '#8b98a5') + '1a;">' +
@@ -11354,7 +11363,9 @@
         '<td>' + escapeHtml(row.clicks) + '</td>' +
         '<td>' + escapeHtml(row.impressions) + '</td>' +
         '<td>' + escapeHtml((row.ctr * 100).toFixed(1)) + '%</td>' +
-        '<td>' + escapeHtml(row.position.toFixed(1)) + '</td>' +
+        (row.impressions < GSC_MIN_IMPRESSIONS
+          ? '<td><span tabindex="0" title="' + escapeHtml(weakPositionTip(row.impressions)) + '" style="color:var(--cvz-text-muted,#8b98a5);">' + escapeHtml(row.position.toFixed(1)) + '</span></td>'
+          : '<td>' + escapeHtml(row.position.toFixed(1)) + '</td>') +
         '<td>' + renderAiOverviewCell(row) + '</td>' +
         '<td class="cvz-gsc-cell-linked">' + linkedCell + '</td>' +
         '<td><button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + (row.id || '') + '" data-cvz-keyword-text="' + escapeHtml(row.query || '') + '" aria-label="' + escapeHtml('„' + (row.query || '') + '“ aus diesem Thema entfernen') + '" title="Aus diesem Thema entfernen">\u00d7</button></td>';
