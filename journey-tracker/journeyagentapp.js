@@ -3586,7 +3586,8 @@
       (keywordText ? '„' + keywordText + '“ zählt' : 'Das Keyword zählt') +
         ' dann in diesem Thema nicht mehr mit, auch nicht in „Keywords in Top 10“. ' +
         'Liefert die Search Console es weiter, bleibt es trotzdem ausgeblendet. ' +
-        'In deinen anderen Themen ändert sich nichts. Zurückholen lässt es sich im Tool derzeit nicht.',
+        'In deinen anderen Themen ändert sich nichts. Du findest es danach im Daten-Tab unter Search Console, ' +
+        '„Ausgeblendete Anfragen“, und kannst es dort zurückholen.',
       { title: 'Keyword aus diesem Thema entfernen?', confirmLabel: 'Entfernen' }
     );
     if (!confirmed) return;
@@ -3598,6 +3599,7 @@
 
     try {
       await apiFetch('/topics/' + topicId + '/keywords/' + keywordId + '/deactivate', { method: 'PATCH' });
+      if (window.CvzHiddenKeywords) window.CvzHiddenKeywords.forget(topicId);
       state.manualKeywordDraftText = '';
       delete state.topicDetailCache[topicId];
       await openTopicDetail(topicId, false);
@@ -5955,6 +5957,9 @@
       var gscDataNotice = renderStepNotice(detail, ['gsc']);
       if (gscDataNotice) wrap.appendChild(gscDataNotice);
       wrap.appendChild(renderGscBlock(gscFiltered, state.activeTopicId, allEntries));
+      if (window.CvzHiddenKeywords) wrap.appendChild(window.CvzHiddenKeywords.render({ topicId: state.activeTopicId, apiFetch: apiFetch,   // SPEC-055
+        onRestored: function () { delete state.topicDetailCache[state.activeTopicId]; openTopicDetail(state.activeTopicId, false); },
+        onError: function (e) { showCvzAlert('Das hat nicht geklappt: ' + (e.message || 'Unbekannter Fehler')); } }));
     } else {
       monthlyNotes('Keywords zuletzt aktualisiert');
       var gapBox = window.CvzSerpGap && detail && detail.serp_gap && window.CvzSerpGap.render(detail.serp_gap, {
