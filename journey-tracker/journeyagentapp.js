@@ -4785,10 +4785,10 @@
       var ps = statsOf(p) || { cited: 0, total: 0 };
 
       var li = document.createElement('li');
-      li.style.cssText = 'padding:8px 0;border-top:1px solid var(--cvz-border,#232b36);display:flex;gap:12px;align-items:baseline;';
+      li.style.cssText = 'padding:8px 0;border-top:1px solid var(--cvz-border,#232b36);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;';
       // GEÄNDERT (14.11.2026): Block statt Zeile, darunter die verlinkten Seiten (renderPromptPagesLine).
       var text = document.createElement('div');
-      text.style.cssText = 'flex:1;min-width:0;';
+      text.style.cssText = 'flex:1 1 220px;min-width:0;overflow-wrap:anywhere;';
       text.appendChild(promptLinkEl(p.id, p.prompt_text || ''));  // GEÄNDERT (14.11.2026): öffnet die Antworten
       // NEU (13.11.2026): Fragen ohne eigene Phase kenntlich machen (zählen wie im Backend als Erforschung).
       if (!promptHasOwnPhase(p)) {
@@ -9147,7 +9147,13 @@
   function renderMarkdownLite(markdown) {
     if (!markdown) return '';
     var escaped = escapeHtml(markdown);
-    escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (m, text, url) {
+    // Mit Backslash maskierte Zeichen (1\. oder folgende\:) werden zu normalen Zeichen und nicht weiter als Markdown gelesen.
+    var literal = [];
+    escaped = escaped.replace(/\\(&(?:lt|gt|amp|quot|#39);|[\\`*_{}\[\]()#+\-.!:|~<>&"'])/g, function (m, ch) {
+      return '\uE000' + (literal.push(ch) - 1) + '\uE001';
+    });
+    // Ein Bild ![Text](Adresse) wird als Link mit seinem Text gezeigt, ohne Ausrufezeichen.
+    escaped = escaped.replace(/!?\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (m, text, url) {
       return '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>';
     });
     escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -9167,7 +9173,7 @@
       }
     });
     if (inList) html += '</ul>';
-    return html;
+    return html.replace(/\uE000(\d+)\uE001/g, function (m, i) { return literal[+i]; });
   }
 
   // NEU: Läufe (ChatGPT + Gemini zusammen) zu Zeiträumen gruppieren. Alle
@@ -14071,7 +14077,8 @@
       '.cvz-own-pages-legend .cvz-own-pages-legend-lost { color: var(--cvz-red); }' +
       '.cvz-jq-pages { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }' +
       '.cvz-jq-page { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 13px; }' +
-      '.cvz-jq-page-arrow { color: var(--cvz-text-muted); }' +
+      '.cvz-jq-page-arrow { color: var(--cvz-text-muted); flex: none; }' +
+      '.cvz-jq-page > a, .cvz-jq-page > span:not(.cvz-jq-page-arrow):not(.cvz-jq-page-meta) { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }' +
       '.cvz-jq-page-meta { font-size: 12px; color: var(--cvz-text-muted); }' +
       '.cvz-jq-page-none { margin: 6px 0 0; font-size: 12px; color: var(--cvz-text-muted); }' +
       '.cvz-gp-demand { margin: 4px 0 0; font-size: 12px; color: var(--cvz-text-muted); }' +
