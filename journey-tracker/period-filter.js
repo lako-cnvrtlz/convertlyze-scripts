@@ -55,10 +55,8 @@
     tooLong: 'Der Zeitraum darf höchstens ' + MAX_DAYS + ' Tage lang sein.',
     future: 'Der Zeitraum darf nicht in der Zukunft enden.',
     notAccepted: 'Der Server hat den gewählten Zeitraum nicht übernommen.',
-    barCompare: 'Vergleich: ',
+    barNoCompare: 'Kein Vergleich möglich',
     barLoading: 'Wird geladen …',
-    compareOff: 'aus',
-    compareNone: 'nicht möglich',
     needData: 'Frei wählbar, sobald die Daten geladen sind.',
   };
 
@@ -519,14 +517,14 @@
         lines.appendChild(loadLine);
       } else {
         var cp2 = loaded.compare_period;
-        var cmpText = sel.compare !== true ? TEXT.compareOff
-          : (cp2 && cp2.from ? rangeLabel(cp2.from, cp2.to) + ' (' + (cp2.days || period.days) + TEXT.daysSuffix + ')'
-            : TEXT.compareNone + (loaded.compare_notice ? '. ' + loaded.compare_notice : ''));
-        var cmpLine = el('span', '', TEXT.barCompare + cmpText);
-        cmpLine.setAttribute('data-cvz-bar-compare', '');
-        lines.appendChild(cmpLine);
+        // Läuft der Vergleich, zeigt der Knopf "vs. ..." selbst. Eine Zeile gibt es nur, wenn er an, aber nicht möglich ist.
+        if (sel.compare === true && !(cp2 && cp2.from)) {
+          var cmpLine = el('span', '', TEXT.barNoCompare + (loaded.compare_notice ? ': ' + loaded.compare_notice + '.' : '.'));
+          cmpLine.setAttribute('data-cvz-bar-compare', '');
+          lines.appendChild(cmpLine);
+        }
       }
-      root.appendChild(lines);
+      if (lines.firstChild) root.appendChild(lines);
     }
 
     // Hinweis unter dem Knopf: hat der Server den Zeitraum übernommen?

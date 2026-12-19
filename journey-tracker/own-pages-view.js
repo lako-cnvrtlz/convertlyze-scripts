@@ -46,19 +46,16 @@
   };
   var TEXT = {
     heading: 'Welche eurer Seiten die KI verlinkt',
-    tip: 'Gezählt wird im gewählten Zeitraum. Mit dem Vergleich zeigt die Liste, welche Seiten gegenüber dem Zeitraum davor neu dazukommen und welche nicht mehr verlinkt werden. ' +
-      '„Erstmals verlinkt“ nennt den ersten Tag mit Link innerhalb des gewählten Zeitraums (mit Vergleich auch des Zeitraums davor). Früher kann die Seite schon verlinkt gewesen sein. Genauer als der Messrhythmus lässt sich nicht sagen, wann ein Modell angefangen hat, die Seite zu nennen.',
-    intro: 'ChatGPT und Gemini nennen in ihren Antworten Quellen mit Link. Hier steht, welche eurer Seiten dabei vorkommen und wie oft. ' +
-      'Ein Klick auf eine Seite zeigt die Fragen dazu und die Textstelle, die die KI übernommen hat.',
-    loading: 'Verlinkte Seiten werden geladen. Beim ersten Aufruf werden ältere Antworten nachgerechnet, das dauert etwas.',
+    tip: 'Seiten von euch, die ChatGPT oder Gemini im Zeitraum als Quelle verlinken. Ein Klick auf eine Seite zeigt die Fragen und die übernommene Textstelle.',
+    firstTip: 'Erster Tag mit Link im Zeitraum, mit Vergleich auch davor. Die Seite kann schon früher verlinkt gewesen sein.',
+    loading: 'Wird geladen, beim ersten Aufruf werden ältere Antworten nachgerechnet.',
     failed: 'Verlinkte Seiten konnten nicht geladen werden: ',
-    empty: 'Im gewählten Zeitraum hat weder ChatGPT noch Gemini eine eurer Seiten verlinkt.',
+    empty: 'ChatGPT und Gemini haben keine eurer Seiten verlinkt.',
     hintOff: 'Für neu und nicht mehr den Vergleich einschalten.',
     noPrevious: 'Kein Vergleich möglich: ',
-    legendWith: [['aktiv', 'in beiden Zeiträumen verlinkt'], ['neu', 'im Zeitraum davor nicht verlinkt, jetzt an mindestens 2 Tagen'],
-      ['einmalig', 'nur an einem Tag, oft Zufall'], ['nicht_mehr', 'im Zeitraum davor verlinkt, jetzt nicht']],
-    legendOff: [['aktiv', 'an mindestens 2 Tagen verlinkt'], ['einmalig', 'nur an einem Tag, oft Zufall']],
-    pending: function (n) { return 'Noch ' + n + ' ältere Antworten werden im Hintergrund nachgerechnet. Die Liste aktualisiert sich gleich von selbst.'; },
+    legendWith: 'Aktiv: in beiden Zeiträumen verlinkt; Einmalig: nur an einem Tag, oft Zufall. Neu: davor nicht verlinkt, jetzt an mindestens 2 Tagen. Nicht mehr: davor verlinkt, jetzt nicht.',
+    legendOff: 'Aktiv: an mindestens 2 Tagen verlinkt. Einmalig: nur an einem Tag, oft Zufall.',
+    pending: function (n) { return 'Noch ' + n + ' ältere Antworten werden nachgerechnet.'; },
     showAll: function (n) { return 'Alle ' + n + ' Seiten anzeigen'; },
     showLess: 'Weniger anzeigen',
   };
@@ -143,31 +140,6 @@
     }, REFRESH_MS);
   }
 
-  function periodLine(data) {
-    var p = data.period;
-    var text = '';
-    if (p && p.from && p.to) {
-      text = window.CvzPeriodFilter && window.CvzPeriodFilter.describe
-        ? window.CvzPeriodFilter.describe(p, data.compare_period)
-        : ddmm(p.from) + ' bis ' + ddmm(p.to) + (data.compare_period ? ' vs. ' + ddmm(data.compare_period.from) + ' bis ' + ddmm(data.compare_period.to) : '');
-    }
-    var line = el('p', 'cvz-fanout-coverage cvz-opv-note', text ? 'Zeitraum: ' + text : '');
-    line.setAttribute('data-cvz-own-period', '');
-    return line;
-  }
-
-  function legend(compare) {
-    var p = el('p', 'cvz-own-pages-legend');
-    (compare ? TEXT.legendWith : TEXT.legendOff).forEach(function (item, i) {
-      if (i) p.appendChild(document.createTextNode(' · '));
-      var strong = el('strong', null, STATUS[item[0]].label);
-      strong.style.color = STATUS[item[0]].color;
-      p.appendChild(strong);
-      p.appendChild(document.createTextNode(' ' + item[1]));
-    });
-    return p;
-  }
-
   function channelCell(ch, compare) {
     var td = el('td', 'cvz-own-page-ch');
     if (!ch) { td.style.color = 'var(--cvz-text-muted)'; td.textContent = 'keine'; return td; }
@@ -207,8 +179,9 @@
     var link = href ? el('a', 'cvz-own-page-link', page.path) : el('span', 'cvz-own-page-link', page.path);
     if (href) { link.setAttribute('href', href); link.setAttribute('target', '_blank'); link.setAttribute('rel', 'noopener'); }
     td.appendChild(link);
-    var first = (compare ? 'Im Zeitraum und davor erstmals verlinkt: ' : 'Im Zeitraum erstmals verlinkt: ') + ddmm(page.first_seen_loaded) + (page.first_seen_is_boundary ? ' oder früher' : '');
-    td.appendChild(el('span', 'cvz-opv-sub', first));
+    var first = el('span', 'cvz-opv-sub', 'Erstmals: ' + ddmm(page.first_seen_loaded) + (page.first_seen_is_boundary ? ' oder früher' : ''));
+    first.title = TEXT.firstTip;
+    td.appendChild(first);
     var extra = [];
     if (page.prompts_total) extra.push(page.prompts_total + (page.prompts_total === 1 ? ' Frage' : ' Fragen'));
     if (page.passages && page.passages.length) extra.push(page.passages.length + (page.passages.length === 1 ? ' Textstelle' : ' Textstellen'));
@@ -272,9 +245,6 @@
     head.appendChild(heading);
     if (typeof ctx.makeTip === 'function') head.appendChild(ctx.makeTip(TEXT.tip));
     section.appendChild(head);
-    var intro = el('p', 'cvz-card-placeholder-text', TEXT.intro);
-    intro.style.marginBottom = '6px';
-    section.appendChild(intro);
 
     var key = load(topicId, ctx);
     var data = ctx.mock ? { pages: [] } : cache[key];
@@ -282,11 +252,7 @@
     if (data.error) { section.appendChild(el('p', 'cvz-card-placeholder-text', TEXT.failed + data.error)); return section; }
 
     var compare = data.compare === true;
-    section.appendChild(periodLine(data));
-    if (compare) { /* Vergleichszeitraum steht in der Zeitraumzeile */ }
-    else if (data.compare_notice) section.appendChild(el('p', 'cvz-fanout-coverage cvz-opv-note', TEXT.noPrevious + data.compare_notice + '.'));
-    else section.appendChild(el('p', 'cvz-fanout-coverage cvz-opv-note', TEXT.hintOff));
-    section.appendChild(legend(compare));
+    if (!compare) section.appendChild(el('p', 'cvz-fanout-coverage cvz-opv-note', data.compare_notice ? TEXT.noPrevious + data.compare_notice + '.' : TEXT.hintOff));
 
     var latest = data.latest_by_channel || {};
     var parts = [], gaps = [];
@@ -297,7 +263,7 @@
       if (gap !== null && gap >= GAP_DAYS) gaps.push(c[1] + ' seit ' + gap + ' Tagen');
     });
     if (parts.length) section.appendChild(el('p', 'cvz-fanout-coverage', 'Letzte Messung: ' + parts.join(', ')));
-    if (gaps.length) section.appendChild(el('p', 'cvz-fanout-warn', 'Keine neue Messung: ' + gaps.join(', ') + '. Die Angaben „zuletzt“ sind deshalb womöglich veraltet.'));
+    if (gaps.length) section.appendChild(el('p', 'cvz-fanout-warn', 'Keine neue Messung: ' + gaps.join(', ') + ', „zuletzt“ womöglich veraltet.'));
     if (data.backfill_pending > 0) {
       section.appendChild(el('p', 'cvz-fanout-warn', TEXT.pending(data.backfill_pending)));
       scheduleRefresh(key, ctx);
@@ -317,6 +283,7 @@
       btn.addEventListener('click', function () { filter[topicId] = f[0]; ctx.render(); });
       chips.appendChild(btn);
     });
+    if (typeof ctx.makeTip === 'function') chips.appendChild(ctx.makeTip(compare ? TEXT.legendWith : TEXT.legendOff));
     section.appendChild(chips);
 
     var filtered = pages.filter(function (p) { return current === 'alle' || p.status === current; });
