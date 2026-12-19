@@ -4,7 +4,7 @@
  *
  * Zweck: ChatGPT formuliert seine Suchanfragen in jedem Lauf neu, fast jede ist einmalig. Gleich bleiben die Begriffe
  * darin. Dieses Skript zeigt je Kernfrage die Begriffe, Wortpaare und Dreiergruppen, die ChatGPT über die Frage hinaus
- * sucht, mit der Zahl der Läufe. Ein Klick auf einen Begriff zeigt die Suchanfragen dazu. Die rohen Suchanfragen
+ * sucht, mit der Zahl der Läufe. Die häufigsten 10 stehen sichtbar da, der Rest eingeklappt. Ein Klick auf einen Begriff zeigt die Suchanfragen dazu. Die rohen Suchanfragen
  * stehen eingeklappt darunter. Begriffe und Zahlen rechnet das Backend (frames.haupt der Fan-out-Route).
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
@@ -25,6 +25,7 @@
   window._cvzFanOutTermsInit = true;
 
   var FRAME = 'haupt';
+  var MAX_VISIBLE_TERMS = 10;   // mehr zusätzliche Begriffe stehen eingeklappt darunter, sonst wird die Liste zu lang
   var MIN_PROMPT_RUNS = 3;   // muss zu fan_out_terms.MIN_PROMPT_RUNS im Backend passen, nur für den Hinweistext
   var TEXT = {
     runs: function (withFo, total) { return 'ChatGPT hat in ' + withFo + ' von ' + total + ' Läufen im Web gesucht.'; },
@@ -39,6 +40,7 @@
       'Prüfe, ob deine Landingpage sie behandelt.',
     noExtra: 'ChatGPT sucht hier nur mit Begriffen aus deiner Frage.',
     asked: function (n) { return 'Begriffe aus deiner Frage (' + n + ')'; },
+    more: function (n) { return 'Weitere Begriffe anzeigen (' + n + ')'; },
     raw: function (n) { return 'Alle Suchanfragen anzeigen (' + n + ')'; },
     inRuns: function (x, y) { return 'in ' + x + ' von ' + y + (y === 1 ? ' Lauf' : ' Läufen'); },
     rawCount: function (n) { return n + '×'; },
@@ -151,8 +153,14 @@
 
     root.appendChild(el('p', 'cvz-fanout-group-label', TEXT.heading));
     root.appendChild(placeholder(TEXT.hint));
-    if (extra.length) root.appendChild(termChips(extra, frame, state));
+    if (extra.length) root.appendChild(termChips(extra.slice(0, MAX_VISIBLE_TERMS), frame, state));
     else root.appendChild(placeholder(TEXT.noExtra));
+    if (extra.length > MAX_VISIBLE_TERMS) {
+      var moreBox = el('details', 'cvz-fanout-prompt');
+      moreBox.appendChild(el('summary', null, TEXT.more(extra.length - MAX_VISIBLE_TERMS)));
+      moreBox.appendChild(termChips(extra.slice(MAX_VISIBLE_TERMS), frame, state));
+      root.appendChild(moreBox);
+    }
 
     if (asked.length) {
       var askedBox = el('details', 'cvz-fanout-prompt');
