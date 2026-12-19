@@ -3,8 +3,8 @@
  * https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/prompt-fanout.js
  *
  * Zweck: Beim Aufklappen einer Kernfrage in der Prompt-Ansicht zeigt der Tracker, in welche Suchanfragen ChatGPT die
- * Frage im Web zerlegt (Fan-out) und welche getrackten Keywords darin vorkommen. Im Fan-out-Tab steht die Kennzahl
- * "Keywords, nach denen die KI sucht: X von Y" mit der Liste der Keywords, die in keiner Suchanfrage vorkommen.
+ * Frage im Web zerlegt (Fan-out) und welche getrackten Keywords darin vorkommen. Die Begriffe je Kernfrage im Fan-out-Tab
+ * zeigt fan-out-begriffe.js.
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/prompt-fanout.js"></script>
@@ -15,7 +15,6 @@
  *   load(apiFetch, topicId, promptId, query, onDone)  lädt die Details einmal je Thema, Kernfrage und Zeitraum
  *                                                     (query wie periodQuery des Trackers) und ruft danach onDone auf
  *   block(topicId, promptId, query)                   Element für die aufgeklappte Kernfrage oder null
- *   coverage(keywordCoverage)                         Element für den Fan-out-Tab oder null
  *   frameLabel(run)                                   "Mit Kontext" für Antworten der Formulierung, sonst null
  *   Bearbeiten, Löschen und Ergänzen der Formulierung "mit Kontext" direkt im Block (SPEC-035, Story 5). Löschen
  *   braucht einen zweiten Klick, damit kein Browser-Dialog nötig ist. Prüfen und Versionieren macht der Server.
@@ -46,14 +45,6 @@
     noKeywords: 'Keins deiner Keywords kommt in diesen Suchanfragen vor.',
     inQueries: function (n) { return 'in ' + n + (n === 1 ? ' Suchanfrage' : ' Suchanfragen'); },
     moreQueries: function (n) { return 'und ' + n + ' weitere'; },
-    covHeading: function (x, y) { return 'Keywords, nach denen die KI sucht: ' + x + ' von ' + y; },
-    covFew: function (runs, min) {
-      return 'Keywords, nach denen die KI sucht: Noch zu wenige Daten für eine Aussage (' + runs + ' von mindestens ' + min +
-        ' ChatGPT-Läufen mit Websuche).';
-    },
-    covNone: 'Für dieses Thema sind keine Keywords aktiv, deshalb gibt es keinen Abgleich mit den Suchanfragen.',
-    covHint: 'Ein Keyword zählt, wenn alle seine Wörter in mindestens einer Suchanfrage von ChatGPT vorkommen.',
-    notSearched: 'Sucht die KI nicht: ',
     framesHeading: 'Formulierungen dieser Frage',
     switchLabel: 'Formulierung wählen',
     newTag: 'neu',
@@ -308,25 +299,6 @@
     return wrap;
   }
 
-  function coverage(cov) {
-    if (!cov) return null;
-    var wrap = el('div', 'cvz-fanout-keyword-coverage');
-    wrap.style.margin = '8px 0';
-    if (!cov.enough_data) {
-      wrap.appendChild(el('p', 'cvz-fanout-coverage', TEXT.covFew(cov.runs_with_fan_out || 0, cov.min_runs || 5)));
-      return wrap;
-    }
-    if (!cov.keyword_count) {
-      wrap.appendChild(el('p', 'cvz-card-placeholder-text', TEXT.covNone));
-      return wrap;
-    }
-    wrap.appendChild(el('p', 'cvz-changelog-guided-label', TEXT.covHeading(cov.searched_count || 0, cov.keyword_count)));
-    wrap.appendChild(el('p', 'cvz-card-placeholder-text', TEXT.covHint));
-    var missing = cov.not_searched || [];
-    if (missing.length) wrap.appendChild(el('p', 'cvz-fanout-coverage', TEXT.notSearched + missing.join(', ')));
-    return wrap;
-  }
-
   // Antwortliste (SPEC-035, AK-35): Läufe nach Formulierung filtern. Läufe ohne frame gelten als Hauptformulierung.
   // Ohne gültige Wahl gilt die Hauptformulierung, einen Knopf "Alle" gibt es nicht.
   var POPUP_SWITCH = [['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
@@ -357,6 +329,6 @@
     return row;
   }
 
-  window.CvzPromptFanOut = { load: load, block: block, coverage: coverage, frameLabel: frameLabel, askedText: askedText,
+  window.CvzPromptFanOut = { load: load, block: block, frameLabel: frameLabel, askedText: askedText,
     popupFilter: popupFilter, popupSwitch: popupSwitch };
 })();
