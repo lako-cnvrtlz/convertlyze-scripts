@@ -6821,7 +6821,7 @@
       summary.appendChild(document.createTextNode(p.prompt_text || '(Prompt nicht mehr vorhanden)'));
       var meta = document.createElement('span');
       meta.className = 'cvz-fanout-prompt-meta';
-      meta.textContent = p.runs_with_fan_out + ' von ' + p.runs_total + ' Läufen mit Fan-out';
+      meta.textContent = (window.CvzFanOutTerms && window.CvzFanOutTerms.summary(p)) || (p.runs_with_fan_out + ' von ' + p.runs_total + ' Läufen mit Fan-out');
       summary.appendChild(meta);
       details.appendChild(summary);
 
@@ -6875,7 +6875,7 @@
       body.appendChild(totalChips());
       return body;
     }
-    var runs = p.runs.map(function (r) { return { collected_at: r.collected_at, fan_out_queries: r.queries || [] }; })
+    var runs = p.runs.filter(function (r) { return !window.CvzFanOutTerms || window.CvzFanOutTerms.inFrame(p, r); }).map(function (r) { return { collected_at: r.collected_at, fan_out_queries: r.queries || [] }; })
       .filter(function (r) { return r.collected_at && r.fan_out_queries.length > 0; });
 
     var days = groupFanOutRunsByDay(runs);   // das Backend liefert nur Läufe im gewählten Zeitraum
@@ -6931,7 +6931,7 @@
       stepper.appendChild(next);
       bar.appendChild(stepper);
     }
-    body.appendChild(bar);
+    var frameSwitch = window.CvzFanOutTerms && window.CvzFanOutTerms.switcher(p, render); if (frameSwitch) bar.appendChild(frameSwitch); body.appendChild(bar);
 
     // Gesamt: Begriffe je Kernfrage aus fan-out-begriffe.js, sonst die Suchanfragen nach Beständigkeit gruppiert.
     var termsView = sel === null && window.CvzFanOutTerms && window.CvzFanOutTerms.render(p);

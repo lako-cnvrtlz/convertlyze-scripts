@@ -14,8 +14,12 @@
  * Tracker die bisherige Liste der Suchanfragen.
  *
  * Schnittstelle (window.CvzFanOutTerms):
- *   render(prompt)   Element für den Bereich "Gesamt" einer Kernfrage (Eintrag aus by_prompt), oder null, wenn das
- *                    Backend keine Begriffe liefert
+ *   render(prompt)              Element für den Bereich "Gesamt" einer Kernfrage (Eintrag aus by_prompt), oder null,
+ *                               wenn das Backend keine Begriffe liefert
+ *   switcher(prompt, onChange)  Umschalter "Hauptformulierung / Mit Kontext", null ohne Läufe mit Kontext. onChange
+ *                               zeichnet den Tracker neu.
+ *   summary(prompt)             Laufzahlen je Formulierung für die Kopfzeile der Kernfrage, null ohne Begriffe
+ *   inFrame(prompt, run)        gehört ein Lauf (by_prompt[].runs) zur gewählten Formulierung, für "Nach Tag"
  *
  * Alle Texte kommen als Text in die Seite, nie als HTML. Farben und Abstände kommen aus den Klassen des Trackers.
  */
@@ -24,7 +28,7 @@
   if (window._cvzFanOutTermsInit) return;
   window._cvzFanOutTermsInit = true;
 
-  var FRAME = 'haupt';
+  var FRAMES = [['haupt', 'Hauptformulierung'], ['kontext', 'Mit Kontext']];
   var MAX_VISIBLE_TERMS = 10;   // mehr zusätzliche Begriffe stehen eingeklappt darunter, sonst wird die Liste zu lang
   var MIN_PROMPT_RUNS = 3;   // muss zu fan_out_terms.MIN_PROMPT_RUNS im Backend passen, nur für den Hinweistext
   var TEXT = {
@@ -45,8 +49,24 @@
     inRuns: function (x, y) { return 'in ' + x + ' von ' + y + (y === 1 ? ' Lauf' : ' Läufen'); },
     rawCount: function (n) { return n + '×'; },
     termQueries: function (term) { return 'Suchanfragen mit „' + term + '“'; },
+    onlyHere: 'nur mit Kontext',
+    switchLabel: 'Formulierung wählen',
+    summary: function (h, k) {
+      var text = h.runs_with_fan_out + ' von ' + h.runs_total + ' Läufen mit Fan-out';
+      return k ? text + ', mit Kontext ' + k.runs_with_fan_out + ' von ' + k.runs_total : text;
+    },
   };
   var panelSeq = 0;
+  var selected = {};   // Kernfrage -> gewählte Formulierung, gilt bis zum Neuladen der Seite
+
+  function hasKontext(prompt) {
+    var k = prompt && prompt.frames && prompt.frames.kontext;
+    return !!(k && k.runs_total > 0);
+  }
+
+  function frameOf(prompt) {
+    return selected[prompt.prompt_id] === 'kontext' && hasKontext(prompt) ? 'kontext' : 'haupt';
+  }
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -93,6 +113,11 @@
       btn.style.fontSize = '12px';
       btn.style.cursor = 'pointer';
       btn.appendChild(el('span', 'cvz-fanout-chip-count', TEXT.inRuns(t.run_count, frame.runs_with_fan_out)));
+      if (t.only_here) {
+        var tag = el('span', 'cvz-fanout-chip-count', TEXT.onlyHere);
+        tag.style.color = 'var(--cvz-teal)';
+        btn.appendChild(tag);
+      }
       btn.addEventListener('click', function () { toggle(state, btn, panel, t, frame); });
       chips.appendChild(btn);
     });
@@ -130,7 +155,7 @@
   }
 
   function render(prompt) {
-    var frame = prompt && prompt.frames && prompt.frames[FRAME];
+    var frame = prompt && prompt.frames && prompt.frames[frameOf(prompt)];
     if (!frame) return null;
     var root = el('div', 'cvz-fanout-terms');
     var withFo = frame.runs_with_fan_out || 0;
@@ -172,5 +197,40 @@
     return root;
   }
 
-  window.CvzFanOutTerms = { render: render };
+  function switcher(prompt, onChange) {
+    if (!hasKontext(prompt)) return null;
+    var current = frameOf(prompt);
+    var wrap = el('div', 'cvz-fanout-frame-switch');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', TEXT.switchLabel);
+    wrap.style.display = 'inline-flex';
+    wrap.style.gap = '6px';
+    FRAMES.forEach(function (pair) {
+      var b = el('button', 'cvz-weeks-preset-btn' + (pair[0] === current ? ' cvz-weeks-preset-btn-active' : ''), pair[1]);
+      b.type = 'button';
+      b.setAttribute('data-cvz-fanout-frame', pair[0]);
+      b.setAttribute('aria-pressed', pair[0] === current ? 'true' : 'false');
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (frameOf(prompt) === pair[0]) return;
+        selected[prompt.prompt_id] = pair[0];
+        if (typeof onChange === 'function') onChange();
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+
+  function summary(prompt) {
+    var h = prompt && prompt.frames && prompt.frames.haupt;
+    if (!h) return null;
+    return TEXT.summary(h, hasKontext(prompt) ? prompt.frames.kontext : null);
+  }
+
+  function inFrame(prompt, run) {
+    if (!prompt || !prompt.frames) return true;
+    return ((run && run.frame) || 'haupt') === frameOf(prompt);
+  }
+
+  window.CvzFanOutTerms = { render: render, switcher: switcher, summary: summary, inFrame: inFrame };
 })();
