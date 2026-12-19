@@ -19853,7 +19853,7 @@
           if (useList) {
             listItems.push({ key: stOpts.ref, rank: '#' + (item.priority || (cardIdx + 1)), title: item.title, impact: { label: impLabel, color: impColor },
               category: catLabel, note: coNote && coNote.text, noteTitle: coNote && coNote.title, faded: item._status === 'zurueckgestellt',
-              stOpts: stOpts, card: card });
+              stOpts: stOpts, card: card, focus: !!item.focus && item._status !== 'zurueckgestellt', reason: item.focus_reason });
           } else phList.appendChild(card);
         });
 
