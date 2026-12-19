@@ -19,6 +19,8 @@
  *                          Gleiche Anfrage und gleicher Zwischenspeicher wie render, deshalb stimmen die Zahlen überein.
  *   pending(topicId, ctx)  true, solange ältere Antworten nachgerechnet werden. Plant dann ein Neuladen.
  *   promptPages(topicId, promptId, ctx)  Kasten mit den Seiten einer Frage (leer ohne Seiten), null solange geladen wird.
+ *   summary(topicId, ctx)  Zahlen für die Übersicht: { loading } | { error } | { compare, linked, fresh[], lost[], hint, pending }.
+ *     linked = Seiten mit Antworten im Zeitraum. fresh und lost (Status der Seite wie in der Liste) nur mit Vergleich, sonst nennt hint den Grund.
  *   ctx: { apiFetch(url), query (Zeitraum wie periodQuery des Trackers), render(), makeTip(text), promptLinkHtml(id, text), mock, now }
  *
  * Alle Texte aus Server und Datenbank kommen als Text in die Seite. Nur promptLinkHtml des Trackers liefert fertiges,
@@ -395,5 +397,23 @@
     return box;
   }
 
-  window.CvzOwnPagesView = { render: render, reset: reset, urlFor: urlFor, data: data, pending: pending, promptPages: promptPages };
+  function summary(topicId, ctx) {
+    if (ctx.mock) return null;
+    var key = load(topicId, ctx);
+    var d = cache[key];
+    if (!d) return { loading: true };
+    if (d.error) return { error: d.error };
+    var compare = d.compare === true;
+    var out = { compare: compare, linked: 0, fresh: [], lost: [], hint: '', pending: pending(topicId, ctx) };
+    (d.pages || []).forEach(function (pg) {
+      if (pg.answers > 0) out.linked++;
+      if (!compare) return;
+      if (pg.status === 'neu') out.fresh.push(pg);
+      else if (pg.status === 'nicht_mehr') out.lost.push(pg);
+    });
+    if (!compare) out.hint = d.compare_notice ? TEXT.noPrevious + d.compare_notice + '.' : TEXT.hintOff;
+    return out;
+  }
+
+  window.CvzOwnPagesView = { render: render, reset: reset, urlFor: urlFor, data: data, pending: pending, promptPages: promptPages, summary: summary };
 })();
