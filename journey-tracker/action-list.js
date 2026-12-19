@@ -16,7 +16,8 @@
  *
  * render(opts) gibt ein Element zurück.
  *   opts.groups: [{ label: 'Erforschung (2)', color: '<CSS-Farbe>', items: [...] }], in der Reihenfolge der Anzeige
- *   item: { key, rank ('#1'), title, impact: { label: 'Hoch', color }, category, note, noteTitle, faded }
+ *   item: { key, rank ('#1'), title, impact: { label: 'Hoch', color }, category, note, noteTitle, faded, focus, reason }
+ *         focus: Maßnahme steht oben in der Gruppe "Fokus diesen Monat" (die Auswahl trifft der Server), reason: kurzer Grund dazu
  *   opts.open: Objekt { key: true }. Das Skript trägt Auf- und Zuklappen dort ein. Der Tracker hält es zwischen zwei
  *              Zeichnungen, damit aufgeklappte Zeilen offen bleiben. Der Knopf "Alle aufklappen" oder "Alle einklappen"
  *              über der Liste arbeitet auf demselben Objekt.
@@ -29,7 +30,7 @@
   window._cvzActionListInit = true;
 
   var STYLE_ID = 'cvz-action-list-styles';
-  var TEXT = { title: 'Maßnahme', impact: 'Wirkung', status: 'Status', category: 'Kategorie', openAll: 'Alle aufklappen', closeAll: 'Alle einklappen' };
+  var TEXT = { focus: 'Fokus diesen Monat', title: 'Maßnahme', impact: 'Wirkung', status: 'Status', category: 'Kategorie', openAll: 'Alle aufklappen', closeAll: 'Alle einklappen' };
 
   // Nur Variablen des Trackers (#cvz-visibility-app), keine neuen Farben und keine runden Ecken.
   var CSS = [
@@ -51,6 +52,7 @@
     '.cvz-al-rank { flex: none; min-width: 28px; font-size: 11px; font-weight: 700; color: var(--cvz-text-muted); }',
     '.cvz-al-main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }',
     '.cvz-al-title { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }',
+    '.cvz-al-reason { font-size: 12px; color: var(--cvz-text-muted); overflow-wrap: anywhere; }',
     '.cvz-al-note { padding: 1px 6px; font-size: 11px; color: var(--cvz-text-muted); border: 1px solid var(--cvz-border); }',
     '.cvz-al-impact { grid-area: impact; justify-self: start; padding: 2px 8px; font-size: 11px; font-weight: 600; color: var(--cvz-text); }',
     '.cvz-al-status { grid-area: status; min-width: 0; }',
@@ -103,6 +105,7 @@
     toggle.setAttribute('aria-controls', 'cvz-al-body-' + id);
     var main = el('span', 'cvz-al-main');
     main.appendChild(el('span', 'cvz-al-title', item.title));
+    if (item.focus && item.reason) main.appendChild(el('span', 'cvz-al-reason', item.reason));
     if (item.note) {
       var note = el('span', 'cvz-al-note', item.note);
       if (item.noteTitle) note.title = item.noteTitle;
@@ -150,6 +153,20 @@
     return wrap;
   }
 
+  // Fokus-Maßnahmen wandern aus ihren Gruppen in eine erste Gruppe. Ohne Markierung bleibt alles, wie es ist.
+  // Die Beschriftung "Name (n)" der übrigen Gruppen bekommt die neue Anzahl, leere Gruppen entfallen.
+  function withFocusGroup(groups) {
+    var focus = [];
+    var rest = groups.map(function (g) {
+      var keep = (g.items || []).filter(function (i) { if (i.focus) { focus.push(i); return false; } return true; });
+      if (keep.length === (g.items || []).length) return g;
+      return Object.assign({}, g, { items: keep, label: String(g.label).replace(/\s*\(\d+\)\s*$/, '') + ' (' + keep.length + ')' });
+    }).filter(function (g) { return (g.items || []).length; });
+    if (!focus.length) return groups;
+    focus.sort(function (a, b) { return (parseInt(String(a.rank).replace(/\D/g, ''), 10) || 0) - (parseInt(String(b.rank).replace(/\D/g, ''), 10) || 0); });
+    return [{ label: TEXT.focus + ' (' + focus.length + ')', color: 'var(--cvz-teal)', items: focus }].concat(rest);
+  }
+
   function render(opts) {
     injectStyles();
     opts.open = opts.open || {};
@@ -159,7 +176,7 @@
     head.setAttribute('aria-hidden', 'true');
     [TEXT.title, TEXT.impact, TEXT.status, TEXT.category, ''].forEach(function (t) { head.appendChild(el('span', '', t)); });
     root.appendChild(head);
-    (opts.groups || []).forEach(function (g) {
+    withFocusGroup(opts.groups || []).forEach(function (g) {
       var group = el('div', 'cvz-al-group');
       var gh = el('div', 'cvz-al-group-head');
       gh.setAttribute('role', 'heading');
