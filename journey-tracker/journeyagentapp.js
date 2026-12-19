@@ -348,7 +348,7 @@
     Object.keys(state.retrievedCache).concat(Object.keys(state.retrievedErrors)).forEach(function (k) {
       if (k.indexOf(topicId + '|') === 0) { delete state.retrievedCache[k]; delete state.retrievedErrors[k]; }
     });
-    delete state.ownPagesCache[topicId];
+    delete state.ownPagesCache[topicId]; if (window.CvzOwnPagesView) CvzOwnPagesView.reset(topicId);
     delete state.ownPagesErrors[topicId];
     Object.keys(state.ownPagesWindowCache).forEach(function (k) {
       if (k.indexOf(topicId + '|') === 0) delete state.ownPagesWindowCache[k];
@@ -16658,7 +16658,7 @@
       ovRow.appendChild(renderTopActionsTeaser(detail));
       wrap.appendChild(ovRow);
       // NEU (14.11.2026): eure verlinkten Seiten (vorher Daten > Eure Seiten)
-      wrap.appendChild(renderOwnPagesView(topicId));
+      wrap.appendChild(window.CvzOwnPagesView ? CvzOwnPagesView.render(topicId, { apiFetch: apiFetch, query: periodQuery(topicId), render: render, makeTip: makeTip, promptLinkHtml: promptLinkHtml, mock: CONFIG.useMockData }) : renderOwnPagesView(topicId));
     } else {
       wrap.appendChild(renderTopActionsTeaser(detail));
     }
