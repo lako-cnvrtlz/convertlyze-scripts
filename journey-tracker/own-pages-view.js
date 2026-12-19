@@ -53,7 +53,7 @@
     loading: 'Verlinkte Seiten werden geladen. Beim ersten Aufruf werden ältere Antworten nachgerechnet, das dauert etwas.',
     failed: 'Verlinkte Seiten konnten nicht geladen werden: ',
     empty: 'Im gewählten Zeitraum hat weder ChatGPT noch Gemini eine eurer Seiten verlinkt.',
-    hintOff: 'Neu und nicht mehr zeigt die Liste im Vergleich. Schalte oben „Mit Zeitraum davor vergleichen“ ein.',
+    hintOff: 'Für neu und nicht mehr den Vergleich einschalten.',
     noPrevious: 'Kein Vergleich möglich: ',
     legendWith: [['aktiv', 'in beiden Zeiträumen verlinkt'], ['neu', 'im Zeitraum davor nicht verlinkt, jetzt an mindestens 2 Tagen'],
       ['einmalig', 'nur an einem Tag, oft Zufall'], ['nicht_mehr', 'im Zeitraum davor verlinkt, jetzt nicht']],

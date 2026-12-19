@@ -35,6 +35,8 @@ Frontend und Backend zusammen: erst Backend deployen (abwärtskompatibel), dann 
 - **Escapen:** Jeder Text aus Nutzereingabe, Datenbank oder KI geht durch `escapeHtml`, bevor er in `innerHTML` landet. Im Zweifel `textContent` verwenden.
 - **Design:** Dunkelblau `#0d1117`, Teal `#4fd1c5`, eckig (kein `border-radius`). Keine neuen Hex-Farben, bestehende Konstanten verwenden. Schriften Syne und Geist liegen in Webflow gehostet. Keine Google Fonts einbinden.
 - **Texte:** Deutsch, duzen, "Landingpage" in einem Wort, kein Denglisch, keine Gedankenstriche, keine Emojis als Icons.
+- **Erklärung im Tooltip:** Sichtbar bleiben Beschriftung, Zahl, Veränderung und ein kurzer Zustandshinweis (lädt, Fehler, kein Vergleich, nicht verbunden). Alles Erklärende steht im Fragezeichen (`makeTip`, höchstens 3 Sätze und 220 Zeichen), aber nie allein dort, was man zum richtigen Lesen der Zahl braucht.
+- **Ansprache im Tracker:** Der Tracker sagt „ihr/eure“ statt „du“ (Entscheidung vom 19.12.2026), Specs und Docs duzen weiter.
 - **Barrierefreiheit:** Bedienbar mit Tastatur, Felder mit Label, ausreichender Kontrast, Smartphone-Breite 375 px prüfen.
 - **Kommentare:** Warum und Ist-Zustand. Keine "NEU/GEÄNDERT (Datum)"-Blöcke, kein "siehe Chat-Verlauf".
 - **API-Adressen** stehen als Konstante oben in der Datei, nie mitten im Code.
