@@ -41,7 +41,7 @@
   var TEXT = {
     heading: 'Welche eurer Seiten die KI verlinkt',
     tip: 'Gezählt wird im gewählten Zeitraum. Mit dem Vergleich zeigt die Liste, welche Seiten gegenüber dem Zeitraum davor neu dazukommen und welche nicht mehr verlinkt werden. ' +
-      '„Erster Messtag mit Link“ ist der erste Tag mit Link in den geladenen Daten. Genauer als der Messrhythmus lässt sich nicht sagen, wann ein Modell angefangen hat, die Seite zu nennen.',
+      '„Erstmals verlinkt“ nennt den ersten Tag mit Link innerhalb des gewählten Zeitraums (mit Vergleich auch des Zeitraums davor). Früher kann die Seite schon verlinkt gewesen sein. Genauer als der Messrhythmus lässt sich nicht sagen, wann ein Modell angefangen hat, die Seite zu nennen.',
     intro: 'ChatGPT und Gemini nennen in ihren Antworten Quellen mit Link. Hier steht, welche eurer Seiten dabei vorkommen und wie oft. ' +
       'Ein Klick auf eine Seite zeigt die Fragen dazu und die Textstelle, die die KI übernommen hat.',
     loading: 'Verlinkte Seiten werden geladen. Beim ersten Aufruf werden ältere Antworten nachgerechnet, das dauert etwas.',
@@ -195,13 +195,13 @@
 
   function safeHref(url) { return /^https?:\/\//i.test(String(url || '')) ? String(url) : null; }
 
-  function pageCell(topicId, page, isOpen, ctx) {
+  function pageCell(topicId, page, isOpen, ctx, compare) {
     var td = el('td', null);
     var href = safeHref(page.page);
     var link = href ? el('a', 'cvz-own-page-link', page.path) : el('span', 'cvz-own-page-link', page.path);
     if (href) { link.setAttribute('href', href); link.setAttribute('target', '_blank'); link.setAttribute('rel', 'noopener'); }
     td.appendChild(link);
-    var first = 'Erster Messtag mit Link: ' + ddmm(page.first_seen_loaded) + (page.first_seen_is_boundary ? ' oder früher' : '');
+    var first = (compare ? 'Im Zeitraum und davor erstmals verlinkt: ' : 'Im Zeitraum erstmals verlinkt: ') + ddmm(page.first_seen_loaded) + (page.first_seen_is_boundary ? ' oder früher' : '');
     td.appendChild(el('span', 'cvz-opv-sub', first));
     var extra = [];
     if (page.prompts_total) extra.push(page.prompts_total + (page.prompts_total === 1 ? ' Frage' : ' Fragen'));
@@ -290,7 +290,7 @@
       var gap = daysSince(latest[c[0]], ctx.now);
       if (gap !== null && gap >= GAP_DAYS) gaps.push(c[1] + ' seit ' + gap + ' Tagen');
     });
-    if (parts.length) section.appendChild(el('p', 'cvz-fanout-coverage', 'Letzte Messung: ' + parts.join(', ') + '.'));
+    if (parts.length) section.appendChild(el('p', 'cvz-fanout-coverage', 'Letzte Messung: ' + parts.join(', ')));
     if (gaps.length) section.appendChild(el('p', 'cvz-fanout-warn', 'Keine neue Messung: ' + gaps.join(', ') + '. Die Angaben „zuletzt“ sind deshalb womöglich veraltet.'));
     if (data.backfill_pending > 0) {
       section.appendChild(el('p', 'cvz-fanout-warn', TEXT.pending(data.backfill_pending)));
@@ -330,7 +330,7 @@
       var isOpen = !!open[topicId + '|' + p.page];
       var tr = el('tr', 'cvz-own-page-row');
       tr.setAttribute('data-cvz-own-page', p.page);
-      tr.appendChild(pageCell(topicId, p, isOpen, ctx));
+      tr.appendChild(pageCell(topicId, p, isOpen, ctx, compare));
       CHANNELS.forEach(function (c) { tr.appendChild(channelCell((p.channels || {})[c[0]], compare)); });
       var count = el('td', null, p.answers);
       count.style.cssText = 'text-align:right;font-weight:600;';
