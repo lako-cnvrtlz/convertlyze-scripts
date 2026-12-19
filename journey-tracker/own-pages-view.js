@@ -15,6 +15,10 @@
  *   render(topicId, ctx)   Element mit der Liste. Lädt beim ersten Zeichnen je Thema und Zeitraum und ruft danach ctx.render auf.
  *   reset(topicId)         verwirft die geladenen Antworten des Themas (der Tracker ruft das beim Aktualisieren des Themas auf)
  *   urlFor(topicId, query) Adresse der Anfrage. Ein Zeitraum wird immer mitgeschickt.
+ *   data(topicId, ctx)     Antwort des Servers für die Journey (Seiten je Frage, Phasen, Marken-Präsenz). null, solange geladen wird.
+ *                          Gleiche Anfrage und gleicher Zwischenspeicher wie render, deshalb stimmen die Zahlen überein.
+ *   pending(topicId, ctx)  true, solange ältere Antworten nachgerechnet werden. Plant dann ein Neuladen.
+ *   promptPages(topicId, promptId, ctx)  Kasten mit den Seiten einer Frage (leer ohne Seiten), null solange geladen wird.
  *   ctx: { apiFetch(url), query (Zeitraum wie periodQuery des Trackers), render(), makeTip(text), promptLinkHtml(id, text), mock, now }
  *
  * Alle Texte aus Server und Datenbank kommen als Text in die Seite. Nur promptLinkHtml des Trackers liefert fertiges,
@@ -354,5 +358,42 @@
     return section;
   }
 
-  window.CvzOwnPagesView = { render: render, reset: reset, urlFor: urlFor };
+  // Für die Journey. Im Mock-Modus gibt es keine Daten.
+  function data(topicId, ctx) {
+    if (ctx.mock) return null;
+    return cache[load(topicId, ctx)] || null;
+  }
+
+  function pending(topicId, ctx) {
+    var key = topicId + '|' + urlFor(topicId, ctx.query);
+    var d = cache[key];
+    if (!d || !(d.backfill_pending > 0)) return false;
+    scheduleRefresh(key, ctx);
+    return true;
+  }
+
+  // Unter einer Frage: welche eurer Seiten verlinkt wurden, je Kanal, mit Vergleich auch die Antworten im Zeitraum davor.
+  function promptPages(topicId, promptId, ctx) {
+    var d = data(topicId, ctx);
+    if (!d) return null;
+    var box = el('div', 'cvz-jq-pages');
+    ((d.by_prompt || {})[promptId] || []).forEach(function (pg) {
+      var meta = [];
+      CHANNELS.forEach(function (c) { if (pg.channels && pg.channels[c[0]]) meta.push(c[1] + ' ' + pg.channels[c[0]]); });
+      if (d.compare === true && pg.answers_previous !== null && pg.answers_previous !== undefined) meta.push('davor ' + pg.answers_previous);
+      var href = safeHref(pg.page);
+      var link = el(href ? 'a' : 'span', 'cvz-own-page-link', pg.path);
+      if (href) { link.setAttribute('href', href); link.setAttribute('target', '_blank'); link.setAttribute('rel', 'noopener'); }
+      var row = el('div', 'cvz-jq-page');
+      var arrow = el('span', 'cvz-jq-page-arrow', '\u2192');
+      arrow.setAttribute('aria-hidden', 'true');
+      row.appendChild(arrow);
+      row.appendChild(link);
+      row.appendChild(el('span', 'cvz-jq-page-meta', meta.join(' · ')));
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  window.CvzOwnPagesView = { render: render, reset: reset, urlFor: urlFor, data: data, pending: pending, promptPages: promptPages };
 })();

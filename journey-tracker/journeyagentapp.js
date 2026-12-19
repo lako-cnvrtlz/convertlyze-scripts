@@ -212,8 +212,6 @@
     ownPagesShowAll: {},       // NEU (14.11.2026): { [topicId]: true } alle Seiten statt der ersten 5
     apTableShowAll: {},        // NEU (14.11.2026): { [topicId|item]: true } alle Zeilen der Maßnahmen-Tabelle
     journeyCardMoreOpen: {},   // NEU (14.11.2026): { [topicId + '|' + phase]: true } Details einer Phasen-Karte offen
-    ownPagesWindowCache: {},   // NEU (14.11.2026): { [topicId + '|' + Tage]: Antwort } für die Journey (Seiten je Frage)
-    loadingOwnPagesWindow: {},
     ownPagesRefreshTimer: {},  // NEU (14.11.2026): { [Cache-Schlüssel]: true } solange ein Neuladen geplant ist
     retrievedShowCompetitors: {}, // { [topicId]: true } = Wettbewerber einblenden
     openRetrievedDomains: {},  // { [topicId|domain]: true } = aufgeklappt
@@ -350,9 +348,6 @@
     });
     delete state.ownPagesCache[topicId]; if (window.CvzOwnPagesView) CvzOwnPagesView.reset(topicId);
     delete state.ownPagesErrors[topicId];
-    Object.keys(state.ownPagesWindowCache).forEach(function (k) {
-      if (k.indexOf(topicId + '|') === 0) delete state.ownPagesWindowCache[k];
-    });
 
     // Auch die Domain-Übersicht (Opportunities über alle Themen) ist dann veraltet.
     var topic = getTopicById(topicId);
@@ -4822,13 +4817,13 @@
       }
       li.appendChild(status);
       if (!beforeEntry) {
-        var pagesLine = renderPromptPagesLine(topicId, p, ps, winDays);
+        var pagesLine = renderPromptPagesLine(topicId, p, ps);
         if (pagesLine) text.appendChild(pagesLine);
       }
       ul.appendChild(li);
     });
 
-    if (ownPagesWindowPending(topicId, winDays)) {
+    if (window.CvzOwnPagesView && CvzOwnPagesView.pending(topicId, ownPagesCtx(topicId))) {
       var pend = document.createElement('p');
       pend.className = 'cvz-fanout-warn';
       pend.style.marginTop = '10px';
@@ -6177,25 +6172,9 @@
     render();
   }
 
-  // NEU (14.11.2026): eigene Seiten im Zeitraum der Journey (by_prompt: Seiten je Frage).
-  function ownPagesWindowKey(topicId, days) {
-    return topicId + '|' + days;
-  }
-
-  async function maybeLoadOwnPagesWindow(topicId, days) {
-    if (!topicId || !days || CONFIG.useMockData) return;
-    days = Math.max(1, Math.min(730, Math.round(days)));
-    var key = ownPagesWindowKey(topicId, days);
-    if (key in state.ownPagesWindowCache || state.loadingOwnPagesWindow[key]) return;
-    state.loadingOwnPagesWindow[key] = true;
-    try {
-      state.ownPagesWindowCache[key] = await apiFetch('/topics/' + topicId + '/own-pages?days=' + days);
-    } catch (e) {
-      console.error('[CVZ Visibility] Seiten je Frage konnten nicht geladen werden:', e);
-      state.ownPagesWindowCache[key] = null;  // kein Endlos-Nachladen, Journey zeigt dann einfach keine Seiten
-    }
-    state.loadingOwnPagesWindow[key] = false;
-    render();
+  // Zeitraum und Vergleich der Journey für die Seiten-Daten (own-pages-view.js, gleiche Anfrage wie die Seitenliste).
+  function ownPagesCtx(topicId) {
+    return { apiFetch: apiFetch, query: periodQuery(topicId), render: render, mock: CONFIG.useMockData };
   }
 
   // NEU (14.11.2026): Solange das Backend ältere Antworten nachrechnet (backfill_pending, läuft im
@@ -6211,39 +6190,11 @@
     }, OWN_PAGES_REFRESH_MS);
   }
 
-  // Für die Fragen-Ansicht: true, solange noch ältere Antworten nachgerechnet werden (plant das Neuladen).
-  function ownPagesWindowPending(topicId, winDays) {
-    var days = Math.max(1, Math.min(730, Math.round(winDays || 28)));
-    var key = ownPagesWindowKey(topicId, days);
-    var data = state.ownPagesWindowCache[key];
-    if (!data || !data.backfill_pending) return false;
-    scheduleOwnPagesRefresh('ownPagesWindowCache', key, function () { maybeLoadOwnPagesWindow(topicId, days); });
-    return true;
-  }
-
-  // Unter einer Frage: welche eigenen Seiten verlinkt wurden, sonst die meistverlinkte fremde Domain.
-  function renderPromptPagesLine(topicId, p, ps, winDays) {
-    var days = Math.max(1, Math.min(730, Math.round(winDays || 28)));
-    var key = ownPagesWindowKey(topicId, days);
-    if (!(key in state.ownPagesWindowCache)) { maybeLoadOwnPagesWindow(topicId, days); return null; }
-    var data = state.ownPagesWindowCache[key];
-    var pages = (data && data.by_prompt && data.by_prompt[p.id]) || [];
-    var box = document.createElement('div');
-    box.className = 'cvz-jq-pages';
-    if (pages.length) {
-      pages.forEach(function (pg) {
-        var chs = [];
-        if (pg.channels && pg.channels.chat_gpt) chs.push('ChatGPT ' + pg.channels.chat_gpt);
-        if (pg.channels && pg.channels.gemini) chs.push('Gemini ' + pg.channels.gemini);
-        var row = document.createElement('div');
-        row.className = 'cvz-jq-page';
-        row.innerHTML = '<span aria-hidden="true" class="cvz-jq-page-arrow">\u2192</span>' +
-          '<a class="cvz-own-page-link" href="' + escapeHtml(pg.page) + '" target="_blank" rel="noopener">' + escapeHtml(pg.path) + '</a>' +
-          '<span class="cvz-jq-page-meta">' + escapeHtml(chs.join(' · ')) + '</span>';
-        box.appendChild(row);
-      });
-      return box;
-    }
+  // Unter einer Frage: welche eigenen Seiten verlinkt wurden (own-pages-view.js), sonst die meistverlinkte fremde Domain.
+  function renderPromptPagesLine(topicId, p, ps) {
+    var box = window.CvzOwnPagesView ? CvzOwnPagesView.promptPages(topicId, p.id, ownPagesCtx(topicId)) : null;
+    if (!box) return null;
+    if (box.children.length) return box;
     if (ps.total > 0 && ps.cited === 0) {
       var dash = state.dashboardDataCache[topicId];
       var row = ((dash && dash.prompt_source_matrix) || []).filter(function (r) { return r.prompt_id === p.id; })[0];
@@ -17417,11 +17368,9 @@
   // Fragen dieser Phase zusammengezählt. Höchstens PHASE_PAGES_MAX Seiten, Rest als Zahl.
   var PHASE_PAGES_MAX = 3;
 
-  function phaseOwnPages(topicId, phase, days) {
-    days = Math.max(1, Math.min(730, Math.round(days || 28)));
-    var key = ownPagesWindowKey(topicId, days);
-    if (!(key in state.ownPagesWindowCache)) { maybeLoadOwnPagesWindow(topicId, days); return null; }
-    var data = state.ownPagesWindowCache[key];
+  function phaseOwnPages(topicId, phase) {
+    var data = window.CvzOwnPagesView ? CvzOwnPagesView.data(topicId, ownPagesCtx(topicId)) : null;
+    if (!data) return null;
     var detail = state.topicDetailCache[topicId];
     if (!data || !data.by_prompt || !detail) return [];
     var agg = {};
@@ -17437,8 +17386,8 @@
       .sort(function (a, b) { return (b.answers - a.answers) || a.path.localeCompare(b.path); });
   }
 
-  function renderPhaseOwnPages(topicId, phase, days, tot) {
-    var list = phaseOwnPages(topicId, phase, days);
+  function renderPhaseOwnPages(topicId, phase, tot) {
+    var list = phaseOwnPages(topicId, phase);
     if (list === null) return null;
     var box = document.createElement('div');
     box.className = 'cvz-jc-pages';
@@ -17652,7 +17601,7 @@
           escapeHtml(gSum.search_volume ? ' · Nachfrage ' + Number(gSum.search_volume).toLocaleString('de-DE') + '/Monat' : '');
         card.appendChild(gLine);
       }
-      var phasePages = renderPhaseOwnPages(state.activeTopicId, phase, cfg.windowDays, tot);
+      var phasePages = renderPhaseOwnPages(state.activeTopicId, phase, tot);
       if (phasePages) card.appendChild(phasePages);
 
       var more = document.createElement('details');
@@ -18043,14 +17992,11 @@
   // Balken: beides / nur zitiert / nur genannt, bezogen auf die ausgewerteten Antworten der letzten
   // 28 Tage. Folgt dem Kanal-Umschalter. Daten: journey_comparison.brand_presence (dashboard.py).
   // NEU (14.11.2026): Welche eurer Seiten verlinkt wurden, im selben Zeitraum und Kanal wie der Block.
-  // Daten: GET /topics/{id}/own-pages?days=… (state.ownPagesWindowCache, wie in der Journey).
+  // Daten: GET /topics/{id}/own-pages im Zeitraum der Seite (own-pages-view.js, wie in der Journey).
   var BP_PAGES_MAX = 3;
 
-  function renderBrandPresencePages(topicId, days) {
-    days = Math.max(1, Math.min(730, Math.round(days || 28)));
-    var key = ownPagesWindowKey(topicId, days);
-    if (!(key in state.ownPagesWindowCache)) { maybeLoadOwnPagesWindow(topicId, days); return null; }
-    var data = state.ownPagesWindowCache[key];
+  function renderBrandPresencePages(topicId) {
+    var data = window.CvzOwnPagesView ? CvzOwnPagesView.data(topicId, ownPagesCtx(topicId)) : null;
     if (!data || !data.pages) return null;
     var ch = activeChannel();
     var pages = data.pages.map(function (pg) {
@@ -18283,7 +18229,7 @@
     msgEl.className = 'cvz-bp-msg';
     msgEl.textContent = msg;
     section.appendChild(msgEl);
-    var bpPages = renderBrandPresencePages(state.activeTopicId, bp.window_days);
+    var bpPages = renderBrandPresencePages(state.activeTopicId);
     if (bpPages) section.appendChild(bpPages);
 
     (d.competitors || []).forEach(function (c) {
