@@ -6790,7 +6790,7 @@
     }
     var pct = Math.round((withFo / total) * 100);
     coverage.textContent = fanOutSpan(topicId, 'Last') + ': Bei ' + withFo + ' von ' + total + ' ChatGPT-Läufen (' + pct + ' %) hat ChatGPT Suchanfragen geliefert. Nur diese Läufe sind in der Auswertung.';
-    section.appendChild(coverage); var kwCov = window.CvzPromptFanOut && window.CvzPromptFanOut.coverage(data.keyword_coverage); if (kwCov) section.appendChild(kwCov);
+    section.appendChild(coverage);
     if (withFo < 10) {
       var warn = document.createElement('p');
       warn.className = 'cvz-fanout-warn';
@@ -6933,10 +6933,10 @@
     }
     body.appendChild(bar);
 
+    // Gesamt: Begriffe je Kernfrage aus fan-out-begriffe.js, sonst die Suchanfragen nach Beständigkeit gruppiert.
+    var termsView = sel === null && window.CvzFanOutTerms && window.CvzFanOutTerms.render(p);
+    if (termsView) { body.appendChild(termsView); return body; }
     if (sel === null) {
-      // GEÄNDERT (22.10.2026): Gesamt nach Beständigkeit gruppiert. Für
-      // Inhalte zählen die Suchen, die ChatGPT fast immer startet; einmalige
-      // sind eher Rauschen.
       var runsWith = Math.max(1, p.runs_with_fan_out || days.reduce(function (n, d) { return n + d.runCount; }, 0));
       var groups = [
         { title: 'Fast immer (in mindestens der Hälfte der Läufe)', items: [] },
