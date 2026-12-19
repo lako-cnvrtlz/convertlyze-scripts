@@ -15965,12 +15965,14 @@
       (up == null ? '' : ovArrow(up)) + escapeHtml(text) + '</span>';
   }
 
-  function ovCard(label, valueHtml, deltaHtml, note, extraHtml) {
-    var card = document.createElement('div');
-    card.className = 'cvz-ov-kpi';
+  // Sichtbar: Beschriftung, Zahl, Veränderung, eine kurze Zeile, bei Bedarf ein Zustandshinweis (opts.hint). Die Erklärung steht im Fragezeichen (opts.tip).
+  function ovCard(label, valueHtml, deltaHtml, note, extraHtml, opts) {
+    var card = document.createElement('div'); card.className = 'cvz-ov-kpi';
     card.innerHTML = '<p class="cvz-ov-kpi-label">' + escapeHtml(label) + '</p>' +
       '<div class="cvz-ov-kpi-row"><span class="cvz-ov-kpi-value">' + valueHtml + '</span>' + (deltaHtml || '') + '</div>' +
-      '<p class="cvz-ov-kpi-note">' + escapeHtml(note) + '</p>' + (extraHtml || '');
+      '<p class="cvz-ov-kpi-note">' + escapeHtml(note) + '</p>' +
+      (opts && opts.hint ? '<p class="cvz-ov-kpi-note cvz-ov-kpi-hint">' + escapeHtml(opts.hint) + '</p>' : '') + (extraHtml || '');
+    if (opts && opts.tip) card.firstChild.appendChild(makeTip(opts.tip));
     return card;
   }
 
@@ -16166,12 +16168,12 @@
       var dp = Math.round(ct.deltaPp);
       dHtml = ovDelta((dp > 0 ? '+' : dp < 0 ? '−' : '±') + Math.abs(dp) + ' Pkt.', dp === 0 ? null : dp > 0,
         sig ? (dp > 0 ? 'good' : 'bad') : 'neutral',
-        'Vergleich mit ' + winp('prev', winDays) + ' (' + fmtPct(ct.prevRate) + '). Grün oder rot erst, wenn der Unterschied ' +
-        'größer ist als die normale Schwankung von KI-Antworten, nach derselben Regel wie die Pfeile bei den Phasen.');
+        'Vergleich mit ' + winp('prev', winDays) + ' (' + fmtPct(ct.prevRate) + '). Grün oder rot nur bei Änderungen über der normalen Schwankung.');
     }
     grid.appendChild(ovCard('Verlinkungsrate', fmtPct(ct.rate), dHtml,
-      ct.total ? 'In ' + ct.cited + ' von ' + ct.total + ' Antworten mit Link auf eure Domain (' + activeChannelLabel() + ', ' + winp('plain', winDays) + ')'
-               : 'Noch keine Antworten im Zeitraum'));
+      ct.total ? 'In ' + ct.cited + ' von ' + ct.total + ' Antworten verlinkt' + (activeChannel() === 'all' ? '' : ' (' + activeChannelLabel() + ')')
+               : 'Noch keine Antworten im Zeitraum', '',
+      ct.total ? { tip: 'Antworten mit Link auf eure Domain. Kanal: ' + activeChannelLabel() + ', Zeitraum: ' + winp('plain', winDays) + '. Der Pfeil zeigt nur Änderungen über der normalen Schwankung.' } : null));
 
     // 2) Markennennung (Marke im Antworttext, mit oder ohne Link)
     var bp = jc.brand_presence && jc.brand_presence.by_channel && jc.brand_presence.by_channel[activeChannel()];
@@ -16179,7 +16181,7 @@
       var own = bp.own || {};
       var named = (own.both || 0) + (own.named_only || 0);
       grid.appendChild(ovCard('Markennennung', fmtPct(named / bp.runs_evaluated * 100), '',
-        'In ' + named + ' von ' + bp.runs_evaluated + ' Antworten im Text genannt, mit oder ohne Link'));
+        'In ' + named + ' von ' + bp.runs_evaluated + ' Antworten genannt', '', { tip: 'Eure Marke steht im Text der Antwort, mit oder ohne Link.' }));
     } else {
       grid.appendChild(ovCard('Markennennung', 'k. A.', '', 'Noch keine ausgewerteten Antworten im Zeitraum'));
     }
@@ -16192,26 +16194,28 @@
       var bits = [];
       if (sm.compare) {
         if (sm.fresh.length) bits.push(sm.fresh.length + ' neu');
-        if (sm.lost.length) bits.push(sm.lost.length + ' nicht mehr verlinkt');
+        if (sm.lost.length) bits.push(sm.lost.length + ' nicht mehr');
       }
-      grid.appendChild(ovCard('Verlinkte Seiten', String(sm.linked), '',
-        'Eure Seiten, die ChatGPT oder Gemini im gewählten Zeitraum verlinkt haben' + (bits.length ? '. ' + bits.join(', ') : '') + (sm.hint ? '. ' + sm.hint : ''),
-        '<button type="button" class="cvz-ov-kpi-link" data-cvz-scroll-to="cvz-ov-pages">Welche Seiten? ↓</button>'));
+      grid.appendChild(ovCard('Verlinkte Seiten', String(sm.linked), '', 'Eure Seiten mit Link.' + (bits.length ? ' ' + bits.join(', ') + '.' : ''),
+        '<button type="button" class="cvz-ov-kpi-link" data-cvz-scroll-to="cvz-ov-pages">Welche Seiten? ↓</button>',
+        { hint: sm.hint, tip: 'Seiten von euch, die ChatGPT oder Gemini im Zeitraum verlinkt haben. Neu und nicht mehr zeigt nur der Vergleich mit dem Zeitraum davor.' }));
     } else {
       grid.appendChild(ovCard('Verlinkte Seiten', 'k. A.', '', sm && sm.error ? 'Konnte nicht geladen werden' : 'Noch keine Daten'));
     }
 
     // 4) Klicks aus Google (Search Console)
     var project = detail.topic ? getProjectById(detail.topic.project_id) : null;
-    // GEÄNDERT (19.11.2026): Im 7-Tage-Test Hinweis auf den Plan statt "verbinden".
+    // Im 7-Tage-Test verweist der Hinweis auf den Plan statt auf "verbinden".
     if (project && project.gsc_connected === false && isGscLockedByPlan()) {
       grid.appendChild(ovCard('Klicks aus Google', '<span class="cvz-ov-kpi-missing">Nicht im Test</span>', '',
-        GSC_LOCKED_TEXT + ' Bis dahin fehlen Klicks, Impressionen und echte Google-Positionen.',
-        CONFIG.trackerPricingUrl ? '<a class="cvz-ov-kpi-link" href="' + escapeHtml(CONFIG.trackerPricingUrl) + '" target="_blank" rel="noopener">Tracker-Plan ansehen ↗</a>' : ''));
+        'Im 7-Tage-Test nicht verfügbar, erst mit bezahltem Plan.',
+        CONFIG.trackerPricingUrl ? '<a class="cvz-ov-kpi-link" href="' + escapeHtml(CONFIG.trackerPricingUrl) + '" target="_blank" rel="noopener">Tracker-Plan ansehen ↗</a>' : '',
+        { tip: 'Verbinden geht erst mit einem bezahlten Plan. Bis dahin fehlen Klicks, Impressionen und echte Google-Positionen.' }));
     } else if (project && project.gsc_connected === false) {
       grid.appendChild(ovCard('Klicks aus Google', '<span class="cvz-ov-kpi-missing">Nicht verbunden</span>', '',
-        'Ohne Search Console fehlen Klicks, Impressionen und echte Google-Positionen im Dashboard.',
-        CONFIG.gscSetupUrl ? '<a class="cvz-ov-kpi-link" href="' + escapeHtml(CONFIG.gscSetupUrl) + '" target="_blank" rel="noopener">Search Console verbinden ↗</a>' : ''));
+        'Ohne Search Console fehlen Klicks und Positionen.',
+        CONFIG.gscSetupUrl ? '<a class="cvz-ov-kpi-link" href="' + escapeHtml(CONFIG.gscSetupUrl) + '" target="_blank" rel="noopener">Search Console verbinden ↗</a>' : '',
+        { tip: 'Ohne Verbindung fehlen Klicks, Impressionen und echte Google-Positionen.' }));
     } else {
       var gKey = gscHistoryKey(topicId, null);
       if (!(gKey in state.gscHistoryCache) && !state.loadingGscHistory[gKey]) maybeLoadGscHistory(topicId, null);
@@ -16227,14 +16231,10 @@
           gDelta = ovDelta((pct > 0 ? '+' : pct < 0 ? '−' : '±') + Math.abs(pct) + ' %', pct === 0 ? null : pct > 0,
             gSig ? (pct > 0 ? 'good' : 'bad') : 'neutral', 'Vergleich mit den ' + rolling.window_days + ' Tagen davor (' + prev.clicks.toLocaleString('de-DE') + ' Klicks).');
         }
+        // Google lässt seltene Suchanfragen ganz weg, die Zahlen der gezeigten sind echt: kein "0 wegen Anonymisierung", nur der Hinweis im Fragezeichen.
         grid.appendChild(ovCard('Klicks aus Google', cur.clicks.toLocaleString('de-DE'), gDelta,
-          // GEÄNDERT (15.11.2026): mittlere Position dazu (erklärt z. B. viele Impressionen ohne Klick)
-          // und Hinweis auf die Anonymisierung. Google lässt seltene Suchanfragen ganz weg (Klicks UND
-          // Impressionen), die Zahlen der gezeigten Anfragen sind echt. Deshalb kein "0 wegen Anonymisierung".
-          'Search Console, Suchanfragen zum Thema, ' + rolling.window_days + ' Tage bis ' + ddmm(rolling.last_day) + ': ' +
-          (cur.impressions || 0).toLocaleString('de-DE') + ' Impressionen' +
-          (cur.position != null ? ', mittlere Position ' + cur.position.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '') +
-          '. Seltene Suchanfragen weist Google aus Datenschutzgründen nicht einzeln aus, deren Klicks fehlen hier.'));
+          (cur.impressions || 0).toLocaleString('de-DE') + ' Impressionen' + (cur.position != null ? ', Position ' + cur.position.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : ''), '',
+          { tip: 'Aus der Search Console, Suchanfragen zum Thema, ' + rolling.window_days + ' Tage bis ' + ddmm(rolling.last_day) + ' Seltene Suchanfragen zeigt Google nicht an, aus Datenschutzgründen. Deren Klicks fehlen hier.' }));
       } else {
         grid.appendChild(ovCard('Klicks aus Google', 'k. A.', '',
           state.gscHistoryError && state.gscHistoryError[gKey] ? 'Konnte gerade nicht geladen werden' : 'Noch keine Tageswerte aus der Search Console'));
@@ -16279,13 +16279,13 @@
     h.style.margin = '0';
     h.textContent = 'Bewegungen';
     head.appendChild(h);
-    head.appendChild(makeTip('Seiten, die im gewählten Zeitraum gegenüber dem Zeitraum davor neu oder nicht mehr verlinkt werden, und Phasen, deren Verlinkungsrate sich ' +
-      'stärker verändert hat als die normale Schwankung. Kleine Ausschläge stehen hier bewusst nicht.'));
+    head.appendChild(makeTip('Seiten, die gegenüber dem Zeitraum davor neu oder nicht mehr verlinkt werden. ' +
+      'Dazu Phasen mit deutlich geänderter Verlinkungsrate. Kleine Ausschläge fehlen bewusst.'));
     section.appendChild(head);
     if (ready && sm.hint) {
       var hintEl = document.createElement('p');
       hintEl.className = 'cvz-card-placeholder-text';
-      hintEl.textContent = 'Neu und nicht mehr verlinkte Seiten: ' + sm.hint;
+      hintEl.textContent = sm.hint;
       section.appendChild(hintEl);
     }
 
