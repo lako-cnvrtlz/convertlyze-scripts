@@ -203,16 +203,8 @@
     retrievedShowSingles: {},  // { [topicId]: true } = auch Domains mit nur einem Treffer
     retrievedKindFilter: {},   // NEU (13.11.2026): { [topicId]: 'alle' | Art aus domain_kinds.py (presseportal, ...) }
     savingDomainKind: {},      // NEU (13.11.2026): { [domain]: true } während die Korrektur gespeichert wird
-    // NEU (14.11.2026): "Eure verlinkten Seiten" (GET /topics/{id}/own-pages)
-    ownPagesCache: {},         // { [topicId]: Antwort }
-    loadingOwnPages: {},
-    ownPagesErrors: {},
-    ownPagesFilter: {},        // { [topicId]: 'alle' | 'neu' | 'aktiv' | 'nicht_mehr' | 'einmalig' }
-    ownPagesOpen: {},          // { [topicId + '|' + page]: true } aufgeklappte Zeile
-    ownPagesShowAll: {},       // NEU (14.11.2026): { [topicId]: true } alle Seiten statt der ersten 5
     apTableShowAll: {},        // NEU (14.11.2026): { [topicId|item]: true } alle Zeilen der Maßnahmen-Tabelle
     journeyCardMoreOpen: {},   // NEU (14.11.2026): { [topicId + '|' + phase]: true } Details einer Phasen-Karte offen
-    ownPagesRefreshTimer: {},  // NEU (14.11.2026): { [Cache-Schlüssel]: true } solange ein Neuladen geplant ist
     retrievedShowCompetitors: {}, // { [topicId]: true } = Wettbewerber einblenden
     openRetrievedDomains: {},  // { [topicId|domain]: true } = aufgeklappt
     keywordRankHistoryCache: {},
@@ -346,8 +338,7 @@
     Object.keys(state.retrievedCache).concat(Object.keys(state.retrievedErrors)).forEach(function (k) {
       if (k.indexOf(topicId + '|') === 0) { delete state.retrievedCache[k]; delete state.retrievedErrors[k]; }
     });
-    delete state.ownPagesCache[topicId]; if (window.CvzOwnPagesView) CvzOwnPagesView.reset(topicId);
-    delete state.ownPagesErrors[topicId];
+    if (window.CvzOwnPagesView) CvzOwnPagesView.reset(topicId);
 
     // Auch die Domain-Übersicht (Opportunities über alle Themen) ist dann veraltet.
     var topic = getTopicById(topicId);
@@ -384,8 +375,6 @@
     if (state.activeSubTab === 'daten' && state.activeDataView === 'quellen') {
       maybeLoadRetrieved(topicId);
     }
-    // NEU (14.11.2026): Übersicht braucht eure Seiten (Kennzahl, Bewegungen)
-    if (state.activeSubTab === 'situation') maybeLoadOwnPages(topicId);
     // NEU (15.11.2026): Stati und Kommentare im Maßnahmenplan
     if (state.activeSubTab === 'massnahmen') maybeLoadActionActivity(topicId);
   }
@@ -2596,7 +2585,6 @@
       if (!scrollTarget && scrollTab) {
         state.activeSubTab = normalizeTabId(scrollTab);
         updateUrlParams({ cvz_tab: state.activeSubTab, cvz_view: null });
-        if (state.activeSubTab === 'situation') maybeLoadOwnPages(state.activeTopicId);
         render();
         scrollTarget = document.getElementById(scrollId);
       }
@@ -2620,9 +2608,6 @@
       }
       if (newTab === 'daten' && state.activeDataView === 'quellen' && state.activeView === 'topic-detail') {
         maybeLoadRetrieved(state.activeTopicId);
-      }
-      if (newTab === 'situation' && state.activeView === 'topic-detail') {
-        maybeLoadOwnPages(state.activeTopicId);
       }
       if (newTab === 'journey' && state.activeView === 'topic-detail') {
         maybeLoadRetrieved(state.activeTopicId);
@@ -6119,75 +6104,15 @@
     render();
   }
 
-  // ── NEU (14.11.2026): Eure verlinkten Seiten ─────────────────────────────────
-  // Daten: GET /topics/{id}/own-pages (own_pages.py im Backend). Pro eigener Seite: seit wann und zuletzt
-  // von ChatGPT bzw. Gemini verlinkt, Messtage, Antworten, Fragen und (Gemini) die zitierte Textstelle.
-  // "Seit" = erster Messtag mit Link, genauer als der Messrhythmus geht es nicht.
-  var OWN_PAGE_STATUS = {
-    neu: { label: 'neu', color: 'var(--cvz-teal,#4fd1c5)', tip: 'Erster Link in den letzten 14 Tagen vor der letzten Messung, an mindestens 2 Messtagen.' },
-    aktiv: { label: 'aktiv', color: 'var(--cvz-text,#e6edf3)', tip: 'Wird weiterhin verlinkt.' },
-    einmalig: { label: 'einmalig', color: 'var(--cvz-text-muted,#8b98a5)', tip: 'Nur an einem Messtag verlinkt. Das ist oft Zufall.' },
-    nicht_mehr: { label: 'nicht mehr', color: 'var(--cvz-red,#de5b50)', tip: 'Vorher an mehreren Messtagen verlinkt, seit mehr als 14 Tagen vor der letzten Messung nicht mehr.' },
-  };
-  var OWN_PAGE_FILTERS = [['alle', 'Alle'], ['neu', 'Neu'], ['aktiv', 'Aktiv'], ['nicht_mehr', 'Nicht mehr verlinkt'], ['einmalig', 'Einmalig']];
-  var OWN_PAGE_CHANNELS = [['chat_gpt', 'ChatGPT'], ['gemini', 'Gemini']];
-  // Ab so vielen Tagen ohne Messung (bezogen auf heute) erscheint ein Hinweis.
-  var OWN_PAGES_MEASURE_GAP_DAYS = 8;
-
   function ddmm(iso) {
     if (!iso) return '';
     var p = String(iso).slice(0, 10).split('-');
     return p.length === 3 ? p[2] + '.' + p[1] + '.' : String(iso);
   }
 
-  function daysSince(iso, now) {
-    if (!iso) return null;
-    var d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z');
-    if (isNaN(d.getTime())) return null;
-    return Math.floor(((now || new Date()).getTime() - d.getTime()) / 86400000);
-  }
-
-  function ownPageMatchesFilter(page, filter) {
-    if (!filter || filter === 'alle') return true;
-    return Object.keys(page.channels || {}).some(function (c) { return page.channels[c].status === filter; });
-  }
-
-  async function maybeLoadOwnPages(topicId, force) {
-    if (!topicId) return;
-    if (!force && (state.ownPagesCache[topicId] || state.loadingOwnPages[topicId] || state.ownPagesErrors[topicId])) return;
-    if (CONFIG.useMockData) {
-      state.ownPagesCache[topicId] = { pages: [], pages_total: 0, status_counts: {}, latest_by_channel: {}, backfill_pending: 0 };
-      return;
-    }
-    state.loadingOwnPages[topicId] = true;
-    delete state.ownPagesErrors[topicId];
-    render();
-    try {
-      state.ownPagesCache[topicId] = await apiFetch('/topics/' + topicId + '/own-pages?days=180');
-    } catch (e) {
-      console.error('[CVZ Visibility] Verlinkte Seiten konnten nicht geladen werden:', e);
-      state.ownPagesErrors[topicId] = e.message || 'Unbekannter Fehler';
-    }
-    state.loadingOwnPages[topicId] = false;
-    render();
-  }
-
   // Zeitraum und Vergleich der Journey für die Seiten-Daten (own-pages-view.js, gleiche Anfrage wie die Seitenliste).
   function ownPagesCtx(topicId) {
     return { apiFetch: apiFetch, query: periodQuery(topicId), render: render, mock: CONFIG.useMockData };
-  }
-
-  // NEU (14.11.2026): Solange das Backend ältere Antworten nachrechnet (backfill_pending, läuft im
-  // Hintergrund), nach OWN_PAGES_REFRESH_MS einmal neu laden. Höchstens ein geplantes Neuladen je Schlüssel.
-  var OWN_PAGES_REFRESH_MS = 30000;
-  function scheduleOwnPagesRefresh(cacheName, key, reload) {
-    if (state.ownPagesRefreshTimer[cacheName + key]) return;
-    state.ownPagesRefreshTimer[cacheName + key] = true;
-    setTimeout(function () {
-      delete state.ownPagesRefreshTimer[cacheName + key];
-      delete state[cacheName][key];
-      reload();
-    }, OWN_PAGES_REFRESH_MS);
   }
 
   // Unter einer Frage: welche eigenen Seiten verlinkt wurden (own-pages-view.js), sonst die meistverlinkte fremde Domain.
@@ -6210,174 +6135,6 @@
       return box;
     }
     return null;
-  }
-
-  function ownPageChannelCell(ch) {
-    if (!ch) return '<td class="cvz-own-page-ch" style="color:var(--cvz-text-muted,#8b98a5);">–</td>';
-    var st = OWN_PAGE_STATUS[ch.status] || OWN_PAGE_STATUS.aktiv;
-    // GEÄNDERT (14.11.2026): zwei Zeilen statt drei. Oben Status und Antworten, darunter der Zeitraum.
-    // Die Messtage stehen nur noch im Tooltip.
-    var range = ch.first_seen === ch.last_seen ? ddmm(ch.first_seen) : ddmm(ch.first_seen) + '–' + ddmm(ch.last_seen);
-    var tip = st.tip + ' Erster Messtag mit Link: ' + ddmm(ch.first_seen) + ', letzter: ' + ddmm(ch.last_seen) + '. ' +
-      ch.days + (ch.days === 1 ? ' Messtag, ' : ' Messtage, ') + ch.answers + (ch.answers === 1 ? ' Antwort.' : ' Antworten.');
-    return '<td class="cvz-own-page-ch" title="' + escapeHtml(tip) + '">' +
-      '<span style="display:block;font-size:13px;font-weight:600;">' +
-        '<span class="cvz-own-page-status" style="color:' + st.color + ';">' + escapeHtml(st.label) + '</span>' +
-        ' · ' + ch.answers + (ch.answers === 1 ? ' Antwort' : ' Antworten') + '</span>' +
-      '<span style="display:block;font-size:12px;color:var(--cvz-text-muted,#8b98a5);">' + escapeHtml(range) + '</span></td>';
-  }
-
-  // GEÄNDERT (14.11.2026): steht jetzt in der Übersicht (vorher Daten > Eure Seiten). Verständlichere
-  // Überschrift, kurze Erklärung, Legende der Status, zunächst OWN_PAGES_COMPACT_ROWS Seiten.
-  var OWN_PAGES_COMPACT_ROWS = 5;
-
-  function renderOwnPagesView(topicId, now) {
-    var section = document.createElement('div');
-    section.className = 'cvz-section cvz-own-pages';
-    section.id = 'cvz-ov-pages';
-
-    var head = document.createElement('div');
-    head.style.cssText = 'display:flex;align-items:center;gap:6px;margin-bottom:6px;';
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.style.margin = '0';
-    heading.textContent = 'Welche eurer Seiten die KI verlinkt';
-    head.appendChild(heading);
-    head.appendChild(makeTip('Gezählt werden die letzten 180 Tage, damit „seit“ und „nicht mehr“ aussagekräftig sind. ' +
-      '„Seit“ ist der erste Messtag mit Link: Genauer als der Messrhythmus lässt sich nicht sagen, wann ein Modell angefangen hat, die Seite zu nennen.'));
-    section.appendChild(head);
-
-    var intro = document.createElement('p');
-    intro.className = 'cvz-card-placeholder-text';
-    intro.style.marginBottom = '6px';
-    intro.textContent = 'ChatGPT und Gemini nennen in ihren Antworten Quellen mit Link. Hier steht, welche eurer Seiten dabei vorkommen, wie oft und seit wann. ' +
-      'Ein Klick auf eine Seite zeigt die Fragen dazu und die Textstelle, die die KI übernommen hat.';
-    section.appendChild(intro);
-
-    var legend = document.createElement('p');
-    legend.className = 'cvz-own-pages-legend';
-    legend.innerHTML = '<strong>aktiv</strong> wird weiter verlinkt · <strong class="cvz-own-pages-legend-new">neu</strong> seit kurzem, an mindestens 2 Tagen · ' +
-      '<strong class="cvz-own-pages-legend-muted">einmalig</strong> nur an einem Tag, oft Zufall · <strong class="cvz-own-pages-legend-lost">nicht mehr</strong> früher verlinkt, seit über 14 Tagen nicht';
-    section.appendChild(legend);
-
-    function note(text, cls) {
-      var el = document.createElement('p');
-      el.className = cls || 'cvz-card-placeholder-text';
-      el.textContent = text;
-      section.appendChild(el);
-      return el;
-    }
-
-    if (state.loadingOwnPages[topicId]) {
-      section.appendChild(createLoadingText('Verlinkte Seiten werden geladen … Beim ersten Aufruf werden ältere Antworten nachgerechnet, das dauert etwas.'));
-      return section;
-    }
-    if (state.ownPagesErrors[topicId]) { note('Verlinkte Seiten konnten nicht geladen werden: ' + state.ownPagesErrors[topicId]); return section; }
-    var data = state.ownPagesCache[topicId];
-    if (!data) { note('Noch keine Daten geladen.'); return section; }
-
-    // Letzte Messung je Kanal, mit Hinweis bei längerer Pause
-    var latest = data.latest_by_channel || {};
-    var parts = [], gaps = [];
-    OWN_PAGE_CHANNELS.forEach(function (c) {
-      if (!latest[c[0]]) return;
-      parts.push(c[1] + ' ' + ddmm(latest[c[0]]));
-      var gap = daysSince(latest[c[0]], now);
-      if (gap != null && gap >= OWN_PAGES_MEASURE_GAP_DAYS) gaps.push(c[1] + ' seit ' + gap + ' Tagen');
-    });
-    if (parts.length) note('Letzte Messung: ' + parts.join(', ') + '. „Neu“ und „nicht mehr“ beziehen sich auf diesen Tag.', 'cvz-fanout-coverage');
-    if (gaps.length) note('Keine neue Messung: ' + gaps.join(', ') + '. Die Angaben „zuletzt“ sind deshalb womöglich veraltet.', 'cvz-fanout-warn');
-    // GEÄNDERT (14.11.2026): Das Backend rechnet den Rest im Hintergrund nach, die Liste lädt sich selbst neu.
-    if (data.backfill_pending > 0) {
-      note('Noch ' + data.backfill_pending + ' ältere Antworten werden im Hintergrund nachgerechnet. Die Liste aktualisiert sich gleich von selbst.', 'cvz-fanout-warn');
-      scheduleOwnPagesRefresh('ownPagesCache', topicId, function () { maybeLoadOwnPages(topicId, true); });
-    }
-
-    var pages = data.pages || [];
-    if (!pages.length) { note('In den letzten 180 Tagen hat weder ChatGPT noch Gemini eine eurer Seiten verlinkt.'); return section; }
-
-    // Filter nach Status (eine Seite zählt, wenn mindestens ein Kanal den Status hat)
-    var filter = state.ownPagesFilter[topicId] || 'alle';
-    var chips = document.createElement('div');
-    chips.className = 'cvz-weeks-preset-picker cvz-own-pages-filter';
-    OWN_PAGE_FILTERS.forEach(function (f) {
-      var n = f[0] === 'alle' ? pages.length : pages.filter(function (p) { return ownPageMatchesFilter(p, f[0]); }).length;
-      if (n === 0 && f[0] !== filter) return;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cvz-weeks-preset-btn' + (filter === f[0] ? ' cvz-weeks-preset-btn-active' : '');
-      btn.setAttribute('data-cvz-own-filter', f[0]);
-      btn.textContent = f[1] + ' (' + n + ')';
-      btn.addEventListener('click', function () { state.ownPagesFilter[topicId] = f[0]; render(); });
-      chips.appendChild(btn);
-    });
-    section.appendChild(chips);
-
-    var filtered = pages.filter(function (p) { return ownPageMatchesFilter(p, filter); });
-    var showAll = !!state.ownPagesShowAll[topicId];
-    var shown = showAll ? filtered : filtered.slice(0, OWN_PAGES_COMPACT_ROWS);
-    var table = document.createElement('table');
-    table.className = 'cvz-table cvz-own-pages-table';
-    var html = '<thead><tr><th>Seite</th><th>ChatGPT</th><th>Gemini</th><th style="text-align:right;">Antworten gesamt</th></tr></thead><tbody>';
-    shown.forEach(function (p) {
-      var openKey = topicId + '|' + p.page;
-      var open = !!state.ownPagesOpen[openKey];
-      var extra = [];
-      if (p.prompts_total) extra.push(p.prompts_total + (p.prompts_total === 1 ? ' Frage' : ' Fragen'));
-      if (p.passages && p.passages.length) extra.push(p.passages.length + (p.passages.length === 1 ? ' Textstelle' : ' Textstellen'));
-      html += '<tr class="cvz-own-page-row" data-cvz-own-page="' + escapeHtml(p.page) + '" style="cursor:pointer;">' +
-        '<td><a class="cvz-own-page-link" href="' + escapeHtml(p.page) + '" target="_blank" rel="noopener">' + escapeHtml(p.path) + '</a>' +
-        (extra.length ? '<span style="display:block;font-size:11px;color:var(--cvz-text-muted,#8b98a5);text-decoration:underline dotted;">' +
-          (open ? '▾ ' : '▸ ') + escapeHtml(extra.join(' · ')) + '</span>' : '') + '</td>' +
-        ownPageChannelCell((p.channels || {}).chat_gpt) + ownPageChannelCell((p.channels || {}).gemini) +
-        '<td style="text-align:right;font-weight:600;">' + p.answers + '</td></tr>';
-      if (open) {
-        var inner = '';
-        if (p.passages && p.passages.length) {
-          inner += '<p style="margin:0 0 4px;font-weight:600;">Verlinkte Textstellen</p><ul style="margin:0 0 8px;padding-left:18px;">';
-          p.passages.forEach(function (ps) {
-            inner += '<li class="cvz-own-page-passage">„' + escapeHtml(ps.text) + '“ <span style="color:var(--cvz-text-muted,#8b98a5);font-size:11px;">' +
-              ps.count + '×, zuletzt ' + escapeHtml(ddmm(ps.last_seen)) + '</span></li>';
-          });
-          inner += '</ul>';
-        }
-        if (p.prompts && p.prompts.length) {
-          inner += '<p style="margin:0 0 4px;font-weight:600;">Bei diesen Fragen verlinkt</p><ul style="margin:0;padding-left:18px;">';
-          p.prompts.forEach(function (pr) {
-            var chs = (pr.channels || []).map(function (c) { return c === 'chat_gpt' ? 'ChatGPT' : c === 'gemini' ? 'Gemini' : c; }).join(', ');
-            inner += '<li class="cvz-own-page-prompt">' + (pr.prompt_text ? promptLinkHtml(pr.prompt_id, pr.prompt_text) : '(Frage ohne Text)') +
-              ' <span style="color:var(--cvz-text-muted,#8b98a5);font-size:11px;">' + pr.answers + (pr.answers === 1 ? ' Antwort' : ' Antworten') + ', ' + escapeHtml(chs) + '</span></li>';
-          });
-          if (p.prompts_total > p.prompts.length) inner += '<li style="color:var(--cvz-text-muted,#8b98a5);">und ' + (p.prompts_total - p.prompts.length) + ' weitere</li>';
-          inner += '</ul>';
-        }
-        html += '<tr class="cvz-own-page-detail"><td colspan="4" style="background:var(--cvz-surface-2,rgba(255,255,255,.03));">' + inner + '</td></tr>';
-      }
-    });
-    html += '</tbody>';
-    table.innerHTML = html;
-    table.addEventListener('click', function (ev) {
-      if (ev.target.closest('a')) return;
-      var row = ev.target.closest('[data-cvz-own-page]');
-      if (!row) return;
-      var k = topicId + '|' + row.getAttribute('data-cvz-own-page');
-      state.ownPagesOpen[k] = !state.ownPagesOpen[k];
-      render();
-    });
-    var tableWrap = document.createElement('div');
-    tableWrap.style.cssText = 'overflow-x:auto;';
-    tableWrap.appendChild(table);
-    section.appendChild(tableWrap);
-    if (filtered.length > OWN_PAGES_COMPACT_ROWS) {
-      var toggle = document.createElement('button');
-      toggle.type = 'button';
-      toggle.className = 'cvz-ov-kpi-link';
-      toggle.style.marginTop = '8px';
-      toggle.textContent = showAll ? 'Weniger anzeigen' : 'Alle ' + filtered.length + ' Seiten anzeigen';
-      toggle.addEventListener('click', function () { state.ownPagesShowAll[topicId] = !showAll; render(); });
-      section.appendChild(toggle);
-    }
-    return section;
   }
 
   function renderRetrievedView(topicId, detail) {
@@ -16427,27 +16184,21 @@
       grid.appendChild(ovCard('Markennennung', 'k. A.', '', 'Noch keine ausgewerteten Antworten im Zeitraum'));
     }
 
-    // 3) Verlinkte Seiten (in den letzten winDays Tagen)
-    var op = state.ownPagesCache[topicId];
-    if (state.loadingOwnPages[topicId] && !op) {
+    // 3) Verlinkte Seiten (gewählter Zeitraum, gleiche Daten wie die Seitenliste)
+    var sm = window.CvzOwnPagesView ? CvzOwnPagesView.summary(topicId, ownPagesCtx(topicId)) : null;
+    if (sm && sm.loading) {
       grid.appendChild(ovCard('Verlinkte Seiten', '…', '', 'Wird geladen'));
-    } else if (op && op.pages) {
-      var cutoff = new Date(Date.now() - winDays * 86400000).toISOString().slice(0, 10);
-      var linked = 0, isNew = 0, lost = 0;
-      op.pages.forEach(function (pg) {
-        var chs = pg.channels || {};
-        if (Object.keys(chs).some(function (c) { return chs[c].last_seen >= cutoff; })) linked++;
-        if (Object.keys(chs).some(function (c) { return chs[c].status === 'neu'; })) isNew++;
-        if (Object.keys(chs).some(function (c) { return chs[c].status === 'nicht_mehr'; })) lost++;
-      });
+    } else if (sm && !sm.error) {
       var bits = [];
-      if (isNew) bits.push(isNew + ' neu');
-      if (lost) bits.push(lost + ' nicht mehr verlinkt');
-      grid.appendChild(ovCard('Verlinkte Seiten', String(linked), '',
-        'Eure Seiten, die ChatGPT oder Gemini ' + winp('inLast', winDays) + ' verlinkt haben' + (bits.length ? '. ' + bits.join(', ') : ''),
+      if (sm.compare) {
+        if (sm.fresh.length) bits.push(sm.fresh.length + ' neu');
+        if (sm.lost.length) bits.push(sm.lost.length + ' nicht mehr verlinkt');
+      }
+      grid.appendChild(ovCard('Verlinkte Seiten', String(sm.linked), '',
+        'Eure Seiten, die ChatGPT oder Gemini im gewählten Zeitraum verlinkt haben' + (bits.length ? '. ' + bits.join(', ') : '') + (sm.hint ? '. ' + sm.hint : ''),
         '<button type="button" class="cvz-ov-kpi-link" data-cvz-scroll-to="cvz-ov-pages">Welche Seiten? ↓</button>'));
     } else {
-      grid.appendChild(ovCard('Verlinkte Seiten', 'k. A.', '', state.ownPagesErrors[topicId] ? 'Konnte nicht geladen werden' : 'Noch keine Daten'));
+      grid.appendChild(ovCard('Verlinkte Seiten', 'k. A.', '', sm && sm.error ? 'Konnte nicht geladen werden' : 'Noch keine Daten'));
     }
 
     // 4) Klicks aus Google (Search Console)
@@ -16497,20 +16248,18 @@
   function renderOverviewMovements(topicId, dashData) {
     var winDays = dashWindowDays(dashData);
     var items = [];
-    var op = state.ownPagesCache[topicId];
-    var chLabel = { chat_gpt: 'ChatGPT', gemini: 'Gemini' };
-    ((op && op.pages) || []).forEach(function (pg) {
-      Object.keys(pg.channels || {}).forEach(function (c) {
-        var ch = pg.channels[c];
-        if (ch.status === 'neu') {
-          items.push({ up: true, good: true, kind: 'Neu verlinkt', text: pg.path, href: pg.page,
-            meta: (chLabel[c] || c) + ' · seit ' + ddmm(ch.first_seen) + ', an ' + ch.days + ' Messtagen', sort: 1 });
-        } else if (ch.status === 'nicht_mehr') {
-          items.push({ up: false, good: false, kind: 'Nicht mehr verlinkt', text: pg.path, href: pg.page,
-            meta: (chLabel[c] || c) + ' · zuletzt ' + ddmm(ch.last_seen) + ', vorher an ' + ch.days + ' Messtagen', sort: 0 });
-        }
-      });
-    });
+    var sm = window.CvzOwnPagesView ? CvzOwnPagesView.summary(topicId, ownPagesCtx(topicId)) : null;
+    var ready = !!(sm && !sm.loading && !sm.error);
+    function pageMove(pg, fresh) {
+      return { up: fresh, good: fresh, kind: fresh ? 'Neu verlinkt' : 'Nicht mehr verlinkt', text: pg.path, href: /^https?:\/\//i.test(pg.page || '') ? pg.page : '',
+        meta: fresh ? 'in ' + pg.answers + (pg.answers === 1 ? ' Antwort' : ' Antworten') + ' im Zeitraum, davor nicht verlinkt'
+                    : 'zuletzt ' + ddmm(pg.last_seen) + ', davor in ' + pg.answers_previous + (pg.answers_previous === 1 ? ' Antwort' : ' Antworten'),
+        sort: fresh ? 1 : 0 };
+    }
+    if (ready) {
+      sm.lost.forEach(function (pg) { items.push(pageMove(pg, false)); });
+      sm.fresh.forEach(function (pg) { items.push(pageMove(pg, true)); });
+    }
     PHASE_ORDER.forEach(function (phase) {
       var t = ownPhaseTotal(dashData, phase);
       if (t.trend !== 'up' && t.trend !== 'down') return;
@@ -16530,14 +16279,20 @@
     h.style.margin = '0';
     h.textContent = 'Bewegungen';
     head.appendChild(h);
-    head.appendChild(makeTip('Seiten, die neu oder nicht mehr verlinkt werden (an mindestens 2 Messtagen), und Phasen, deren Verlinkungsrate sich ' +
+    head.appendChild(makeTip('Seiten, die im gewählten Zeitraum gegenüber dem Zeitraum davor neu oder nicht mehr verlinkt werden, und Phasen, deren Verlinkungsrate sich ' +
       'stärker verändert hat als die normale Schwankung. Kleine Ausschläge stehen hier bewusst nicht.'));
     section.appendChild(head);
+    if (ready && sm.hint) {
+      var hintEl = document.createElement('p');
+      hintEl.className = 'cvz-card-placeholder-text';
+      hintEl.textContent = 'Neu und nicht mehr verlinkte Seiten: ' + sm.hint;
+      section.appendChild(hintEl);
+    }
 
     if (!items.length) {
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
-      none.textContent = state.loadingOwnPages[topicId] && !op
+      none.textContent = sm && sm.loading
         ? 'Wird geladen …'
         : 'Keine nennenswerten Veränderungen ' + winp('inLast', winDays) + '.';
       section.appendChild(none);
@@ -16616,7 +16371,7 @@
       ovRow.appendChild(renderTopActionsTeaser(detail));
       wrap.appendChild(ovRow);
       // NEU (14.11.2026): eure verlinkten Seiten (vorher Daten > Eure Seiten)
-      wrap.appendChild(window.CvzOwnPagesView ? CvzOwnPagesView.render(topicId, { apiFetch: apiFetch, query: periodQuery(topicId), render: render, makeTip: makeTip, promptLinkHtml: promptLinkHtml, mock: CONFIG.useMockData }) : renderOwnPagesView(topicId));
+      wrap.appendChild(window.CvzOwnPagesView ? CvzOwnPagesView.render(topicId, { apiFetch: apiFetch, query: periodQuery(topicId), render: render, makeTip: makeTip, promptLinkHtml: promptLinkHtml, mock: CONFIG.useMockData }) : document.createElement('div'));
     } else {
       wrap.appendChild(renderTopActionsTeaser(detail));
     }
