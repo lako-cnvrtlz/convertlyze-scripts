@@ -7422,174 +7422,6 @@
     } catch (e) {}
   }
 
-  // --- NEU (17.09.2026): Quellen-Analyse phase-gruppiert ---
-  function renderSourceProfilesSection(profiles, topicId, sovData) {
-    var section = document.createElement('div');
-    section.className = 'cvz-section';
-
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'Quellen-Analyse (Live-Web-Search, gecacht pro URL)';
-    section.appendChild(heading);
-
-    // Wenn share_of_voice-Daten vorhanden: phase-gruppierte Ansicht
-    var hasSov = sovData && PHASE_ORDER.some(function (p) { return sovData[p] && sovData[p].length; });
-    if (hasSov) {
-      _renderSourcesByPhase(section, sovData);
-      return section;
-    }
-
-    // Fallback: flache Liste
-    if (!profiles || profiles.length === 0) {
-      var empty = document.createElement('p');
-      empty.className = 'cvz-card-placeholder-text';
-      empty.textContent = 'Noch keine Quellen-Analyse verfügbar.';
-      section.appendChild(empty);
-      return section;
-    }
-    var table = document.createElement('table');
-    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px;';
-    var thead = document.createElement('thead');
-    var hrow = document.createElement('tr');
-    ['Domain', 'Content-Typ', 'Zusammenfassung', 'Differenzierung'].forEach(function (label, i) {
-      var th = document.createElement('th');
-      th.textContent = label;
-      th.style.cssText = 'text-align:left;padding:7px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-text-muted,#8b98a5);border-bottom:1px solid var(--cvz-border,#30363d);white-space:nowrap;' + (i === 0 ? 'width:160px;' : '');
-      hrow.appendChild(th);
-    });
-    thead.appendChild(hrow);
-    table.appendChild(thead);
-    var tbody = document.createElement('tbody');
-    var _visibleProfiles = profiles.filter(function (p) { return p.summary || p.content_type; });
-    _visibleProfiles.forEach(function (profile, idx) {
-      var borderBottom = idx === _visibleProfiles.length - 1 ? 'none' : '1px solid var(--cvz-border,#30363d)';
-      var tr = document.createElement('tr');
-      var tdDomain = document.createElement('td');
-      tdDomain.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-weight:600;';
-      tdDomain.innerHTML = '<img style="width:14px;height:14px;border-radius:2px;vertical-align:middle;margin-right:5px;object-fit:contain;" src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(profile.domain) + '" alt="">' + escapeHtml(profile.domain);
-      tr.appendChild(tdDomain);
-      var tdType = document.createElement('td');
-      tdType.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;color:var(--cvz-text-muted,#8b98a5);';
-      tdType.textContent = profile.content_type ? (CONTENT_TYPE_LABELS[profile.content_type] || profile.content_type) : '';
-      tr.appendChild(tdType);
-      var tdSum = document.createElement('td');
-      tdSum.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;line-height:1.4;';
-      tdSum.textContent = profile.summary || '';
-      tr.appendChild(tdSum);
-      var tdDiff = document.createElement('td');
-      tdDiff.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;line-height:1.4;color:var(--cvz-text-muted,#8b98a5);';
-      tdDiff.textContent = profile.differentiation_suggestion || '';
-      tr.appendChild(tdDiff);
-      tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-    section.appendChild(table);
-    return section;
-  }
-
-  function _renderSourcesByPhase(section, sov) {
-    var activeFilter = state.sourcePhaseFilter;
-
-    // Phase-Filter-Chips
-    var filterRow = document.createElement('div');
-    filterRow.className = 'cvz-persona-filter';
-    filterRow.style.marginBottom = '12px';
-    var allChip = document.createElement('button');
-    allChip.type = 'button';
-    allChip.className = 'cvz-persona-chip' + (activeFilter === null ? ' cvz-persona-chip-active' : '');
-    allChip.setAttribute('data-cvz-source-phase-filter', '');
-    allChip.textContent = 'Alle';
-    filterRow.appendChild(allChip);
-    PHASE_ORDER.forEach(function (phase) {
-      var count = (sov[phase] || []).length;
-      if (!count) return;
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'cvz-persona-chip' + (activeFilter === phase ? ' cvz-persona-chip-active' : '');
-      chip.style.borderLeftColor = PHASE_COLORS[phase] || '';
-      chip.setAttribute('data-cvz-source-phase-filter', phase);
-      chip.textContent = (PHASE_LABELS[phase] || phase) + ' (' + count + ')';
-      filterRow.appendChild(chip);
-    });
-    section.appendChild(filterRow);
-
-    // Tabelle
-    var table = document.createElement('table');
-    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px;';
-    var thead = document.createElement('thead');
-    var hrow = document.createElement('tr');
-    var COLS = ['Domain', 'Phase', 'Verlinkungsrate', 'Content-Typ', 'Zusammenfassung', 'Differenzierung'];
-    var COL_WIDTHS = ['150px', '130px', '80px', '110px', '', ''];
-    COLS.forEach(function (label, i) {
-      var th = document.createElement('th');
-      th.textContent = label;
-      th.style.cssText = 'text-align:left;padding:7px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-text-muted,#8b98a5);border-bottom:1px solid var(--cvz-border,#30363d);white-space:nowrap;' + (COL_WIDTHS[i] ? 'width:' + COL_WIDTHS[i] + ';' : '');
-      hrow.appendChild(th);
-    });
-    thead.appendChild(hrow);
-    table.appendChild(thead);
-    var tbody = document.createElement('tbody');
-
-    var phasesToRender = activeFilter ? [activeFilter] : PHASE_ORDER;
-    phasesToRender.forEach(function (phase) {
-      var sources = sov[phase] || [];
-      if (!sources.length) return;
-      var phaseColor = PHASE_COLORS[phase] || '#4a5568';
-      var _visibleSources = sources.filter(function (s) { return s.summary || s.content_type; });
-      _visibleSources.forEach(function (src, idx) {
-        var isLast = !activeFilter
-          ? (idx === _visibleSources.length - 1 && phase === phasesToRender[phasesToRender.length - 1])
-          : idx === _visibleSources.length - 1;
-        var borderBottom = isLast ? 'none' : '1px solid var(--cvz-border,#30363d)';
-        var citePct = Math.round(src.citation_rate || 0);
-        var tr = document.createElement('tr');
-
-        // Domain
-        var tdDomain = document.createElement('td');
-        tdDomain.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';';
-        tdDomain.innerHTML = '<img style="width:14px;height:14px;border-radius:2px;vertical-align:middle;margin-right:5px;object-fit:contain;" src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(src.domain) + '" alt=""><span style="font-weight:600;">' + escapeHtml(src.domain) + '</span>';
-        tr.appendChild(tdDomain);
-
-        // Phase
-        var tdPhase = document.createElement('td');
-        tdPhase.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:11px;white-space:nowrap;color:var(--cvz-text-muted,#8b98a5);';
-        tdPhase.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + phaseColor + ';margin-right:5px;vertical-align:middle;flex-shrink:0;"></span>' + escapeHtml(PHASE_LABELS[phase] || phase);
-        tr.appendChild(tdPhase);
-
-        // Zitierrate
-        var tdCite = document.createElement('td');
-        tdCite.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-weight:700;';
-        tdCite.textContent = citePct + '%';
-        tr.appendChild(tdCite);
-
-        // Content-Typ
-        var tdType = document.createElement('td');
-        tdType.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;color:var(--cvz-text-muted,#8b98a5);';
-        tdType.textContent = src.content_type ? (CONTENT_TYPE_LABELS[src.content_type] || src.content_type) : '';
-        tr.appendChild(tdType);
-
-        // Zusammenfassung
-        var tdSum = document.createElement('td');
-        tdSum.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;line-height:1.4;';
-        tdSum.textContent = src.summary || '';
-        tr.appendChild(tdSum);
-
-        // Differenzierung
-        var tdDiff = document.createElement('td');
-        tdDiff.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;line-height:1.4;color:var(--cvz-text-muted,#8b98a5);';
-        tdDiff.textContent = src.differentiation_suggestion || '';
-        tr.appendChild(tdDiff);
-
-        tbody.appendChild(tr);
-      });
-    });
-    table.appendChild(tbody);
-    var _scrollWrap = document.createElement('div');
-    _scrollWrap.style.cssText = 'overflow-x:auto;-webkit-overflow-scrolling:touch;';
-    _scrollWrap.appendChild(table);
-    section.appendChild(_scrollWrap);
-  }
-
   function renderCompetitorManageSection(detail, topicId) {
     var section = document.createElement('div');
     section.className = 'cvz-section';
@@ -15486,356 +15318,6 @@
     return section;
   }
 
-  function renderVisibilityComparisonChart(topicId, detail) {
-    var dashData = state.dashboardDataCache[topicId];
-    if (!dashData || dashData._error || !dashData.phase_scores) return null;
-
-    // GEÄNDERT (16.10.2026): Chart nutzt dasselbe 28-Tage-Fenster wie die
-    // Journey-Karten (journey_comparison). Vorher 12 Wochen (phase_scores /
-    // share_of_voice), dadurch zeigte dieselbe Phase im Chart und in der
-    // Karte unterschiedliche Prozentwerte. Fallback auf 12 Wochen nur, wenn
-    // das Backend den Vergleichsblock nicht liefert (Fehler, alte API).
-    var _cjc = dashData.journey_comparison || null;
-    var windowLabel = winp('last', _cjc ? _cjc.window_days : dashWindowDays(dashData));
-    // GEÄNDERT (21.10.2026): Quellen und eigene Werte für den gewählten Kanal.
-    var sov = journeySourcesForChannel(dashData);
-    var ownPhaseScores = _cjc ? (_cjc.phase_scores || {}) : dashData.phase_scores;
-
-    // Top-5-Wettbewerber: Summe der citation_rate ueber alle Phasen
-    var compTotals = {};
-    PHASE_ORDER.forEach(function (phase) {
-      (sov[phase] || []).forEach(function (c) {
-        if (c.domain) compTotals[c.domain] = (compTotals[c.domain] || 0) + (c.citation_rate || 0);
-      });
-    });
-    var topComps = Object.keys(compTotals)
-      .sort(function (a, b) { return compTotals[b] - compTotals[a]; })
-      .slice(0, 5);
-
-    // (Show chart even without competitor data, just own domain)
-
-    // NEU (17.09.2026): Gepinnte Wettbewerber aus localStorage laden
-    var _pinnedKey = 'cvz_chart_pins_' + topicId;
-    var pinnedComps = [];
-    try { pinnedComps = JSON.parse(localStorage.getItem(_pinnedKey) || '[]'); } catch (e) { pinnedComps = []; }
-    // Nur Domains anzeigen, die nicht bereits unter den Auto-Top-5 sind (max. 3)
-    var extraComps = pinnedComps.filter(function (d) { return topComps.indexOf(d) === -1; }).slice(0, 3);
-
-    // 5 Auto-Farben + 3 Extra-Farben fuer gepinnte Wettbewerber
-    var COMP_COLORS = ['#c98e2a', '#de5b50', '#8878ca', '#4ec68a', '#5aacd2', '#e8855b', '#a3c97a', '#c97ab5'];
-    var ownDomain = (detail.topic && detail.topic.own_domain) ? detail.topic.own_domain : 'Eure Domain';
-
-    var section = document.createElement('div');
-    section.className = 'cvz-section';
-    section.style.marginTop = '24px';
-
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'Sichtbarkeit im Wettbewerbsvergleich';
-    section.appendChild(heading);
-
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '14px';
-    if (activeChannel() !== 'all' && _cjc && !_cjc.sources_by_channel) {
-      var chNote = document.createElement('p');
-      chNote.className = 'cvz-card-placeholder-text';
-      chNote.style.cssText = 'margin:0 0 8px;color:var(--cvz-amber,#c98e2a);';
-      chNote.textContent = 'Hinweis: Für die anderen Domains liegt noch kein Wert je KI-System vor. Ihre Linien zeigen ChatGPT und Gemini zusammen, nur eure Linie ist nach ' + activeChannelLabel() + ' gefiltert.';
-      section.appendChild(chNote);
-    }
-    sub.textContent = 'Wer wird in welcher Journey-Phase von ChatGPT und Gemini verlinkt (' + windowLabel + ')? Eigene Domain vs. alle tats\u00e4chlich verlinkten Domains (Verlinkungsrate in %, gleiche Werte wie im Tab \u201eJourney\u201c). Diese Grafik zeigt alle verlinkten Domains, auch nicht best\u00e4tigte Wettbewerber. Der Alert \u201eWettbewerber \u00fcberholt euch\u201c greift nur auf die best\u00e4tigten zur\u00fcck. Ein Klick auf einen Namen in der Legende blendet die Linie aus bzw. wieder ein.';
-    section.appendChild(sub);
-
-    // Favicon-Hilfsfunktion
-    function _faviconImg(domain) {
-      var img = document.createElement('img');
-      img.src = 'https://www.google.com/s2/favicons?sz=16&domain=' + encodeURIComponent(domain);
-      img.style.cssText = 'width:14px;height:14px;flex-shrink:0;border-radius:2px;';
-      img.onerror = function () { this.style.display = 'none'; };
-      return img;
-    }
-
-    // Legende
-    var legend = document.createElement('div');
-    legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;';
-
-    function _legendItem(label, color, own, domain) {
-      var hidden = domain ? isChartDomainHidden(topicId, domain) : false;
-      var item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'cvz-chart-legend-item' + (hidden ? ' cvz-chart-legend-item-hidden' : '');
-      item.style.cssText = 'display:flex;align-items:center;gap:5px;font-size:11px;background:none;border:none;padding:0;margin:0;' +
-        (domain ? 'cursor:pointer;font-family:inherit;' : '') +
-        (hidden ? 'opacity:.4;text-decoration:line-through;' : '') +
-        (own ? 'color:var(--cvz-text,#e6edf3);font-weight:600;' : 'color:var(--cvz-text-muted,#8b98a5);');
-      if (domain) {
-        item.setAttribute('data-cvz-chart-domain-toggle', domain);
-        item.setAttribute('data-cvz-chart-domain-topic', topicId);
-        item.title = hidden ? 'Klicken zum Einblenden' : 'Klicken zum Ausblenden';
-      }
-      var swatch = document.createElement('span');
-      swatch.style.cssText = 'width:24px;height:3px;border-radius:2px;background:' + color + ';flex-shrink:0;' + (own ? '' : 'opacity:.75;');
-      item.appendChild(swatch);
-      if (domain) item.appendChild(_faviconImg(domain));
-      item.appendChild(document.createTextNode(label));
-      return item;
-    }
-
-    function _legendItemDashed(label, color, domain) {
-      var hidden = domain ? isChartDomainHidden(topicId, domain) : false;
-      var item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'cvz-chart-legend-item' + (hidden ? ' cvz-chart-legend-item-hidden' : '');
-      item.style.cssText = 'display:flex;align-items:center;gap:5px;font-size:11px;color:var(--cvz-text-muted,#8b98a5);background:none;border:none;padding:0;margin:0;' +
-        (domain ? 'cursor:pointer;font-family:inherit;' : '') +
-        (hidden ? 'opacity:.4;text-decoration:line-through;' : '');
-      if (domain) {
-        item.setAttribute('data-cvz-chart-domain-toggle', domain);
-        item.setAttribute('data-cvz-chart-domain-topic', topicId);
-        item.title = hidden ? 'Klicken zum Einblenden' : 'Klicken zum Ausblenden';
-      }
-      var swatch = document.createElement('span');
-      swatch.style.cssText =
-        'width:24px;height:3px;border-radius:2px;flex-shrink:0;opacity:.7;' +
-        'background:repeating-linear-gradient(90deg,' + color + ' 0,' + color + ' 5px,transparent 5px,transparent 9px);';
-      item.appendChild(swatch);
-      if (domain) item.appendChild(_faviconImg(domain));
-      item.appendChild(document.createTextNode(label));
-      return item;
-    }
-
-    legend.appendChild(_legendItem(ownDomain, '#4fd1c5', true, ownDomain));
-    topComps.forEach(function (domain, i) {
-      legend.appendChild(_legendItem(domain, COMP_COLORS[i], false, domain));
-    });
-    extraComps.forEach(function (domain, i) {
-      legend.appendChild(_legendItemDashed(domain, COMP_COLORS[5 + i], domain));
-    });
-    section.appendChild(legend);
-
-    // Datenpunkte aufbauen
-    var SVG_W = 580, SVG_P = 32;
-
-    // Nur Phasen mit tatsaechlichen Daten als X-Achse zeigen.
-    // Phasen ohne Läufe (total=0 fuer alle Kanaele UND kein Wettbewerber) werden ausgeblendet.
-    var PHASE_LABEL_MAP = { exploration: 'Erforschung', evaluation: 'Bewertung', comparison: 'Vergleich', decision: 'Entscheidung' };
-    var activePhases = PHASE_ORDER.filter(function (phase) {
-      var scores = ownPhaseScores[phase] || {};
-      var hasOwnData = CHANNEL_ORDER.some(function (ch) { var s = scores[ch]; return s && s.total > 0; });
-      var hasCompData = (sov[phase] || []).length > 0;
-      return hasOwnData || hasCompData;
-    });
-
-    // Wenn keine Phase Daten hat: Platzhalter statt leerem Chart
-    if (activePhases.length === 0) {
-      var noDataMsg = document.createElement('p');
-      noDataMsg.className = 'cvz-card-placeholder-text';
-      noDataMsg.style.cssText = 'margin-top:8px;font-style:italic;';
-      noDataMsg.textContent = 'Noch keine Vergleichsdaten vorhanden. Der Chart erscheint, sobald die erste Analyse abgeschlossen ist.';
-      section.appendChild(noDataMsg);
-      return section;
-    }
-
-    var xLabels = activePhases.map(function (p) { return PHASE_LABEL_MAP[p] || p; });
-
-    // GEÄNDERT (16.10.2026): Eigene Zitierrate = Gesamtwert pro Phase aus
-    // dem Backend (phase_totals, ChatGPT + Gemini gepoolt). Dieselbe Zahl
-    // steht in den Phasen-Kacheln im Tab Situation.
-    var ownValues = activePhases.map(function (phase) {
-      var pooled = ownPhaseTotal(dashData, phase);
-      return pooled.score != null ? Math.round(pooled.score) : 0;
-    });
-
-    var seriesList = [];
-    if (!isChartDomainHidden(topicId, ownDomain)) seriesList.push({ label: ownDomain, color: '#4fd1c5', values: ownValues });
-
-    // Wettbewerber-Zitierraten pro aktiver Phase
-    topComps.forEach(function (domain, i) {
-      var values = activePhases.map(function (phase) {
-        var entry = (sov[phase] || []).filter(function (c) { return c.domain === domain; })[0];
-        return entry ? Math.round(entry.citation_rate || 0) : 0;
-      });
-      if (!isChartDomainHidden(topicId, domain)) seriesList.push({ label: domain, color: COMP_COLORS[i], values: values });
-    });
-    // NEU (17.09.2026): Gepinnte Extra-Wettbewerber (gestrichelte Linien)
-    extraComps.forEach(function (domain, i) {
-      var values = activePhases.map(function (phase) {
-        var entry = (sov[phase] || []).filter(function (c) { return c.domain === domain; })[0];
-        return entry ? Math.round(entry.citation_rate || 0) : 0;
-      });
-      if (!isChartDomainHidden(topicId, domain)) seriesList.push({ label: domain, color: COMP_COLORS[5 + i], values: values, dashed: true });
-    });
-
-    // Chart-Karte
-    var chartCard = document.createElement('div');
-    chartCard.className = 'cvz-card';
-    chartCard.style.cssText = 'padding:16px 18px;';
-
-    // SVG einbetten
-    var svgWrap = document.createElement('div');
-    svgWrap.style.cssText = 'position:relative;';
-    svgWrap.innerHTML = buildLineChartSvg(seriesList, xLabels, { maxY: 100, height: 200, width: SVG_W });
-    var svgNode = svgWrap.querySelector('svg');
-    if (svgNode) {
-      svgNode.style.cssText = 'width:100%;display:block;';
-      svgNode.removeAttribute('width');
-      svgNode.removeAttribute('height');
-    }
-
-    // X-Achsen-Labels: als absolut positionierte Spans unter dem SVG
-    // Die Chart-Punkte liegen bei x = SVG_P + i * stepX (in SVG-Koordinaten)
-    // => als % von SVG_W gibt das die korrekte Position im responsiven SVG.
-    var stepX = xLabels.length > 1 ? (SVG_W - SVG_P * 2) / (xLabels.length - 1) : 0;
-    var labelRow = document.createElement('div');
-    labelRow.style.cssText = 'position:relative;height:18px;margin-top:3px;';
-    xLabels.forEach(function (lbl, i) {
-      var pct = ((SVG_P + i * stepX) / SVG_W * 100).toFixed(2) + '%';
-      var el = document.createElement('span');
-      el.style.cssText =
-        'position:absolute;left:' + pct + ';transform:translateX(-50%);' +
-        'font-size:10px;color:var(--cvz-text-muted,#8b98a5);white-space:nowrap;';
-      el.textContent = lbl;
-      labelRow.appendChild(el);
-    });
-    svgWrap.appendChild(labelRow);
-
-    if (seriesList.length === 0) {
-      var allHiddenMsg = document.createElement('p');
-      allHiddenMsg.className = 'cvz-card-placeholder-text';
-      allHiddenMsg.style.cssText = 'margin:8px 0 0;font-style:italic;';
-      allHiddenMsg.textContent = 'Alle Linien sind ausgeblendet. Klicke oben in der Legende auf einen Namen, um sie wieder einzublenden.';
-      svgWrap.appendChild(allHiddenMsg);
-    }
-    chartCard.appendChild(svgWrap);
-    section.appendChild(chartCard);
-
-    // NEU (17.09.2026): Pin-Verwaltungs-UI unter dem Chart
-    var pinWrap = document.createElement('div');
-    pinWrap.style.cssText = 'margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
-
-    var pinLabel = document.createElement('span');
-    pinLabel.style.cssText = 'font-size:11px;color:var(--cvz-text-muted,#8b98a5);flex-shrink:0;';
-    pinLabel.textContent = 'Weitere Wettbewerber:';
-    pinWrap.appendChild(pinLabel);
-
-    // Alle bekannten Domains aus sov (ausser ownDomain und top-5) fuer Autocomplete
-    var _knownDomains = [];
-    PHASE_ORDER.forEach(function (phase) {
-      (sov[phase] || []).forEach(function (c) {
-        if (c.domain && c.domain !== ownDomain && topComps.indexOf(c.domain) === -1 && _knownDomains.indexOf(c.domain) === -1) {
-          _knownDomains.push(c.domain);
-        }
-      });
-    });
-    _knownDomains.sort();
-
-    function _rebuildPinUi() {
-      while (pinWrap.firstChild) pinWrap.removeChild(pinWrap.firstChild);
-      pinWrap.appendChild(pinLabel);
-
-      try { pinnedComps = JSON.parse(localStorage.getItem(_pinnedKey) || '[]'); } catch (e) { pinnedComps = []; }
-      var currentExtra = pinnedComps.filter(function (d) { return topComps.indexOf(d) === -1; }).slice(0, 3);
-
-      currentExtra.forEach(function (domain) {
-        var chip = document.createElement('span');
-        chip.style.cssText =
-          'display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 5px;' +
-          'border-radius:0;border:1px dashed var(--cvz-border,#30363d);' +
-          'font-size:11px;color:var(--cvz-text-muted,#8b98a5);background:var(--cvz-card-bg,#161b22);';
-        chip.appendChild(_faviconImg(domain));
-        chip.appendChild(document.createTextNode(domain));
-        var rm = document.createElement('button');
-        rm.type = 'button';
-        rm.style.cssText =
-          'background:none;border:none;padding:0 0 0 3px;cursor:pointer;line-height:1;' +
-          'font-size:12px;color:var(--cvz-text-muted,#8b98a5);';
-        rm.textContent = '✕';
-        rm.title = 'Entfernen';
-        rm.onclick = function () {
-          try {
-            var arr = JSON.parse(localStorage.getItem(_pinnedKey) || '[]');
-            arr = arr.filter(function (d) { return d !== domain; });
-            localStorage.setItem(_pinnedKey, JSON.stringify(arr));
-          } catch (e) {}
-          render();
-        };
-        chip.appendChild(rm);
-        pinWrap.appendChild(chip);
-      });
-
-      if (currentExtra.length < 3) {
-        var addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.style.cssText =
-          'display:inline-flex;align-items:center;gap:3px;padding:2px 8px;' +
-          'border-radius:0;border:1px dashed var(--cvz-border,#30363d);' +
-          'font-size:11px;color:var(--cvz-text-muted,#8b98a5);background:none;cursor:pointer;';
-        addBtn.textContent = '+ Wettbewerber hinzufügen';
-        addBtn.onclick = function () {
-          pinWrap.removeChild(addBtn);
-
-          var datalistId = 'cvz-pin-dl-' + topicId;
-          if (!document.getElementById(datalistId)) {
-            var dl = document.createElement('datalist');
-            dl.id = datalistId;
-            _knownDomains.forEach(function (d) {
-              var opt = document.createElement('option');
-              opt.value = d;
-              dl.appendChild(opt);
-            });
-            pinWrap.appendChild(dl);
-          }
-
-          var inp = document.createElement('input');
-          inp.type = 'text';
-          inp.placeholder = 'domain.com';
-          inp.setAttribute('list', datalistId);
-          inp.style.cssText =
-            'font-size:11px;padding:2px 8px;border-radius:0;' +
-            'border:1px solid var(--cvz-border,#30363d);background:var(--cvz-card-bg,#161b22);' +
-            'color:var(--cvz-text,#e6edf3);outline:none;width:145px;';
-
-          var okBtn = document.createElement('button');
-          okBtn.type = 'button';
-          okBtn.textContent = '✓';
-          okBtn.style.cssText =
-            'padding:2px 7px;border-radius:0;border:none;background:var(--cvz-accent,#4fd1c5);' +
-            'color:#000;font-size:11px;cursor:pointer;';
-
-          function _commit() {
-            var val = inp.value.trim().toLowerCase()
-              .replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-            if (!val) { _rebuildPinUi(); return; }
-            try {
-              var arr = JSON.parse(localStorage.getItem(_pinnedKey) || '[]');
-              var extra = arr.filter(function (d) { return topComps.indexOf(d) === -1; });
-              if (arr.indexOf(val) === -1 && extra.length < 3) arr.push(val);
-              localStorage.setItem(_pinnedKey, JSON.stringify(arr));
-            } catch (e) {}
-            render();
-          }
-
-          inp.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); _commit(); }
-            if (e.key === 'Escape') { _rebuildPinUi(); }
-          });
-          okBtn.onclick = _commit;
-
-          pinWrap.appendChild(inp);
-          pinWrap.appendChild(okBtn);
-          inp.focus();
-        };
-        pinWrap.appendChild(addBtn);
-      }
-    }
-
-    _rebuildPinUi();
-    section.appendChild(pinWrap);
-
-    return section;
-  }
-
   // NEU (02.10.2026): Die 3 wichtigsten offenen Maßnahmen aus dem Aktionsplan.
   function renderTopActionsTeaser(detail) {
     var section = document.createElement('div');
@@ -16116,7 +15598,7 @@
       section.appendChild(un);
     }
 
-    var trend = renderCompetitorRolling(topicId, dashData, detail, { presence: true });
+    var trend = renderCompetitorRolling(topicId, dashData, detail);
     if (trend) section.appendChild(trend);
 
     var notes = ['Gezählt wird je Antwort. Eine Antwort kann eine Marke nennen und als Quelle verlinken, dann zählt sie bei beiden, in der Präsenz aber nur einmal.'];
@@ -17562,61 +17044,29 @@
     wrap.appendChild(renderDataFreshnessNote(detail.topic.last_monthly_collection_at, 'Quellen und KI-Wissen zuletzt analysiert'));
     wrap.appendChild(renderNextRunNote(detail.topic, 30, 'Nächster Durchlauf (Quellen, KI-Wissen)'));
 
-    // GEÄNDERT (24.11.2026): Reihenfolge Präsenz > Meistverlinkte Quellen > Quellen nach Frage > Seiten der
-    // Wettbewerber. Der Präsenz-Block ersetzt Share of Voice, "Verlinkt oder genannt?" und den Verlauf der
-    // Verlinkungsrate. Ohne neues Backend (kein own_funnel) bleiben die bisherigen Blöcke.
+    // Reihenfolge: Präsenz, Meistverlinkte Quellen, Quellen nach Frage, Seiten der Wettbewerber, Verwaltung.
     var presence = renderPresenceSection(_jc, data, detail, topicId);
-    if (presence) wrap.appendChild(presence);
+    if (presence) {
+      wrap.appendChild(presence);
+    } else {
+      var waiting = document.createElement('p');
+      waiting.className = 'cvz-thin-data-note';
+      waiting.textContent = 'Präsenz folgt, sobald Antworten ausgewertet sind.';
+      wrap.appendChild(waiting);
+    }
 
-    // NEU (21.10.2026): Sichtbarkeitsfeld, seit 24.11.2026 "Meistverlinkte Quellen"
     var vField = renderVisibilityField(_jc, detail);
     if (vField) wrap.appendChild(vField);
 
-    var cPages = null;
-    if (!presence) {
-      var sovBlock = renderShareOfVoice(_jc, detail, topicId);
-      if (sovBlock) wrap.appendChild(sovBlock);
-      var bPresence = renderBrandPresence(_jc, detail);
-      if (bPresence) wrap.appendChild(bPresence);
-      // NEU (14.11.2026): welche Seiten der Wettbewerber verlinkt werden (dashboard.py: competitor_pages).
-      cPages = renderCompetitorPages(topicId, _jc);
-      if (cPages) wrap.appendChild(cPages);
-      var cRollingSection = renderCompetitorRolling(topicId, data, detail);
-      if (cRollingSection) wrap.appendChild(cRollingSection);
-    }
-
-    // GEÄNDERT (21.10.2026): Das Liniendiagramm "Sichtbarkeit im Wettbewerbsvergleich"
-    // (Domains je Phase) entfällt, das Sichtbarkeitsfeld beantwortet dieselbe
-    // Frage, die Aufteilung nach Phase steht im Journey-Tab. Nur noch als
-    // Rückfall, solange ein altes Backend kein visibility_field liefert.
-    if (!vField) {
-      var compChart = renderVisibilityComparisonChart(topicId, detail);
-      if (compChart) wrap.appendChild(compChart);
-    }
-
-    // 2. Wer wird bei welchen Fragen zitiert? (Phase x Rolle x Frage)
-    var _sov = data.share_of_voice || {};
-    var _hasSov = PHASE_ORDER.some(function (p) { return _sov[p] && _sov[p].length; });
-    // GEÄNDERT (14.10.2026): neue Ansicht "Wer wird zitiert?" (Phase x Rolle x Frage),
-    // ersetzt die Quellen-Analyse-Tabelle. Alte Tabelle bleibt als Fallback, solange
-    // das Backend keine prompt_source_matrix liefert.
     var sourceStepNotice = renderStepNotice(detail, ['source_analysis']);
     if (sourceStepNotice) wrap.appendChild(sourceStepNotice);
     var _smFull = renderSourceMatrixSection(topicId, data, detail);
-    if (_smFull) {
-      wrap.appendChild(_smFull);
-    } else if (_hasSov || (detail.source_profiles && detail.source_profiles.length > 0)) {
-      wrap.appendChild(renderSourceProfilesSection(detail.source_profiles, topicId, _sov));
-    }
+    if (_smFull) wrap.appendChild(_smFull);
 
-    // GEÄNDERT (24.11.2026): Seiten der Wettbewerber stehen jetzt hinter den Quellen.
-    if (presence) {
-      cPages = renderCompetitorPages(topicId, _jc);
-      if (cPages) wrap.appendChild(cPages);
-    }
+    var cPages = renderCompetitorPages(topicId, _jc);
+    if (cPages) wrap.appendChild(cPages);
 
-    // 3. Welche Domains als Wettbewerber gelten.
-    // GEÄNDERT (06.11.2026): Der KI-Wissens-Check steht jetzt im Tab Situation.
+    // Welche Domains als Wettbewerber gelten.
     wrap.appendChild(renderCompetitorManageBlock(detail, topicId));
 
     return wrap;
@@ -17730,280 +17180,6 @@
       more.textContent = 'Daneben wurden ' + vf.other_count + ' weitere Domains als Quelle verlinkt. Details pro Frage weiter unten unter „Quellen nach Frage, Phase und Rolle“.';
       section.appendChild(more);
     }
-    return section;
-  }
-
-  // NEU (06.11.2026): "Zitiert oder genannt?" Eine KI kann eine Marke im Antworttext nennen, eine
-  // Seite der Marke als Quelle zitieren oder beides. Das sind verschiedene Signale. Pro Marke ein
-  // Balken: beides / nur zitiert / nur genannt, bezogen auf die ausgewerteten Antworten der letzten
-  // 28 Tage. Folgt dem Kanal-Umschalter. Daten: journey_comparison.brand_presence (dashboard.py).
-  // NEU (14.11.2026): Welche eurer Seiten verlinkt wurden, im selben Zeitraum und Kanal wie der Block.
-  // Daten: GET /topics/{id}/own-pages im Zeitraum der Seite (own-pages-view.js, wie in der Journey).
-  var BP_PAGES_MAX = 3;
-
-  function renderBrandPresencePages(topicId) {
-    var data = window.CvzOwnPagesView ? CvzOwnPagesView.data(topicId, ownPagesCtx(topicId)) : null;
-    if (!data || !data.pages) return null;
-    var ch = activeChannel();
-    var pages = data.pages.map(function (pg) {
-      var n = ch === 'all' ? (pg.answers || 0) : (((pg.channels || {})[ch] || {}).answers || 0);
-      return { page: pg.page, path: pg.path, n: n };
-    }).filter(function (pg) { return pg.n > 0; })
-      .sort(function (a, b) { return (b.n - a.n) || a.path.localeCompare(b.path); });
-    var el = document.createElement('p');
-    el.className = 'cvz-bp-pages';
-    if (!pages.length) {
-      el.textContent = 'Keine eurer Seiten verlinkt.';
-      return el;
-    }
-    var html = '<span class="cvz-bp-pages-label">Verlinkte Seiten:</span> ' +
-      pages.slice(0, BP_PAGES_MAX).map(function (pg) {
-        return '<a class="cvz-own-page-link" href="' + escapeHtml(pg.page) + '" target="_blank" rel="noopener">' +
-          escapeHtml(pg.path) + '</a> (' + pg.n + ')';
-      }).join(', ');
-    if (pages.length > BP_PAGES_MAX) html += ' und ' + (pages.length - BP_PAGES_MAX) + ' weitere';
-    html += '. <button type="button" class="cvz-ov-kpi-link" data-cvz-scroll-to="cvz-ov-pages" data-cvz-scroll-tab="situation">Alle Seiten in der Übersicht</button>';
-    el.innerHTML = html;
-    return el;
-  }
-
-  // NEU (24.11.2026): Share of Voice. Je Marke (eure + beobachtete Wettbewerber) der Anteil an allen Antworten,
-  // in denen eine dieser Marken vorkommt (genannt oder verlinkt), plus die Präsenzrate ("in X % der Antworten").
-  // Die Präsenzrate hängt nicht von der Wettbewerberliste ab, der Anteil schon. Deshalb stehen beide da, und
-  // häufig genannte, nicht beobachtete Marken werden darunter genannt (nur ChatGPT meldet Marken).
-  // Folgt dem Kanal-Umschalter, Phase über eigene Chips. Daten: journey_comparison.brand_presence (dashboard.py:
-  // _brand_sov, _untracked_brands).
-  function fmtPct(v) {
-    return (Math.round(v * 10) / 10).toString().replace('.', ',') + ' %';
-  }
-
-  function renderShareOfVoice(jc, detail, topicId) {
-    var bp = jc && jc.brand_presence;
-    var ch = activeChannel();
-    var d = bp && bp.by_channel && bp.by_channel[ch];
-    if (!d || !d.sov || !d.sov.total) return null;
-    var phase = state.sovPhaseByTopic[topicId] || 'total';
-    var slice = d.sov[phase] || { runs: 0, brands: [] };
-
-    var section = document.createElement('div');
-    section.className = 'cvz-section cvz-sov';
-
-    var head = document.createElement('div');
-    head.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;';
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.style.margin = '0';
-    heading.textContent = 'Share of Voice';
-    head.appendChild(heading);
-    head.appendChild(makeTip(
-      'Anteil: Von allen Antworten, in denen eine eurer beobachteten Marken vorkommt (genannt oder verlinkt), ' +
-      'wie viel entfällt auf welche Marke. Die Anteile ergeben zusammen 100 %. ' +
-      'Präsenz: In wie viel Prozent aller ausgewerteten Antworten die Marke vorkommt. ' +
-      'Der Anteil hängt davon ab, welche Wettbewerber ihr beobachtet. Die Präsenz nicht.'
-    ));
-    section.appendChild(head);
-
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '4px';
-    sub.textContent = 'Wie oft kommt ihr in den Antworten vor, verglichen mit euren beobachteten Wettbewerbern? ' +
-      winp('Last', bp.window_days) + ', ' + activeChannelLabel() + '.';
-    section.appendChild(sub);
-
-    if (bp.recompute_pending > 0) {
-      var pend = document.createElement('p');
-      pend.className = 'cvz-sov-pending';
-      pend.textContent = 'Die Markenerkennung wird gerade für ' + bp.recompute_pending + ' ältere Antworten neu berechnet. ' +
-        'Bis dahin können die Werte noch schwanken. Lade die Seite in ein paar Minuten neu.';
-      section.appendChild(pend);
-    }
-
-    var chips = document.createElement('div');
-    chips.className = 'cvz-persona-filter';
-    chips.style.margin = '8px 0 12px';
-    [['total', 'Alle Phasen']].concat(PHASE_ORDER.map(function (ph) { return [ph, PHASE_LABELS[ph]]; })).forEach(function (pair) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cvz-persona-chip' + (phase === pair[0] ? ' cvz-persona-chip-active' : '');
-      if (pair[0] !== 'total') b.style.borderLeftColor = PHASE_COLORS[pair[0]] || '';
-      b.setAttribute('data-cvz-sov-phase', pair[0]);
-      b.setAttribute('data-cvz-sov-topic', topicId);
-      b.setAttribute('aria-pressed', phase === pair[0] ? 'true' : 'false');
-      b.textContent = pair[1];
-      chips.appendChild(b);
-    });
-    section.appendChild(chips);
-
-    var anyPresent = (slice.brands || []).some(function (b) { return b.present > 0; });
-    if (!slice.runs || !anyPresent) {
-      var none = document.createElement('p');
-      none.className = 'cvz-card-placeholder-text';
-      none.textContent = !slice.runs
-        ? 'Für diese Auswahl liegen noch keine ausgewerteten Antworten vor.'
-        : 'In ' + slice.runs + ' Antworten kommt keine eurer beobachteten Marken vor.';
-      section.appendChild(none);
-    } else {
-      var ownDomain = (detail.topic && detail.topic.own_domain) || 'Eure Domain';
-      var cols = document.createElement('div');
-      cols.className = 'cvz-sov-cols';
-      cols.innerHTML = '<span></span><span>Anteil</span><span>Präsenz</span>';
-      section.appendChild(cols);
-      slice.brands.forEach(function (b) {
-        if (!b.own && !b.present) return;
-        var row = document.createElement('div');
-        row.className = 'cvz-sov-row' + (b.own ? ' own' : '');
-        var name = b.own ? ownDomain : b.domain;
-        var share = b.share || 0;
-        row.innerHTML =
-          '<span class="cvz-bp-name"' + (b.own ? '' : ' title="Beobachteter Wettbewerber"') + '>' +
-            '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(name) +
-            '" width="18" height="18" alt="" onerror="this.style.visibility=\'hidden\'">' +
-            '<span' + (b.own ? '' : ' style="color:#e0a458;"') + '>' + escapeHtml(name) + '</span></span>' +
-          '<span class="cvz-sov-share"><span class="cvz-sov-share-bar" aria-hidden="true"><i style="width:' + share.toFixed(1) + '%"></i></span>' +
-            '<b>' + fmtPct(share) + '</b></span>' +
-          '<span class="cvz-sov-rate" title="' + escapeHtml('In ' + b.present + ' von ' + slice.runs + ' Antworten genannt oder verlinkt') + '">' +
-            fmtPct(b.rate || 0) + '</span>';
-        section.appendChild(row);
-      });
-      var hidden = slice.brands.filter(function (b) { return !b.own && !b.present; }).length;
-      if (hidden) {
-        var zero = document.createElement('p');
-        zero.className = 'cvz-chart-caption';
-        zero.textContent = hidden === 1
-          ? '1 beobachteter Wettbewerber kommt in dieser Auswahl nicht vor.'
-          : hidden + ' beobachtete Wettbewerber kommen in dieser Auswahl nicht vor.';
-        section.appendChild(zero);
-      }
-    }
-
-    var untracked = phase === 'total' ? (d.untracked || []) : [];
-    if (untracked.length) {
-      var un = document.createElement('p');
-      un.className = 'cvz-sov-untracked';
-      un.innerHTML = '<b>Häufig genannt, aber nicht beobachtet:</b> ' + untracked.map(function (u) {
-        return escapeHtml(u.name) + ' (' + fmtPct(u.rate) + ')';
-      }).join(', ') + '. Diese Marken zählen nicht in den Anteil. Sind es Wettbewerber, fügt sie unten unter „Beobachtete Wettbewerber“ hinzu.';
-      section.appendChild(un);
-    }
-
-    var notes = ['Präsenz = genannt oder verlinkt, gezählt je Antwort.'];
-    if (untracked.length) notes.push('Prozentangaben bei nicht beobachteten Marken: Anteil der ChatGPT-Antworten, in denen ChatGPT die Marke selbst meldet.');
-    if (ch !== 'chat_gpt') notes.push('Bei Gemini erkennen wir Nennungen nur im Antworttext, die Werte sind eher eine Untergrenze.');
-    var foot = document.createElement('p');
-    foot.className = 'cvz-bp-foot';
-    foot.textContent = notes.join(' ');
-    section.appendChild(foot);
-    return section;
-  }
-
-  function renderBrandPresence(jc, detail) {
-    var bp = jc && jc.brand_presence;
-    if (!bp || !bp.by_channel) return null;
-    var ch = activeChannel();
-    var d = bp.by_channel[ch];
-    if (!d || !d.runs_total) return null;
-
-    var section = document.createElement('div');
-    section.className = 'cvz-section cvz-bp';
-    var label = document.createElement('p');
-    label.className = 'cvz-section-label';
-    label.textContent = 'Verlinkt oder genannt?';
-    section.appendChild(label);
-
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '12px';
-    sub.textContent = 'Eine KI kann eine Marke im Antworttext nennen, eine Seite der Marke als Quelle verlinken oder beides. ' +
-      'Das sind verschiedene Signale. Gezählt wird je Antwort ' + winp('ofLast', bp.window_days) + ' (' + activeChannelLabel() + ').';
-    section.appendChild(sub);
-
-    var evaluated = d.runs_evaluated || 0;
-    if (!evaluated) {
-      var none = document.createElement('p');
-      none.className = 'cvz-card-placeholder-text';
-      none.textContent = 'Für diese Antworten liegt die Auswertung „im Text genannt“ noch nicht vor. ' +
-        'Sie wird bei jeder neuen Messung mitberechnet, ältere Antworten werden einmalig nachgetragen.';
-      section.appendChild(none);
-      return section;
-    }
-
-    var legend = document.createElement('div');
-    legend.className = 'cvz-bp-legend';
-    legend.innerHTML =
-      '<span><i class="cvz-bp-key both"></i>beides: genannt und verlinkt</span>' +
-      '<span><i class="cvz-bp-key cited"></i>nur verlinkt: Quelle, Marke steht nicht im Text</span>' +
-      '<span><i class="cvz-bp-key named"></i>nur genannt: im Text, ohne Quelle</span>';
-    section.appendChild(legend);
-
-    function fav(dom) {
-      return '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(dom) +
-        '" width="18" height="18" alt="" onerror="this.style.visibility=\'hidden\'">';
-    }
-    function bar(st) {
-      var h = '<div class="cvz-bp-bar" aria-hidden="true">';
-      [['both', st.both], ['cited', st.cited_only], ['named', st.named_only]].forEach(function (seg) {
-        if (seg[1] > 0) h += '<i class="cvz-bp-seg ' + seg[0] + '" style="width:' + (seg[1] / evaluated * 100).toFixed(2) + '%"></i>';
-      });
-      return h + '</div>';
-    }
-    function count(st) {
-      var present = st.both + st.cited_only + st.named_only;
-      return '<span class="cvz-bp-count" title="' + escapeHtml('In ' + present + ' von ' + evaluated + ' Antworten verlinkt oder genannt') + '">' +
-        '<b>' + present + '</b>/' + evaluated +
-        '<span class="cvz-bp-split">' + st.both + ' beides · ' + st.cited_only + ' verlinkt · ' + st.named_only + ' genannt</span></span>';
-    }
-
-    var own = d.own || {};
-    var ownDomain = (detail.topic && detail.topic.own_domain) || 'Eure Domain';
-    var ownNamed = (own.both || 0) + (own.named_only || 0);
-    var ownCited = (own.both || 0) + (own.cited_only || 0);
-    var msg;
-    if (!ownNamed && !ownCited) {
-      msg = 'Eure Marke wurde in keiner Antwort verlinkt oder genannt.';
-    } else if (ownCited && !ownNamed) {
-      msg = 'Eure Seite dient als Quelle (' + ownCited + ' von ' + evaluated + ' Antworten), eure Marke steht aber in keiner Antwort im Text.';
-    } else if (ownNamed && !ownCited) {
-      msg = 'Eure Marke steht in ' + ownNamed + ' von ' + evaluated + ' Antworten im Text, eine Seite von euch wird dabei nie als Quelle verlinkt.';
-    } else {
-      msg = 'Eure Marke wird in ' + ownNamed + ' Antworten genannt und in ' + ownCited + ' Antworten als Quelle verlinkt (von ' + evaluated + ').';
-    }
-    var ownRow = document.createElement('div');
-    ownRow.className = 'cvz-bp-row own';
-    ownRow.innerHTML = '<span class="cvz-bp-name">' + fav(ownDomain) + '<span>' + escapeHtml(ownDomain) + '</span></span>' + bar(own) + count(own);
-    section.appendChild(ownRow);
-    var msgEl = document.createElement('p');
-    msgEl.className = 'cvz-bp-msg';
-    msgEl.textContent = msg;
-    section.appendChild(msgEl);
-    var bpPages = renderBrandPresencePages(state.activeTopicId);
-    if (bpPages) section.appendChild(bpPages);
-
-    (d.competitors || []).forEach(function (c) {
-      var row = document.createElement('div');
-      row.className = 'cvz-bp-row';
-      row.innerHTML = '<span class="cvz-bp-name" title="Beobachteter Wettbewerber">' + fav(c.domain) +
-        '<span style="color:#e0a458;">' + escapeHtml(c.domain) + '</span></span>' + bar(c) + count(c);
-      section.appendChild(row);
-    });
-    if (d.competitors_hidden) {
-      var more = document.createElement('p');
-      more.className = 'cvz-chart-caption';
-      more.textContent = 'Weitere ' + d.competitors_hidden + ' beobachtete Wettbewerber kommen ebenfalls vor und sind hier nicht aufgeführt.';
-      section.appendChild(more);
-    }
-
-    var foot = document.createElement('p');
-    foot.className = 'cvz-bp-foot';
-    // GEÄNDERT (24.11.2026): Ältere Antworten werden nach dem Hinzufügen eines Wettbewerbers automatisch neu ausgewertet.
-    var notes = ['Gezeigt werden eure beobachteten Wettbewerber, die vorkommen. Fügt ihr einen Wettbewerber hinzu, werden ältere Antworten beim nächsten Öffnen automatisch nachgerechnet.'];
-    if (ch !== 'chat_gpt') {
-      notes.push('Bei Gemini erkennen wir Nennungen nur im Antworttext, die Zahlen sind eher eine Untergrenze. ChatGPT meldet genannte Marken selbst.');
-    }
-    if (evaluated < d.runs_total) {
-      notes.push('Ausgewertet: ' + evaluated + ' von ' + d.runs_total + ' Antworten.');
-    }
-    foot.textContent = notes.join(' ');
-    section.appendChild(foot);
     return section;
   }
 
@@ -18140,19 +17316,18 @@
   var RC_OWN_KEY = '__own__';
   var RC_COLORS = ['#c98e2a', '#de5b50', '#8878ca', '#4ec68a', '#5aacd2', '#e8855b', '#a3c97a', '#c97ab5', '#7b8794', '#b8a04a', '#6aa6a0', '#d27a9a'];
 
-  // GEÄNDERT (24.11.2026): opts.presence = Präsenz (genannt oder als Quelle verlinkt) statt Verlinkungsrate,
-  // für eure Domain und die beobachteten Wettbewerber (dashboard.py: competitor_rolling.presence).
-  function renderCompetitorRolling(topicId, dashData, detail, opts) {
+  // Präsenz (genannt oder als Quelle verlinkt) für eure Domain und die beobachteten Wettbewerber
+  // (Daten: dashData.competitor_rolling.presence).
+  function renderCompetitorRolling(topicId, dashData, detail) {
     var crRaw = dashData && dashData.competitor_rolling;
-    var presenceMode = !!(opts && opts.presence);
-    if (presenceMode && !(crRaw && crRaw.presence)) return null;
-    var cr = presenceMode ? {
+    if (!(crRaw && crRaw.presence)) return null;
+    var cr = {
       window_days: crRaw.window_days, points: crRaw.points, totals: crRaw.presence.totals, own: crRaw.presence.own,
       domains: (crRaw.presence.domains || []).map(function (d) { return { domain: d.domain, is_competitor: true, cited: d.present }; })
-    } : crRaw;
-    if (!cr || !cr.points || cr.points.length < 2 || !cr.totals) return null;
+    };
+    if (!cr.points || cr.points.length < 2 || !cr.totals) return null;
 
-    var key = topicId + (presenceMode ? '#rp' : '#rc');
+    var key = topicId + '#rp';
     var ch = activeChannel();
     var phase = state.rcPhaseByTopic[topicId] || 'total';
     var points = cr.points;
@@ -18170,19 +17345,17 @@
 
     var section = document.createElement('div');
     section.className = 'cvz-section';
-    section.style.marginTop = presenceMode ? '20px' : '28px';
+    section.style.marginTop = '20px';
 
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;';
     var heading = document.createElement('p');
-    heading.className = presenceMode ? 'cvz-presence-sub' : 'cvz-section-label';
+    heading.className = 'cvz-presence-sub';
     heading.style.margin = '0';
-    heading.textContent = presenceMode ? 'Präsenz im Verlauf' : 'Wettbewerber im Verlauf';
+    heading.textContent = 'Präsenz im Verlauf';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      (presenceMode
-        ? 'Anteil der Antworten, in denen eine Marke genannt oder als Quelle verlinkt wird, '
-        : 'Anteil der Antworten, die eine Domain als Quelle verlinken, ') +
+      'Anteil der Antworten, in denen eine Marke genannt oder als Quelle verlinkt wird, ' +
       'jeweils über die ' + cr.window_days + ' Tage bis zum Datum, ein Punkt pro Woche. ' +
       'Über die Legende blendet ihr Linien aus und ein, um einzelne Verläufe anzusehen. Über die Phase seht ihr, wie sich die Sichtbarkeit in einer Kaufphase entwickelt. ' +
       'Das schattierte Band um eure Linie zeigt, wie weit der Wert allein durch Zufall schwanken kann.'
@@ -18310,12 +17483,10 @@
 
     var cap = document.createElement('p');
     cap.className = 'cvz-chart-caption';
-    cap.textContent = (presenceMode ? 'Präsenz (genannt oder als Quelle verlinkt) bei ' : 'Anteil der Antworten mit der Domain als Quelle, ') +
+    cap.textContent = 'Präsenz (genannt oder als Quelle verlinkt) bei ' +
       activeChannelLabel() + (phase === 'total' ? '' : ', Phase ' + (PHASE_LABELS[phase] || phase)) +
       ', jeweils über die ' + cr.window_days + ' Tage bis zum Datum. Punkte mit weniger als ' + ROLLING_MIN_ANSWERS + ' Antworten werden nicht gezeichnet. ' +
-      (presenceMode
-        ? 'Gezeigt werden eure Domain und eure beobachteten Wettbewerber, zu Beginn die ersten ' + RC_DEFAULT_VISIBLE + '. Gezählt werden nur bereits ausgewertete Antworten. '
-        : 'Gezeigt werden die ' + domains.length + ' am häufigsten verlinkten Domains des Zeitraums plus eure beobachteten Wettbewerber, zu Beginn die ersten ' + RC_DEFAULT_VISIBLE + '. ') +
+      'Gezeigt werden eure Domain und eure beobachteten Wettbewerber, zu Beginn die ersten ' + RC_DEFAULT_VISIBLE + '. Gezählt werden nur bereits ausgewertete Antworten. ' +
       'Ändert ihr Prompts oder Rollen, verschieben sich alle Quoten, dann kann ein Knick am neuen Prompt-Set liegen und nicht an der Sichtbarkeit. ' +
       'Gestrichelt: Aufbauphase. Rauten: eingetragene Änderungen.';
     section.appendChild(cap);
