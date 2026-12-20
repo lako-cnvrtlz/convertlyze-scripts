@@ -12656,11 +12656,9 @@
     heading.textContent = 'Was ChatGPT und Gemini über euer Angebot wissen';
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      'Einmal im Monat fragen wir ChatGPT und Gemini, was sie über euer Unternehmen wissen und wie sie euch mit Wettbewerbern vergleichen würden. ' +
-      'Die Modelle nutzen dabei auch die Websuche. Ihr seht also, was ein Nutzer heute als Antwort bekommt. ' +
-      'Ob die Angaben stimmen, prüfen wir nicht. Wir zeigen nur Lücken und Widersprüche zwischen den Modellen. ' +
-      'Die Quellen unter einer Angabe sind die Seiten, die das Modell selbst direkt an diese Aussage geschrieben hat. ' +
-      'Steht dort „ohne Quelle“, hat es keine Seite genannt. Prüft solche Angaben, bevor ihr euch darauf verlasst.'
+      'Einmal im Monat fragen wir ChatGPT und Gemini, was sie über euch wissen. ' +
+      'Quellen unter einer Angabe nennt das Modell selbst, sonst steht dort „ohne Quelle“. ' +
+      'Prüft Angaben ohne Quelle, bevor ihr euch darauf verlasst.'
     ));
     section.appendChild(headRow);
 
@@ -12673,7 +12671,8 @@
     sub.style.marginBottom = '12px';
     var dimCount = (k.dimensions || []).length;
     sub.textContent = (knowledgeRefreshLine ? '' : 'Geprüft am ' + (formatShortDate(k.checked_at) || '') + '. ') +
-      'Abdeckung: Wie vollständig kennen die Modelle die ' + (dimCount || 'wichtigsten') + ' Wissensbereiche.';
+      'Abdeckung: Wie vollständig kennen die Modelle die ' + (dimCount || 'wichtigsten') + ' Wissensbereiche. ' +
+      'Richtigkeit nicht geprüft, gezeigt werden nur Lücken und Widersprüche.';
     section.appendChild(sub);
 
     var card = document.createElement('div');
@@ -12701,7 +12700,7 @@
     if (k.previous_not_comparable) {
       var cmpNote = document.createElement('p');
       cmpNote.className = 'cvz-thin-data-note';
-      cmpNote.textContent = 'Diese Prüfung deckt mehr Wissensbereiche ab als die vorherige. Ein Vergleich der Abdeckung ist deshalb nicht möglich.';
+      cmpNote.textContent = 'Mehr Wissensbereiche als zuvor geprüft, ein Vergleich der Abdeckung ist nicht möglich.';
       card.appendChild(cmpNote);
     }
     var noteMode = window.CVZKnowledgeMode, fullNote = noteMode && noteMode.comparisonNote ? noteMode.comparisonNote(k) : null;
@@ -12796,7 +12795,7 @@
       // Alte Prüfung: macht sichtbar, warum unter den Angaben noch keine Quellen stehen.
       var noSrc = document.createElement('p');
       noSrc.className = 'cvz-thin-data-note';
-      noSrc.textContent = 'Quellen je Angabe gibt es ab der nächsten Prüfung. Diese Prüfung stammt aus der Zeit davor.';
+      noSrc.textContent = 'Quellen je Angabe gibt es erst ab der nächsten Prüfung.';
       card.appendChild(noSrc);
     }
     section.appendChild(card);
@@ -12811,7 +12810,7 @@
       blockNote.style.marginTop = '12px';
       blockNote.appendChild(document.createTextNode(
         blockers.length + (blockers.length === 1 ? ' Information fehlt' : ' Informationen fehlen') +
-        ' noch, damit ChatGPT und Gemini euch vollständig mit Wettbewerbern vergleichen können. Was wo veröffentlicht werden sollte, steht unter Maßnahmen. '
+        ' noch für den Vergleich mit Wettbewerbern. '
       ));
       var blockLink = document.createElement('button');
       blockLink.type = 'button';
@@ -12989,7 +12988,7 @@
 
     var note = document.createElement('p');
     note.className = 'cvz-thin-data-note';
-    note.textContent = 'Kandidaten aus euren Daten. Ob dort eine Listung, Bewertung oder ein Beitrag möglich ist, ist nicht geprüft.';
+    note.textContent = 'Kandidaten aus euren Daten. Listung nicht geprüft.';
     wrap.appendChild(note);
     return wrap;
   }
@@ -13025,17 +13024,17 @@
     heading.textContent = 'Mögliche Ziele für Bewertungen und Digital PR';
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      'Diese Portale, Medien und Communities werden von ChatGPT, Gemini oder Google AI Overview zu diesem Thema verlinkt oder stehen in den Google-Top-10 zu euren Keywords. ' +
-      'Wettbewerber, eure eigene Seite und Anbieter-Seiten sind ausgeschlossen. Ob eine Listung oder Bewertung dort möglich ist, ist nicht geprüft.'
+      'Diese Seiten verlinken ChatGPT oder Gemini zu eurem Thema oder ranken bei Google. ' +
+      'Wettbewerber, eure Seite und Anbieter-Seiten sind ausgeschlossen. Ob eine Listung möglich ist, ist nicht geprüft.'
     ));
     section.appendChild(headRow);
 
     var sub = document.createElement('p');
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '12px';
-    sub.textContent = 'Berechnet aus den Quellen der KI-Antworten (' + (o.prompts_gesamt || 0) + ' Prompts) und den Google-Rankings zu ' +
+    sub.textContent = 'Aus den Quellen von ' + (o.prompts_gesamt || 0) + ' Prompts und den Google-Rankings zu ' +
       (o.keywords_mit_serp || 0) + ' Keywords.' +
-      (o.nicht_eingeordnet_anzahl ? ' ' + o.nicht_eingeordnet_anzahl + ' weitere verlinkte Quellen sind noch nicht eingeordnet und werden mit dem nächsten Wochenlauf geprüft.' : '');
+      (o.nicht_eingeordnet_anzahl ? ' ' + o.nicht_eingeordnet_anzahl + ' weitere Quellen werden mit dem nächsten Wochenlauf eingeordnet.' : '');
     section.appendChild(sub);
     section.appendChild(renderDataFreshnessNote(detail.topic.last_monthly_collection_at));
     section.appendChild(renderNextRunNote(detail.topic, 30));
