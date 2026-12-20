@@ -48,7 +48,7 @@
         f('angebot', 'Angebot in einem Satz'),
         f('ausloeser', 'Auslöser: warum jetzt'),
         f('these', 'Versprechen (die These)', 'longtext', true),
-        f('asset', 'Beleg zum Versprechen (das Asset)', 'asset', true),
+        f('asset', 'Nachweis zum Versprechen (das Asset)', 'asset', true),
         f('alternative', 'Alternative des Kunden'),
         f('einwaende', 'Einwände mit Antworten'),
         f('referenz', 'Echte Referenz'),

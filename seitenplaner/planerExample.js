@@ -111,9 +111,9 @@
       { id: 'l3', von: 'b2', zu: 'b5', ankertext: 'Excel oder CRM-System', grund: 'Übergang in die Vergleichsphase' },
       { id: 'l4', von: 'b3', zu: 'b4', ankertext: 'Welche Felder ein CRM braucht', grund: 'Folgefrage aus dem Artikel' },
       { id: 'l5', von: 'b3', zu: 'b2', ankertext: 'Leitfaden zur CRM-Einführung', grund: 'Rückweg zum Überblick' },
-      { id: 'l6', von: 'b4', zu: 'b6', ankertext: 'Wie Maschinenbau Weber das gelöst hat', grund: 'Beleg zur These' },
+      { id: 'l6', von: 'b4', zu: 'b6', ankertext: 'Wie Maschinenbau Weber das gelöst hat', grund: 'Nachweis zur These' },
       { id: 'l7', von: 'b4', zu: 'b2', ankertext: 'Leitfaden zur CRM-Einführung', grund: 'Rückweg zum Überblick' },
-      { id: 'l8', von: 'b5', zu: 'b6', ankertext: 'Fall aus der Praxis', grund: 'Beleg zur Empfehlung' },
+      { id: 'l8', von: 'b5', zu: 'b6', ankertext: 'Fall aus der Praxis', grund: 'Nachweis zur Empfehlung' },
       { id: 'l9', von: 'b5', zu: 'b1', ankertext: 'CRM-Check buchen', grund: 'Nächster Schritt in der Entscheidung' },
       { id: 'l10', von: 'b6', zu: 'b1', ankertext: 'Eigenen CRM-Check buchen', grund: 'Nächster Schritt in der Entscheidung' }
     ]
