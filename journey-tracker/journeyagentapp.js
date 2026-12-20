@@ -17351,10 +17351,9 @@
     heading.textContent = 'Präsenz im Verlauf';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Anteil der Antworten, in denen eine Marke genannt oder als Quelle verlinkt wird, ' +
-      'jeweils über die ' + cr.window_days + ' Tage bis zum Datum, ein Punkt pro Woche. ' +
-      'Über die Legende blendet ihr Linien aus und ein, um einzelne Verläufe anzusehen. Über die Phase seht ihr, wie sich die Sichtbarkeit in einer Kaufphase entwickelt. ' +
-      'Das schattierte Band um eure Linie zeigt, wie weit der Wert allein durch Zufall schwanken kann.'
+      'Anteil der Antworten mit Nennung oder Link, ein Punkt pro Woche. ' +
+      'Punkte mit zu wenigen Antworten fehlen, das Band zeigt die Schwankung. ' +
+      'Nach neuen Prompts oder Rollen kann ein Knick daher kommen.'
     ));
     section.appendChild(head);
 
@@ -17421,8 +17420,8 @@
     if (!anyData) {
       var thin = document.createElement('p');
       thin.className = 'cvz-card-placeholder-text';
-      thin.textContent = 'Für diese Auswahl gibt es zu wenige Antworten (unter ' + ROLLING_MIN_ANSWERS +
-        ' pro ' + cr.window_days + ' Tage), um einen Verlauf zu zeigen. Wählt „Alle Phasen“ oder den Kanal „Gesamt“.';
+      thin.textContent = 'Zu wenige Antworten für einen Verlauf (unter ' + ROLLING_MIN_ANSWERS + ' je ' + cr.window_days +
+        ' Tage). Wählt „Alle Phasen“ oder den Kanal „Gesamt“.';
       section.appendChild(thin);
       return section;
     }
@@ -17479,12 +17478,7 @@
 
     var cap = document.createElement('p');
     cap.className = 'cvz-chart-caption';
-    cap.textContent = 'Präsenz (genannt oder als Quelle verlinkt) bei ' +
-      activeChannelLabel() + (phase === 'total' ? '' : ', Phase ' + (PHASE_LABELS[phase] || phase)) +
-      ', jeweils über die ' + cr.window_days + ' Tage bis zum Datum. Punkte mit weniger als ' + ROLLING_MIN_ANSWERS + ' Antworten werden nicht gezeichnet. ' +
-      'Gezeigt werden eure Domain und eure beobachteten Wettbewerber, zu Beginn die ersten ' + RC_DEFAULT_VISIBLE + '. Gezählt werden nur bereits ausgewertete Antworten. ' +
-      'Ändert ihr Prompts oder Rollen, verschieben sich alle Quoten, dann kann ein Knick am neuen Prompt-Set liegen und nicht an der Sichtbarkeit. ' +
-      'Gestrichelt: Aufbauphase. Rauten: eingetragene Änderungen.';
+    cap.textContent = 'Gestrichelt: Aufbauphase. Rauten: eingetragene Änderungen.';
     section.appendChild(cap);
     horizonCaption(section, points.length);
     return section;
