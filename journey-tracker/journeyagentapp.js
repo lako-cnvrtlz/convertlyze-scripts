@@ -4120,9 +4120,9 @@
     head.textContent = 'Wer entscheidet beim Kauf von \u201e' + state.createDraft.topicText + '\u201c mit?';
     headRow.appendChild(head);
     headRow.appendChild(makeTip(
-      'Für jede Rolle formulieren wir die Prompts so, wie diese Person ChatGPT oder Gemini fragen würde. ' +
-      'Die Motivation prägt Fragen am Anfang der Journey, der Einwand die Fragen kurz vor der Entscheidung. ' +
-      'Später geänderte Rollen gelten nur für neue Prompts, damit euer Verlauf vergleichbar bleibt.'
+      'Die Prompts fragen so, wie diese Rolle ChatGPT oder Gemini fragen würde. ' +
+      'Motivation prägt frühe Fragen, der Einwand die Fragen vor der Entscheidung. ' +
+      'Spätere Änderungen gelten nur für neue Prompts.'
     ));
     box.appendChild(headRow);
 
@@ -5199,10 +5199,9 @@
     heading.textContent = 'KI-Sichtbarkeit der Domain';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Durchschnitt der Verlinkungsraten aller aktiven Themen dieser Domain, jedes Thema zählt gleich viel. ' +
-      'Jeder Punkt fasst ' + domWin + ' Tage zusammen, ein Punkt pro Woche. ' +
-      'Ein Thema fließt in einen Punkt nur ein, wenn es dort genug Antworten hat. ' +
-      'Das schattierte Band zeigt, wie weit der Wert allein durch Zufall schwanken kann.'
+      'Durchschnitt der Verlinkungsraten aller aktiven Themen, jedes zählt gleich. ' +
+      'Jeder Punkt fasst ' + domWin + ' Tage zusammen, nur Themen mit genug Antworten. ' +
+      'Das Band zeigt die Zufallsschwankung.'
     ));
     section.appendChild(head);
 
@@ -11644,9 +11643,9 @@
   var SM_STATUS = {
     named:     { label: 'Genannt', tip: 'Eure Marke steht in mindestens einer Antwort im Antworttext.' },
     // GEÄNDERT (24.11.2026): Begriffe vereinheitlicht: "als Quelle verlinkt" statt "verlinkt".
-    cited:     { label: 'Als Quelle verlinkt, nicht genannt', tip: 'Eine Seite von euch steht unter den Quellen, die Marke steht aber in keiner Antwort im Text.' },
+    cited:     { label: 'Als Quelle verlinkt, nicht genannt', tip: 'Eine Seite von euch ist Quelle, die Marke steht aber nicht im Antworttext.' },
     retrieved: { label: 'In der Suche gefunden, nicht verlinkt', tip: 'Eine Seite von euch stand in ChatGPTs eigenen Suchergebnissen, wurde aber nie als Quelle verlinkt.' },
-    not_found: { label: 'In der Suche nicht gefunden', tip: 'ChatGPT hat für diese Frage im Web gesucht, keine Seite von euch war unter den Suchergebnissen.' },
+    not_found: { label: 'In der Suche nicht gefunden', tip: 'ChatGPT hat für diese Frage im Web gesucht und keine Seite von euch gefunden.' },
     absent:    { label: 'Nicht präsent', tip: 'Weder als Quelle verlinkt noch genannt. Ob eine Seite gefunden wurde, ist nicht erkennbar (nur bei ChatGPT sichtbar).' },
     unknown:   { label: 'Noch nicht ausgewertet', tip: 'Für diese Antworten liegt die Auswertung „im Text genannt“ noch nicht vor.' }
   };
@@ -11927,8 +11926,8 @@
     heading.textContent = 'Wer wird stattdessen verlinkt?';
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      'Pro Rolle und Journey-Phase die zwei Domains, die in den KI-Antworten ' + winp('ofLast', dashWindowDays(dashData)) + ' bei den meisten Fragen als Quelle verlinkt wurden. ' +
-      '"2/3" heißt: bei 2 von 3 Fragen. Die vollständige Liste mit den Fragen dahinter steht im Tab Wettbewerb.'
+      'Die zwei meistverlinkten Domains je Rolle und Phase, ' + winp('inLast', dashWindowDays(dashData)) + '. ' +
+      '"2/3" heißt: bei 2 von 3 Fragen. Die Liste dazu steht im Tab Wettbewerb.'
     ));
     var link = document.createElement('button');
     link.type = 'button';
@@ -15022,9 +15021,8 @@
     return bar;
   }
 
-  var WINDOW_TIP = 'Gilt für die KI-Auswertung: Phasen, Quellen, Wettbewerber, Verlauf, Sichtbarkeit je Rolle und Fan-out. ' +
-    'Verglichen wird mit dem gleich langen Zeitraum davor. „Seit Start“ reicht bis zur ersten Messung (höchstens 365 Tage) ' +
-    'und hat keinen Vergleich. Fest bei 90 Tagen bleibt die Search-Console-Tabelle unter Daten.';
+  var WINDOW_TIP = 'Gilt für die KI-Auswertung. Verglichen wird mit dem Zeitraum davor, „Seit Start“ ohne Vergleich. ' +
+    'Die Search-Console-Tabelle unter Daten bleibt bei 90 Tagen.';
 
   function renderWindowSwitch(topicId) {
     var data = state.dashboardDataCache[topicId];
@@ -15051,9 +15049,8 @@
   function renderDomainWindowSwitch(projectId) {
     var live = state.domainDashboardCache[projectId];
     var rolling = live && live.rolling;
-    var tip = 'Gilt für den Verlauf und die Themen-Tabelle dieser Domain und bleibt beim Wechsel in ein Thema erhalten. ' +
-      'Verglichen wird mit dem gleich langen Zeitraum davor, wenn der Vergleich an ist. „Seit Start“ reicht bis zur ersten ' +
-      'Messung des ältesten aktiven Themas (höchstens 365 Tage) und hat keinen Vergleich.';
+    var tip = 'Gilt für Verlauf und Themen-Tabelle der Domain und bleibt beim Wechsel in ein Thema erhalten. ' +
+      'Verglichen wird mit dem Zeitraum davor, wenn der Vergleich an ist. „Seit Start“ hat keinen Vergleich.';
     if (live && live.first_day) state.firstDayByProject[projectId] = live.first_day;
     if (window.CvzPeriodFilter) {
       return window.CvzPeriodFilter.build({
@@ -15078,9 +15075,9 @@
     label.textContent = 'KI-Kanal';
     bar.appendChild(label);
     bar.appendChild(makeTip(
-      'Gesamt fasst ChatGPT und Gemini zusammen (alle Verlinkungen geteilt durch alle Antworten). ' +
-      'ChatGPT oder Gemini zeigt nur diesen Kanal. Die Auswahl gilt für Übersicht, Journey, Wettbewerb und Maßnahmen. ' +
-      'Google AI Overviews werden monatlich gemessen und stehen getrennt in den Journey-Karten.'
+      'Gesamt fasst ChatGPT und Gemini zusammen, sonst zeigt die Auswahl nur einen Kanal. ' +
+      'Sie gilt für Übersicht, Journey, Wettbewerb und Maßnahmen. ' +
+      'Google AI Overviews stehen getrennt in den Journey-Karten.'
     ));
     var group = document.createElement('div');
     group.className = 'cvz-channel-switch-group';
@@ -15151,8 +15148,8 @@
     head.appendChild(heading);
     head.appendChild(makeTip(
       'Anteil der Antworten von ' + activeChannelLabel() + ', die eure Domain verlinken, je Kaufphase' +
-      (jc ? ', ' + winp('last', cfg.windowDays) + '. Ein Pfeil erscheint erst bei einer Veränderung, die größer ist als die normale Schwankung von KI-Antworten.' : '.') +
-      ' Die Aufschlüsselung nach Kanal und Rolle steht im Tab Journey.'
+      (jc ? ', ' + winp('last', cfg.windowDays) + '. Ein Pfeil erscheint nur bei mehr als normaler Schwankung.' : '.') +
+      ' Kanal und Rolle stehen im Tab Journey.'
     ));
     var link = document.createElement('button');
     link.type = 'button';
@@ -15284,7 +15281,7 @@
     head.appendChild(heading);
     head.appendChild(makeTip(
       'Die drei offenen Maßnahmen mit der höchsten Priorität aus eurem Maßnahmenplan. ' +
-      'Dort seht ihr alle Maßnahmen mit Begründung und Daten, könnt sie abhaken und eigene Maßnahmen eintragen.'
+      'Dort seht ihr alle mit Begründung, könnt sie abhaken und eigene eintragen.'
     ));
     section.appendChild(head);
 
@@ -15658,7 +15655,7 @@
         // Google lässt seltene Suchanfragen ganz weg, die Zahlen der gezeigten sind echt: kein "0 wegen Anonymisierung", nur der Hinweis im Fragezeichen.
         grid.appendChild(ovCard('Klicks aus Google', cur.clicks.toLocaleString('de-DE'), gDelta,
           (cur.impressions || 0).toLocaleString('de-DE') + ' Impressionen' + (cur.position != null ? ', Position ' + cur.position.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : ''), '',
-          { tip: 'Aus der Search Console, Suchanfragen zum Thema, ' + rolling.window_days + ' Tage bis ' + ddmm(rolling.last_day) + ' Seltene Suchanfragen zeigt Google nicht an, aus Datenschutzgründen. Deren Klicks fehlen hier.' }));
+          { tip: 'Aus der Search Console, Suchanfragen zum Thema, ' + rolling.window_days + ' Tage bis ' + ddmm(rolling.last_day) + '. Seltene Suchanfragen zeigt Google nicht an. Deren Klicks fehlen hier.' }));
       } else {
         grid.appendChild(ovCard('Klicks aus Google', 'k. A.', '',
           state.gscHistoryError && state.gscHistoryError[gKey] ? 'Konnte gerade nicht geladen werden' : 'Noch keine Tageswerte aus der Search Console'));
@@ -15849,7 +15846,8 @@
       oppHeading.textContent = 'Wichtigste Handlungsfelder';
       oppHeadRow.appendChild(oppHeading);
       oppHeadRow.appendChild(makeTip(
-        'Das System erkennt automatisch Chancen aus deinen KI-Sichtbarkeits- und GSC-Daten: wo du fast rankst, wo Konkurrenten dich verdrängen, wo neue Fragen auftauchen. Jede Zeile aufklappen, um die konkreten Keywords oder Domains dahinter zu sehen.'
+        'Chancen aus euren KI- und GSC-Daten, etwa wo ihr fast rankt oder verdrängt werdet. ' +
+        'Zeile aufklappen zeigt die Keywords oder Domains dahinter.'
       ));
       oppSection.appendChild(oppHeadRow);
 
@@ -16136,15 +16134,13 @@
   // =========================================================================
 
   var JOURNEY_SECTION_TIP =
-    'Zeigt, wie oft KI-Antworten eure Domain verlinken, getrennt nach Kaufphase und KI-Kanal. Pfeile markieren nur echte Veränderungen. ' +
-    'Hohe Werte in Vergleich und Entscheidung sind am wertvollsten, weil Käufer dort ihre Shortlist bilden. ' +
-    'Niedrige Werte zeigen, in welcher Phase Käufer andere Quellen lesen als eure: Dort setzt der Maßnahmenplan an. ' +
-    'Google AI Overviews stammen aus der Google-Prüfung der Keywords (monatlich, die wichtigsten Keywords zusätzlich wöchentlich) und werden deshalb als Anzahl statt in Prozent gezeigt.';
+    'Wie oft KI-Antworten eure Domain verlinken, je Kaufphase und Kanal. Pfeile zeigen nur echte Veränderungen. ' +
+    'Google AI Overviews kommen aus der Keyword-Prüfung und stehen als Anzahl.';
 
   var JOURNEY_SOURCES_TIP =
     'Domains, die KI-Antworten in dieser Phase am häufigsten verlinken, in % der Antworten. ' +
-    'Bestätigte Wettbewerber sind markiert. Andere Quellen wie Hersteller-Doku, Verbände oder Fachportale ' +
-    'sind Kandidaten für Gastbeiträge, Erwähnungen oder Verlinkungen (Digital PR).';
+    'Bestätigte Wettbewerber sind markiert. ' +
+    'Andere Quellen sind Kandidaten für Gastbeiträge oder Erwähnungen.';
 
   function _jcRound(v) { return v == null ? null : Math.round(v); }
 
@@ -16174,7 +16170,7 @@
     if (!aio || !aio.checked) {
       val.textContent = 'nicht geprüft';
       val.classList.add('cvz-journey-nodata');
-      tip = 'AI Overviews kommen aus der Google-Prüfung der Keywords dieser Phase (monatlich, die wichtigsten Keywords zusätzlich wöchentlich). ' +
+      tip = 'AI Overviews kommen aus der Google-Prüfung der Keywords dieser Phase. ' +
         'Für diese Phase liegt noch keine Prüfung vor, sie kommt mit dem nächsten Monatslauf.';
     } else {
       if (aio.with_overview === 0) {
@@ -16243,16 +16239,16 @@
       el.textContent = (up ? '▲ ' : '▼ ') + delta + ' Pp';
       if (isOwn) {
         tip = (up ? 'Plus ' : 'Minus ') + delta + ' Prozentpunkte gegenüber ' + winp('prev', days) + ' ' +
-          '(jetzt ' + entry.cited + ' von ' + curN + ' Antworten, davor ' + entry.previous_cited + ' von ' + prevN + '). ' +
-          'Die Veränderung ist größer als die normale Schwankung von KI-Antworten. ' +
+          '(jetzt ' + entry.cited + ' von ' + curN + ', davor ' + entry.previous_cited + ' von ' + prevN + '). ' +
+          'Mehr als normale Schwankung. ' +
           (up
-            ? 'Prüft unter „Maßnahmen“, welche Änderung dazu passt, und baut darauf auf.'
-            : 'Schaut bei den meistverlinkten Quellen darunter, wer stattdessen genannt wird, und prüft, ob sich eure verlinkte Seite geändert hat.');
+            ? 'Prüft unter „Maßnahmen“, was dazu passt.'
+            : 'Schaut unten, wer stattdessen genannt wird.');
       } else {
         tip = label + ' wird ' + (up ? 'häufiger' : 'seltener') + ' verlinkt: ' + (up ? 'plus ' : 'minus ') + delta +
           ' Prozentpunkte gegenüber ' + winp('prev', days) + ' (davor ' + prev + ' %). ' +
           (up
-            ? 'Lohnt ein Blick auf die verlinkte Seite: Welche Frage beantwortet sie, die eure Seiten nicht beantworten?'
+            ? 'Lohnt ein Blick auf die verlinkte Seite: Was beantwortet sie, das eure nicht tut?'
             : 'Hier wird gerade Platz frei, den eine passende Seite von euch füllen kann.');
       }
     } else if (trend === 'stable') {
@@ -16260,7 +16256,7 @@
       el.textContent = '→';
       tip = 'Stabil gegenüber ' + winp('prev', days) + '' + (prev != null ? ' (davor ' + prev + ' %)' : '') + '. ' +
         'Der Tracker zeigt einen Pfeil erst ab ' + Math.round(cfg.minDeltaPp) + ' Prozentpunkten echter Veränderung. ' +
-        'So reagiert ihr nur auf Entwicklungen, die wirklich zählen, und nicht auf einzelne Ausreißer.';
+        'So reagiert ihr nicht auf einzelne Ausreißer.';
     } else {
       // insufficient
       el.className += ' cvz-delta-flat';
@@ -16436,9 +16432,9 @@
   // Zeigt eure eigene Domain, wenn sie gefunden, aber nicht immer zitiert wurde, und die zwei
   // häufigsten fremden Domains, die in dieser Phase gefunden, aber nie oder selten zitiert werden.
   // Wettbewerber und Einzeltreffer (nur 1 Lauf) bleiben draußen.
-  var JOURNEY_RETRIEVED_TIP = 'Seiten, die ChatGPT bei seiner Websuche in dieser Phase unter den Suchtreffern hatte, ' +
-    'aber nicht oder selten verlinkt. Ob ChatGPT sie geöffnet hat, ist nicht bekannt. ' +
-    'Kandidaten für eigene Beiträge mit genau passendem Inhalt. Nur ChatGPT, letzte 28 Tage.';
+  var JOURNEY_RETRIEVED_TIP = 'Seiten in den Suchtreffern von ChatGPT, die es nicht oder selten verlinkt. ' +
+    'Ob es sie öffnete, ist unbekannt. ' +
+    'Kandidaten für eigene Beiträge, nur ChatGPT, letzte 28 Tage.';
 
   // NEU (27.11.2026): Korrektur direkt an der Zeile. Wirkt für das ganze Team (wie unter Daten > Quellen),
   // danach wird die Liste neu geladen, weil die Einordnung im Backend berechnet wird.
