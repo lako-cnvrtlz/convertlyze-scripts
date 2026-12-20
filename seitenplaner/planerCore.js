@@ -271,11 +271,13 @@
       zielgruppe: source.zielgruppe || '',
       eingeklappt: false,
       seiten: source.seiten.map(function (p) {
-        return {
+        var kopie = {
           id: map[p.id], typ: p.typ, titel: p.titel, phase: p.phase || '',
           eltern_id: p.eltern_id && map[p.eltern_id] ? map[p.eltern_id] : null,
           briefing: JSON.parse(JSON.stringify(p.briefing || {}))
         };
+        if (typeof p.x === 'number' && isFinite(p.x) && typeof p.y === 'number' && isFinite(p.y)) { kopie.x = p.x; kopie.y = p.y; }
+        return kopie;
       }),
       links: source.links.map(function (l) {
         return { id: uid('l'), von: map[l.von], zu: map[l.zu], ankertext: l.ankertext, grund: l.grund };
@@ -312,6 +314,8 @@
       if (ids[p.id] || seen[p.id]) return false;
       if (!typeInfo(stand, p.typ)) return false;
       if (!isStr(p.phase) || !validPhase(p.phase)) return false;
+      if (has(p, 'x') !== has(p, 'y')) return false;
+      if (has(p, 'x') && !(typeof p.x === 'number' && isFinite(p.x) && typeof p.y === 'number' && isFinite(p.y))) return false;
       if (!isObj(p.briefing)) return false;
       for (var k in p.briefing) if (has(p.briefing, k) && !isStr(p.briefing[k])) return false;
       ids[p.id] = true; seen[p.id] = true;
