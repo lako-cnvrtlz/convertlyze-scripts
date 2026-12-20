@@ -565,8 +565,8 @@
   var HORIZON_WEEKS = 26;
   function horizonNote(points) {
     var n = Math.max(1, points || 1);
-    var span = n >= HORIZON_WEEKS ? 'die letzten ' + HORIZON_WEEKS + ' Wochen' : 'seit Start, ' + n + (n === 1 ? ' Woche' : ' Wochen');
-    return 'Verlauf über ' + span + '. Der letzte Punkt ist der gewählte Zeitraum.';
+    var span = n >= HORIZON_WEEKS ? 'der letzten ' + HORIZON_WEEKS + ' Wochen' : 'seit Start, ' + n + (n === 1 ? ' Woche' : ' Wochen');
+    return 'Verlauf ' + span + '. Der letzte Punkt ist der gewählte Zeitraum.';
   }
   function endMark(x, y1, y2) {
     return '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="var(--cvz-teal)" stroke-width="3" opacity="0.45"><title>Gewählter Zeitraum</title></line>';
