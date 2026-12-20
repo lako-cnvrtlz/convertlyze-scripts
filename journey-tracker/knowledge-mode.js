@@ -30,7 +30,7 @@
   // Nur bei diesen Einstufungen hat das Modell etwas angegeben, zu dem eine Quelle fehlen kann.
   var ANSWERED = ['bekannt', 'teilweise', 'widersprüchlich', 'widerspruechlich'];
   var LABEL = 'ohne Quelle';
-  var HINT = ' hat zu diesen Angaben keine Seite genannt. Prüfe sie, bevor du dich darauf verlässt.';
+  var HINT = ' hat zu diesen Angaben keine Seite genannt. Prüft sie, bevor ihr euch darauf verlasst.';
 
   // Anzeigenamen der Modelle, die den Bereich kennen, dazu aber keine Quelle aus dem Verzeichnis haben.
   // Ohne Verzeichnis (Prüfung aus der Zeit davor) ist nicht bekannt, ob Quellen fehlen: leere Liste.
@@ -66,14 +66,14 @@
   }
 
   function changedText(names) {
-    return names.join(' und ') + (names.length > 1 ? ' haben' : ' hat') + ' diesmal zu anderen Fragen Quellen genannt als bei der ' +
-      'vorherigen Prüfung. Das allein kann die Abdeckung stark verändern. Deshalb zeigen wir hier keine Veränderung.';
+    return names.join(' und ') + (names.length > 1 ? ' haben' : ' hat') + ' diesmal bei anderen Fragen Quellen genannt als zuvor. ' +
+      'Das allein kann die Abdeckung stark verändern. Deshalb zeigen wir hier keine Veränderung.';
   }
 
   function withoutSourceText(names) {
     var many = names.length > 1;
     return names.join(' und ') + (many ? ' haben' : ' hat') + ' bei dieser Prüfung nicht für alle Antworten Quellen genannt. ' +
-      'Auf Antworten ohne Quelle wirken sich Änderungen an deiner Website oft erst mit einem neuen Modell aus. ' +
+      'Bei Antworten ohne Quelle wirken Änderungen eurer Website oft erst mit neuem Modell. ' +
       (many ? 'Suchen ' + names.join(' und ') : 'Sucht ' + names[0]) + ' im Web, können sie früher sichtbar werden.';
   }
 
@@ -86,8 +86,8 @@
       return engineNames(check.engines_incomplete).indexOf(pair[1]) !== -1 && Array.isArray(list) && list.length < total;
     }).map(function (pair) { return pair[1] + ': ' + checked[pair[0]].length + ' von ' + total + ' Bereichen geprüft'; });
     if (!parts.length) return null;
-    return parts.join(', ') + '. Zu den übrigen Bereichen kam keine Antwort. Die Abdeckung bezieht sich nur auf die geprüften ' +
-      'Bereiche, deshalb zeigen wir keine Veränderung.';
+    return parts.join(', ') + '. Zu den übrigen Bereichen kam keine Antwort. ' +
+      'Die Abdeckung gilt nur für die geprüften Bereiche, deshalb zeigen wir keine Veränderung.';
   }
 
   function noteTexts(check) {
