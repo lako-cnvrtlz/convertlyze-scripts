@@ -1886,9 +1886,8 @@
                        tip: 'Eure Zielgruppe fragt in jeder Phase anders. Hier seht ihr, wo ihr in den Antworten vorkommt und wo andere den Platz haben.' },
     'wettbewerb':    { eyebrow: 'Wettbewerb', q: 'Wer besetzt euren Platz in den Antworten?',
                        tip: 'ChatGPT und Gemini nennen oft andere Anbieter als euch. Hier seht ihr, welche, wie oft und bei welchen Fragen.' },
-    // GEÄNDERT (14.11.2026): Aktionsplan und Verlauf sind ein Tab.
     'massnahmen':    { eyebrow: 'Maßnahmen', q: 'Was tut ihr, und was hat es gebracht?',
-                       lead: 'Oben die Entwicklung mit euren umgesetzten Maßnahmen im Zeitverlauf. Darunter der Plan: Vorschläge und eigene Maßnahmen, und was sie bewirkt haben.' },
+                       tip: 'Oben seht ihr die Entwicklung mit euren umgesetzten Maßnahmen. Darunter steht der Plan mit Vorschlägen und eigenen Maßnahmen.' },
     'daten:keywords':{ eyebrow: 'Daten · Keywords', q: 'Wonach sucht eure Zielgruppe bei Google?',
                        tip: 'Das sind alle Suchbegriffe und Fragen zum Thema, auch ohne Ranking. Ihr seht Suchvolumen, Position und KI-Übersicht. Fragen eignen sich für FAQ-Abschnitte.' },
     'daten:prompts': { eyebrow: 'Daten · Prompts', q: 'Welche Fragen führen zu euch, welche nicht?',
@@ -12069,20 +12068,9 @@
     var section = document.createElement('div');
     section.className = 'cvz-section';
 
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    // GEÄNDERT (02.10.2026): steht jetzt im Aktionsplan-Tab (zentrale Stelle
-    // für alles, was ihr tut). Erledigte Plan-Maßnahmen landen automatisch hier.
-    // GEÄNDERT (15.11.2026): eigene Maßnahmen können auch geplant oder in Arbeit sein
-    heading.textContent = 'Eigene Maßnahmen und Ereignisse';
-    section.appendChild(heading);
-
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '12px';
-    sub.textContent = 'Tragt ein, was ihr umgesetzt habt, vorhabt oder was passiert ist, auch Maßnahmen außerhalb des Plans (z. B. Relaunch, Kampagne, Pressebericht). ' +
-      'Nur erledigte Einträge zählen in der Wirkungsmessung, mit dem Datum der Umsetzung.';
-    section.appendChild(sub);
+    var ccHead = buildSectionHead('Eigene Maßnahmen und Ereignisse');
+    ccHead.appendChild(makeTip('Tragt ein, was ihr umgesetzt habt oder vorhabt, auch außerhalb des Plans. Nur erledigte Einträge zählen in der Wirkungsmessung, mit dem Umsetzungsdatum.'));
+    section.appendChild(ccHead);
 
     // Form
     var formCard = document.createElement('div');
@@ -13099,16 +13087,14 @@
     section.className = 'cvz-section';
     section.style.marginTop = '28px';
 
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'Bereits umgesetzt und was sich seitdem getan hat';
-    section.appendChild(heading);
+    var caHead = buildSectionHead('Bereits umgesetzt und was sich seitdem getan hat');
+    caHead.appendChild(makeTip('Diese Maßnahmen empfehlen wir nicht erneut. Bewertet wird frühestens nach 4 Wochen. Gemessen wird ein zeitlicher Zusammenhang, kein Beweis für Ursache und Wirkung.'));
+    section.appendChild(caHead);
 
     var sub = document.createElement('p');
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '12px';
-    sub.textContent = 'Diese Maßnahmen empfehlen wir nicht erneut. Bewertet wird frühestens nach 4 Wochen. ' +
-      'Gemessen wird ein zeitlicher Zusammenhang, kein Beweis für Ursache und Wirkung.';
+    sub.textContent = 'Zeitlicher Zusammenhang, kein Beweis.';
     section.appendChild(sub);
 
     ca.items.forEach(function (it) {
@@ -13128,10 +13114,10 @@
           return '<p style="margin:6px 0 0;font-size:12px;color:var(--cvz-text-muted,#8b98a5);">' + escapeHtml(e) + '</p>';
         }).join('') +
         (it.stagnation
-          ? '<p style="margin:8px 0 0;font-size:12px;color:#c98e2a;">Seit mindestens 8 Wochen umgesetzt, aber keine erkennbare Wirkung. ' +
-            'Mögliche Ursachen (Vermutung): Der Inhalt ist noch nicht stark genug, es fehlen Bewertungen und Kundenstimmen, ' +
-            'es fehlen Erwähnungen auf Drittseiten (Digital PR) oder die Seite ist für KI-Systeme schwer erfassbar.</p>'
+          ? '<p class="cvz-ca-stagnation" style="margin:8px 0 0;font-size:12px;color:#c98e2a;">Seit mindestens 8 Wochen umgesetzt, aber keine erkennbare Wirkung. </p>'
           : '');
+      var stag = card.querySelector('.cvz-ca-stagnation');
+      if (stag) stag.appendChild(makeTip('Das ist nur eine Vermutung. Mögliche Ursachen: Der Inhalt ist noch zu schwach, es fehlen Bewertungen und Kundenstimmen. Auch Erwähnungen auf Drittseiten fehlen oder die Seite ist für KI schwer lesbar.'));
       section.appendChild(card);
     });
     return section;
@@ -18299,10 +18285,10 @@
       emptyTxt.className = 'cvz-card-placeholder-text';
       if (ap.generated_at) {
         // Plan existiert, aber ohne Items: mehr Daten nötig
-        emptyTxt.textContent = 'Der Maßnahmenplan wurde generiert, enthält aber noch keine konkreten Empfehlungen. Es werden mehr Daten benötigt (mindestens einige ausgewertete Prompts und GSC-Daten). Empfehlungen erscheinen nach dem nächsten Analyse-Lauf mit ausreichend Datenlage.';
+        emptyTxt.textContent = 'Noch keine Empfehlungen, es fehlen Daten. Sie kommen mit dem nächsten Lauf.';
       } else {
         // Noch gar kein Plan: Generierung anbieten
-        emptyTxt.textContent = 'Für dieses Topic wurde noch kein Maßnahmenplan generiert.';
+        emptyTxt.textContent = 'Für dieses Thema gibt es noch keinen Maßnahmenplan.';
         // Manueller Trigger-Button: ruft POST /topics/{id}/generate-action-plan auf.
         // Der Endpunkt startet die KI-Generierung im Hintergrund (202) und dauert etwa 30 bis 60 s.
         var genBtn = document.createElement('button');
@@ -18413,7 +18399,7 @@
         allDone.className = 'cvz-card';
         allDone.innerHTML = '<p class="cvz-card-placeholder-text" style="margin:0;">' +
           (discardedItems.length ? 'Alle Maßnahmen sind erledigt oder verworfen.' : 'Alle ' + items.length + ' Maßnahmen sind erledigt.') +
-          ' Der nächste Maßnahmenplan entsteht mit dem nächsten Monatslauf, auf Basis der neuen Messwerte.</p>';
+          ' Der nächste Plan kommt mit dem nächsten Monatslauf.</p>';
         wrap.appendChild(allDone);
       }
       var groups = {};
@@ -18932,7 +18918,7 @@
     changesHint.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:20px;';
     var changesHintTxt = document.createElement('span');
     changesHintTxt.style.cssText = 'flex:1;min-width:220px;font-size:13px;color:var(--cvz-text-muted,#8b98a5);';
-    changesHintTxt.textContent = 'Umgesetzte Maßnahmen und Ereignisse tragt ihr im Maßnahmenplan ein. Hier seht ihr, wie sich die Sichtbarkeit danach entwickelt hat.';
+    changesHintTxt.textContent = 'Maßnahmen tragt ihr im Maßnahmenplan ein, hier seht ihr die Wirkung.';
     var changesHintBtn = document.createElement('button');
     changesHintBtn.type = 'button';
     changesHintBtn.className = 'cvz-journey-hint-link';
@@ -19191,8 +19177,7 @@
   // Die Search Console liefert die letzten Tage verspätet (AK-13). Das Fenster endet am letzten Tag mit Daten, fehlende Tage zählen nicht als Null.
   function gscLagText(r) {
     if (!r || !(r.shifted_days > 0)) return '';
-    return ' Die Search Console liefert die letzten Tage verspätet: Die Zahlen reichen bis ' + formatShortDate(r.last_day) +
-      ', der Zeitraum endet ' + r.shifted_days + (r.shifted_days === 1 ? ' Tag' : ' Tage') + ' später. Fehlende Tage zählen nicht als Null.';
+    return ' Die Search Console liefert die letzten Tage verspätet, Zahlen bis ' + formatShortDate(r.last_day) + '. Fehlende Tage zählen nicht als Null.';
   }
 
   function renderGscRollingBlock(rolling, topicId, opts) {
@@ -19250,8 +19235,8 @@
       }
       var cap = document.createElement('p');
       cap.className = 'cvz-chart-caption';
-      cap.textContent = 'Jeder Punkt fasst die ' + rolling.window_days + ' Tage bis zum Datum zusammen, ein Punkt pro Woche. ' +
-        'Quelle: Google Search Console, Tageswerte ab ' + formatShortDate(rolling.first_day) + '.' +
+      cap.textContent = 'Jeder Punkt fasst die ' + rolling.window_days + ' Tage bis zum Datum zusammen. ' +
+        'Tageswerte ab ' + formatShortDate(rolling.first_day) + '.' +
         (markers.length ? ' Rauten: eingetragene Änderungen.' : '');
       block.appendChild(cap);
       if (!opts.compact) horizonCaption(block, points.length);
@@ -19270,11 +19255,8 @@
     heading.textContent = 'Google-Suche (Search Console)';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Ihr seht Klicks, Impressionen und die durchschnittliche Position aller aktiven Keywords dieses Themas, laut Google Search Console. ' +
-      'Jeder Punkt fasst so viele Tage bis zu seinem Datum zusammen, wie der gewählte Zeitraum lang ist, ein Punkt pro Woche. ' +
-      'Die Position ist nach Impressionen gewichtet, wie in der Search Console selbst. ' +
-      'Die Tabelle darunter zeigt die Keywords hinter dem letzten Punkt, per Klick auf eine Zeile seht ihr deren Verlauf. ' +
-      'Sie weicht von der Tabelle unter Daten → GSC ab: Dort stehen Monatsstände, hier Tageswerte.'
+      'Klicks, Impressionen und Position aller aktiven Keywords dieses Themas, laut Search Console. ' +
+      'Die Position ist nach Impressionen gewichtet. Die Tabelle darunter zeigt die Keywords hinter dem letzten Punkt.'
     ));
     section.appendChild(head);
 
@@ -19298,8 +19280,8 @@
       none.textContent = project && project.gsc_connected === false
         ? 'Für diese Domain ist keine Google Search Console verbunden.'
         : (state.gscHistoryError && state.gscHistoryError[key])
-          ? 'Der GSC-Verlauf konnte gerade nicht geladen werden. Die Daten sind vorhanden, bitte später noch einmal versuchen.'
-          : 'Noch keine GSC-Tageswerte. Sie werden beim nächsten GSC-Abruf geladen, rückwirkend für rund 16 Monate.';
+          ? 'Der GSC-Verlauf konnte gerade nicht geladen werden. Bitte später noch einmal versuchen.'
+          : 'Noch keine GSC-Tageswerte. Sie kommen mit dem nächsten GSC-Abruf.';
       section.appendChild(none);
       return section;
     }
@@ -19379,7 +19361,7 @@
         } else if (state.gscHistoryError && state.gscHistoryError[hKey]) {
           exTd.innerHTML = '<p class="cvz-card-placeholder-text">Der Verlauf konnte gerade nicht geladen werden.</p>';
         } else {
-          exTd.innerHTML = '<p class="cvz-card-placeholder-text">Für diese Suchanfrage liegen noch nicht genug Tageswerte für einen Verlauf vor (mindestens ' + kwDays + ' Tage).</p>';
+          exTd.innerHTML = '<p class="cvz-card-placeholder-text">Noch zu wenige Tageswerte für einen Verlauf (mindestens ' + kwDays + ' Tage).</p>';
         }
         exTr.appendChild(exTd);
         tbody.appendChild(exTr);
@@ -19408,7 +19390,7 @@
     if (kw.rows_hidden) {
       var hidden = document.createElement('p');
       hidden.className = 'cvz-chart-caption';
-      hidden.textContent = 'Weitere ' + kw.rows_hidden + ' Keywords mit weniger Impressionen sind in der Summe enthalten, aber nicht aufgeführt.';
+      hidden.textContent = 'Weitere ' + kw.rows_hidden + ' Keywords mit wenig Impressionen sind nur in der Summe enthalten.';
       wrap.appendChild(hidden);
     }
 
@@ -19466,10 +19448,8 @@
     heading.textContent = 'Sichtbarkeit im Verlauf';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Jeder Punkt zeigt, bei wie vielen Antworten der letzten ' + dashWindowDays(dashData) + ' Tage eure Domain verlinkt wurde. ' +
-      'Ein Punkt pro Woche, über die ganze Laufzeit des Themas. ' + dashWindowDays(dashData) + ' statt 7 Tage, weil einzelne Wochen bei KI-Antworten stark schwanken. ' +
-      'Das schattierte Band zeigt, wie weit die Rate allein durch Zufall schwanken kann. ' +
-      'Gestrichelt: Aufbauphase, das ' + dashWindowDays(dashData) + '-Tage-Fenster beginnt noch vor der ersten Messung.'
+      'Jeder Punkt zeigt die Verlinkungsrate der letzten ' + dashWindowDays(dashData) + ' Tage. ' +
+      'Das Band zeigt die Zufallsschwankung. Überlappen sich Bänder, ist keine Veränderung belegt.'
     ));
     section.appendChild(head);
 
@@ -19545,8 +19525,7 @@
     if (!hasAny) {
       var thin = document.createElement('p');
       thin.className = 'cvz-card-placeholder-text';
-      thin.textContent = 'Für diese Auswahl gibt es zu wenige Antworten (unter ' + ROLLING_MIN_ANSWERS +
-        ' pro ' + rt.window_days + ' Tage), um einen Verlauf zu zeigen. Wählt „Alle Phasen“ oder „Gesamt“.';
+      thin.textContent = 'Zu wenige Antworten für einen Verlauf. Wählt „Alle Phasen“ oder „Gesamt“.';
       section.appendChild(thin);
     } else {
       var maxVal = 0;
@@ -19575,9 +19554,7 @@
       var cap = document.createElement('p');
       cap.className = 'cvz-chart-caption';
       cap.textContent = 'Verlinkungsrate von ' + activeChannelLabel() + (phase === 'total' ? '' : ', Phase ' + (PHASE_LABELS[phase] || phase)) +
-        ', jeweils über die ' + rt.window_days + ' Tage bis zum angegebenen Datum. Punkte mit weniger als ' + ROLLING_MIN_ANSWERS +
-        ' Antworten werden nicht gezeichnet. Eine Veränderung ist erst belegt, wenn sich die Schwankungsbereiche zweier Punkte nicht mehr überschneiden. ' +
-        'Content-Änderungen wirken in KI-Antworten meist erst nach einigen Wochen.';
+        ', je ' + rt.window_days + ' Tage bis zum Datum. Punkte unter ' + ROLLING_MIN_ANSWERS + ' Antworten fehlen.';
       section.appendChild(cap);
       horizonCaption(section, points.length);
     }
@@ -19611,7 +19588,7 @@
     var meta = document.createElement('p');
     meta.className = 'cvz-sit-tile-meta';
     var txt = sum.current.cited + ' von ' + sum.current.total + ' Antworten der letzten ' + rt.window_days +
-      ' Tage nennen eure Domain als Quelle (' + activeChannelLabel() + ').';
+      ' Tage verlinken eure Domain (' + activeChannelLabel() + ').';
     if (sum.previous.total === 0 && rt.first_run_at) {
       var cmpFrom = new Date(new Date(rt.first_run_at).getTime() + 2 * rt.window_days * 86400000);
       txt += ' Den Vergleich mit den ' + rt.window_days + ' Tagen davor gibt es ab ' + formatShortDate(cmpFrom.toISOString()) + '.';
@@ -19679,8 +19656,7 @@
 
     var note = document.createElement('p');
     note.className = 'cvz-chart-caption';
-    note.textContent = 'Kanal: ' + activeChannelLabel() + '. Einzelne Wochen schwanken stark, für Trends die Linie oben nutzen. ' +
-      'Die aktuelle Woche ist noch nicht vollständig. Klickt auf eine Zeile für die Details dieser Woche.';
+    note.textContent = 'Kanal: ' + activeChannelLabel() + '. Die aktuelle Woche ist noch nicht vollständig. Zeile anklicken für Details.';
     details.appendChild(note);
 
     if (state.selectedWeekDetailKey && state.selectedWeekDetailKey.indexOf(topicId + '|') === 0) {
