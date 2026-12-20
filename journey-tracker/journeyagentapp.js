@@ -4847,14 +4847,7 @@
     heading.style.margin = '0';
     heading.textContent = 'Sichtbarkeit je Rolle';
     headRow.appendChild(heading);
-    headRow.appendChild(makeTip(
-      'Die Prozentzahl ist eure Verlinkungsrate: in welchem Anteil der KI-Antworten ' + winp('ofLast', roleWinDays) + ' eure Domain als Quelle verlinkt wurde, ' +
-      'als Durchschnitt über die Fragen dieser Rolle in dieser Phase (jede Frage zählt gleich). ' +
-      'Darunter steht, bei wie vielen Fragen ihr überhaupt mindestens einmal verlinkt wurdet. ' +
-      'Beispiel: 2 von 2 Fragen, aber nur 9 %: Ihr kommt bei beiden Fragen vor, aber nur in jeder elften Antwort. ' +
-      'Richtwert (vorläufig): ab 30 % stark, 10 bis 29 % ausbaufähig, unter 10 % schwach. ' +
-      'Rollen, die später in den Kaufprozess einsteigen, werden erst ab ihrer Einstiegsphase gemessen.'
-    ));
+    headRow.appendChild(makeTip('Anteil der Antworten, die eure Domain als Quelle verlinken, je Rolle und Phase. Nennungen ohne Link zählen nicht. Ein Klick auf eine Zelle zeigt die Fragen.'));
     // NEU (13.11.2026): alle Fragen des Themas, nach Rolle gruppiert (zusätzlich zu den klickbaren Zellen).
     var allQBtn = document.createElement('button');
     allQBtn.type = 'button';
@@ -4977,7 +4970,7 @@
           ? '<button type="button" class="cvz-persona-chip" style="margin-top:4px;font-size:11px;padding:2px 8px;" ' +
               'data-cvz-role-cell-add="' + escapeHtml(roleKey) + '" data-cvz-role-cell-phase="' + escapeHtml(phase) + '">+ Prompt</button>'
           : '';
-        return '<div style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);opacity:.7;">nicht gemessen</div>' + addBtn;
+        return '<div title="Für diese Zelle fehlt ein Prompt, mit „+ Prompt“ legt ihr ihn an." style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);opacity:.7;">nicht gemessen</div>' + addBtn;
       }
       if (st.measured === 0) {
         return '<span style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);text-decoration:underline dotted;text-underline-offset:2px;">neu, Daten ab<br>nächstem Lauf</span>';
@@ -5031,7 +5024,7 @@
         // NEU (23.09.2026): vor der Einstiegsphase wird für die Rolle nichts gemessen
         if (row.entry && entryIndex(ph) < entryIndex(row.entry)) {
           html += '<td style="padding:8px;text-align:center;border-bottom:1px solid var(--cvz-border,#232b36);">' +
-            '<div style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);opacity:.7;">steigt später ein</div>' +
+            '<div title="Die Rolle recherchiert erst später mit, änderbar unter „Rollen bearbeiten“." style="font-size:11px;color:var(--cvz-text-muted,#8b98a5);opacity:.7;">steigt später ein</div>' +
             // NEU (13.11.2026): direkt zu "Rollen bearbeiten", um den Einstieg vorzuziehen
             (row.key ? '<button type="button" class="cvz-link-btn" style="font-size:11px;margin-top:2px;" data-cvz-bc-edit-open="' +
               escapeHtml(topicId) + '" title="Einstiegsphase dieser Rolle unter „Rollen bearbeiten“ ändern">Einstieg vorziehen</button>' : '') +
@@ -5056,22 +5049,24 @@
     var jqPanelEl = renderJourneyPromptPanel(topicId, prompts, roles, roleStatsOf, roleWinDays);
     if (jqPanelEl) section.appendChild(jqPanelEl);
 
-    var caption = document.createElement('p');
-    caption.className = 'cvz-chart-caption';
-    // GEÄNDERT (13.11.2026): beschreibt die Zitierrate statt des Anteils zitierter Fragen.
-    caption.textContent = 'Verlinkungsrate je Rolle und Journey-Phase: In welchem Anteil der KI-Antworten (' + activeChannelLabel() + ') ' + winp('ofLast', roleWinDays) +
-      ' eure Domain als Quelle verlinkt wurde (Nennungen ohne Quelle zählen nicht), Durchschnitt über die Fragen der Zelle. Darunter: bei wie vielen Fragen mindestens einmal. ' +
-      'Teal: ab 30 %, gelb: 10 bis 29 %, rot: unter 10 %. „Steigt später ein“: Die Rolle recherchiert erst ab ihrer Einstiegsphase mit, änderbar unter „Rollen bearbeiten“. ' +
-      '„Nicht gemessen“: Der Prompt für diese Zelle fehlt noch (z. B. keine freien Plätze), über „+ Prompt“ legt ihr ihn selbst an. ' +
-      'Ein Klick auf eine Zelle zeigt die Fragen dahinter.' +
-      (overlayFailed ? ' Die Zahlen für den gewählten Zeitraum konnten nicht geladen werden, gezeigt werden die letzten ' + DEFAULT_WINDOW_DAYS + ' Tage.' : '');
-    section.appendChild(caption);
+    // Farbstufen sichtbar als Punkte mit Schwellen, die Erklärung steht im Fragezeichen der Überschrift. Quadratische Punkte (kein border-radius).
+    var legend = document.createElement('p');
+    legend.className = 'cvz-chart-caption cvz-role-legend';
+    legend.innerHTML = [['--cvz-teal,#4fd1c5', 'ab 30 %'], ['--cvz-amber,#c98e2a', '10 bis 29 %'], ['--cvz-red,#de5b50', 'unter 10 %']].map(function (l) {
+      return '<span data-cvz-swatch style="display:inline-block;width:8px;height:8px;margin-right:5px;background:var(' + l[0] + ');"></span>' + l[1];
+    }).join('<span style="display:inline-block;width:14px;"></span>');
+    section.appendChild(legend);
+    if (overlayFailed) {
+      var failedNote = document.createElement('p');
+      failedNote.className = 'cvz-thin-data-note';
+      failedNote.textContent = 'Zahlen für den Zeitraum nicht geladen, gezeigt werden ' + DEFAULT_WINDOW_DAYS + ' Tage.';
+      section.appendChild(failedNote);
+    }
 
     if (unassigned.length) {
       var hint = document.createElement('p');
       hint.className = 'cvz-thin-data-note';
-      hint.textContent = unassigned.length + ' Prompts haben noch keine Rolle. Im Daten-Tab einen Prompt aufklappen und oben eine Rolle wählen, ' +
-        'der Verlauf des Prompts bleibt dabei erhalten.';
+      hint.textContent = unassigned.length + ' Prompts haben noch keine Rolle, im Daten-Tab eine Rolle wählen.';
       section.appendChild(hint);
     }
     return section;
