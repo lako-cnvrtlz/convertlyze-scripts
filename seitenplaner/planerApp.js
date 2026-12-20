@@ -17,8 +17,8 @@
   var API_BASE = 'https://convertlyze-agent-api-production.up.railway.app';
   var OPENED_PATH = '/api/planner/opened';
   var ROOT_ID = 'cvz-planner-root';
-  var REGISTER_HREF = '/registrieren';
-  var LOGIN_HREF = '/anmelden';
+  var REGISTER_HREF = '/register';
+  var LOGIN_HREF = '/login';
   var WAIT_MS = 300;
   var ATTEMPTS = 30;
 
