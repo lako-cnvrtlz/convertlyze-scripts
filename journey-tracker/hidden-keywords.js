@@ -162,7 +162,7 @@
     var summary = el('summary', 'cursor:pointer;color:' + TEAL + ';font-weight:600;', summaryLabel(st.count));
     box.appendChild(summary);
     var hint = el('p', 'margin:6px 0 0;font-size:12px;color:' + MUTED + ';',
-      'Zurückgeholte Anfragen bleiben aktiv, auch wenn der Themenfilter sie ablehnt, bis du sie wieder entfernst.');
+      'Zurückgeholte Anfragen bleiben aktiv, bis ihr sie wieder entfernt.');
     box.appendChild(hint);
     var body = el('div');
     box.appendChild(body);

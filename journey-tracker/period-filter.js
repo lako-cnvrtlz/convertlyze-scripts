@@ -72,8 +72,8 @@
   // Blöcke ohne Zeitbezug: Sie zeigen den Stand des letzten Monatslaufs. Der Tooltip an der Überschrift sagt, wie und wann
   // die Daten entstehen (SPEC-013 AK-19). Der Tab Daten zeigt "zuletzt aktualisiert" und "Nächster Durchlauf" ohnehin.
   var STAND_TIPS = {
-    keywords: 'So entstehen die Keywords: Der Monatslauf geht vom Seed-Keyword des Themas aus und holt verwandte Keywords mit Suchvolumen von DataForSEO, bei zu wenig Volumen kommen weitere Vorschläge dazu. Eine KI sortiert nicht passende Keywords aus. Die Google-Position kommt aus einer Prüfung der Suchergebnisse für die wichtigsten Keywords. Der Monatslauf startet automatisch etwa alle 30 Tage, oben stehen der letzte und der nächste Termin. Die Tabelle zeigt immer den Stand des letzten Laufs und folgt dem gewählten Zeitraum nicht.',
-    fragen: 'So entstehen die Fragen: Der Monatslauf liest aus den Google-Suchergebnissen der wichtigsten Keywords den Bereich People Also Ask und klappt die ersten Fragen auf, um Folgefragen zu sehen. Für Phasen mit zu wenigen Treffern kommen KI-Vorschläge dazu. Der Monatslauf startet automatisch etwa alle 30 Tage, oben stehen der letzte und der nächste Termin. Die Liste zeigt immer den Stand des letzten Laufs und folgt dem gewählten Zeitraum nicht.',
+    keywords: 'Der Monatslauf startet etwa alle 30 Tage und holt verwandte Begriffe mit Suchvolumen. Eine KI sortiert unpassende aus. Die Tabelle zeigt den letzten Lauf und folgt dem gewählten Zeitraum nicht.',
+    fragen: 'Der Monatslauf startet etwa alle 30 Tage und liest „Ähnliche Fragen“ aus Google. Fehlen Treffer, ergänzt eine KI Vorschläge. Die Liste zeigt den letzten Lauf und folgt dem gewählten Zeitraum nicht.'
   };
 
   var ui = { open: false, from: '', to: '', message: '' };

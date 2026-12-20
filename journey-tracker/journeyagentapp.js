@@ -1890,15 +1890,15 @@
     'massnahmen':    { eyebrow: 'Maßnahmen', q: 'Was tut ihr, und was hat es gebracht?',
                        lead: 'Oben die Entwicklung mit euren umgesetzten Maßnahmen im Zeitverlauf. Darunter der Plan: Vorschläge und eigene Maßnahmen, und was sie bewirkt haben.' },
     'daten:keywords':{ eyebrow: 'Daten · Keywords', q: 'Wonach sucht eure Zielgruppe bei Google?',
-                       lead: 'Alle Suchbegriffe zum Thema, auch solche, bei denen Google euch noch nicht zeigt. Suchbegriffe und Fragen rund ums Thema mit Suchvolumen, eurer Position und ob Google eine KI-Übersicht zeigt. Fragen aus Googles „Ähnliche Fragen“ sind gute Kandidaten für FAQ-Abschnitte und neue Inhalte.' },
+                       tip: 'Das sind alle Suchbegriffe und Fragen zum Thema, auch ohne Ranking. Ihr seht Suchvolumen, Position und KI-Übersicht. Fragen eignen sich für FAQ-Abschnitte.' },
     'daten:prompts': { eyebrow: 'Daten · Prompts', q: 'Welche Fragen führen zu euch, welche nicht?',
-                       lead: 'Die Fragen, die der Tracker regelmäßig an ChatGPT und Gemini stellt. Klickt auf eine Frage, um die Antworten zu sehen.' },
+                       tip: 'Diese Fragen stellt der Tracker regelmäßig an ChatGPT und Gemini. Klickt auf eine Frage, um die Antworten zu sehen.' },
     'daten:fanout':  { eyebrow: 'Daten · Fan-out', q: 'Wonach suchen die KIs im Hintergrund?',
-                       lead: 'Die Suchanfragen, die ChatGPT stellt, bevor es antwortet. Wer dafür gut rankt, wird eher verlinkt.' },
+                       tip: 'Das sind die Suchanfragen, die ChatGPT vor seiner Antwort stellt. Wer dafür gut rankt, wird eher verlinkt.' },
     'daten:quellen': { eyebrow: 'Daten · Quellen', q: 'Welche Seiten findet ChatGPT, und welche nennt es?',
-                       lead: 'Bei der Websuche sieht ChatGPT viel mehr Seiten, als es am Ende verlinkt. Hier steht beides nebeneinander, je Domain.' },
+                       tip: 'ChatGPT sieht bei der Websuche mehr Seiten, als es verlinkt. Hier stehen beide Zahlen je Domain nebeneinander.' },
     'daten:gsc':     { eyebrow: 'Daten · Search Console', q: 'Über welche Suchen findet man euch heute?',
-                       lead: 'Nur Suchanfragen, bei denen Google euch schon zeigt, mit euren echten Klicks und Impressionen. Positionen unter 10 Impressionen sind grau, sie zählen nicht als Ranking.' },
+                       tip: 'Das sind nur Suchanfragen, bei denen Google euch schon zeigt, mit echten Klicks und Impressionen. Positionen unter 10 Impressionen sind grau und zählen nicht als Ranking.' },
     'domain:uebersicht': { eyebrow: 'Domain · Übersicht', q: 'Wie sichtbar ist die Domain über alle Themen?',
                        lead: 'Der Durchschnitt aller aktiven Themen, jedes Thema zählt gleich. Darunter der Vergleich der Themen.' },
     'domain:themen': { eyebrow: 'Domain · Themen', q: 'Welche Themen laufen gut, welche nicht?',
@@ -6137,20 +6137,9 @@
     var section = document.createElement('div');
     section.className = 'cvz-section';
 
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'In der Suche gefunden und verlinkt (ChatGPT)';
-    section.appendChild(heading);
-
-    var intro = document.createElement('p');
-    intro.className = 'cvz-card-placeholder-text';
-    intro.style.marginBottom = '10px';
-    intro.textContent =
-      'Gefunden heißt: Die Seite stand unter den Suchtreffern, die ChatGPT bei seiner Recherche gesehen hat. ' +
-      'Ob ChatGPT sie auch geöffnet hat, ist nicht bekannt. Verlinkt heißt: ChatGPT führt die Domain in der Antwort als Quelle mit Link auf. ' +
-      'Domains, die oft gefunden, aber selten verlinkt werden, sind Kandidaten für eigene Beiträge mit genau passendem Inhalt. ' +
-      'Nur für ChatGPT, Gemini liefert diese Information nicht.';
-    section.appendChild(intro);
+    var rtHead = buildSectionHead('In der Suche gefunden und verlinkt (ChatGPT)');
+    rtHead.appendChild(makeTip('Gefunden heißt: Die Seite stand unter den Suchtreffern von ChatGPT. Verlinkt heißt: ChatGPT nennt sie mit Link als Quelle. Oft gefunden, selten verlinkt: Hier lohnt ein passender Beitrag.'));
+    section.appendChild(rtHead);
 
     var key = retrievedKey(topicId);
     function note(text, cls) {
@@ -6188,9 +6177,9 @@
     var withSearch = phaseRuns.runs_with_search || 0;
     if (total === 0) { note('In den letzten 28 Tagen liegen keine ChatGPT-Läufe' + phaseText + ' vor.', 'cvz-fanout-coverage'); return section; }
     note('Letzte 28 Tage' + phaseText + ': Bei ' + withSearch + ' von ' + total + ' ChatGPT-Läufen (' + Math.round(withSearch / total * 100) +
-      ' %) hat ChatGPT im Web gesucht. Nur diese Läufe sind in der Auswertung.', 'cvz-fanout-coverage');
+      ' %) hat ChatGPT im Web gesucht. Nur diese zählen.', 'cvz-fanout-coverage');
     if (withSearch < 10) {
-      note('Wenige Läufe mit Websuche: Die Liste ist eine Stichprobe und kann sich mit weiteren Läufen noch deutlich ändern.', 'cvz-fanout-warn');
+      note('Noch wenige Läufe mit Websuche: Die Liste ist eine Stichprobe und kann sich ändern.', 'cvz-fanout-warn');
     }
     if (withSearch === 0) return section;
 
@@ -6307,8 +6296,7 @@
     var hint = document.createElement('p');
     hint.className = 'cvz-card-placeholder-text';
     hint.style.margin = '0 0 6px';
-    hint.textContent = 'Sortiert nach der Zahl der Prompts, in denen die Domain gefunden wurde. Klicke auf eine Domain, um Prompts und gefundene Seiten zu sehen. ' +
-      'Die Platzierungsmöglichkeit ist eine Einschätzung aus der Seitenanalyse, keine Zusage.' +
+    hint.textContent = 'Sortiert nach der Zahl der Prompts mit Fund. Klickt auf eine Domain für Details.' +
       (hiddenSingles ? ' ' + hiddenSingles + ' Einzeltreffer ausgeblendet.' : '');
     section.appendChild(hint);
 
@@ -6342,7 +6330,7 @@
       plBox.className = 'cvz-placement-box cvz-placement-box-' + pl.kind;
       plBox.innerHTML = '<strong>' + escapeHtml(pl.label) + '</strong>' + (pl.reason ? '<span>' + escapeHtml(pl.reason) + '</span>' : '') +
         (PLACEMENT_ACTIONABLE[pl.kind] && d.runs_cited < d.runs_found
-          ? '<span>Ein Beitrag hilft nur, wenn er die Prompts unten genauer beantwortet als das, was ChatGPT dort heute findet.</span>'
+          ? '<span>Ein Beitrag hilft nur, wenn er die Prompts besser beantwortet als die heutigen Treffer. Die Platzierung ist eine Einschätzung, keine Zusage.</span>'
           : '');
       body.appendChild(plBox);
 
@@ -6444,20 +6432,9 @@
     var section = document.createElement('div');
     section.className = 'cvz-section';
 
-    var heading = document.createElement('p');
-    heading.className = 'cvz-section-label';
-    heading.textContent = 'Fan-out-Queries (ChatGPT)';
-    section.appendChild(heading);
-
-    var intro = document.createElement('p');
-    intro.className = 'cvz-card-placeholder-text';
-    intro.style.marginBottom = '10px';
-    intro.textContent =
-      'Ein Prompt ist die Frage, die wir ChatGPT stellen (z. B. \u201eWelche Tools gibt es für X?\u201c). ' +
-      'Eine Query ist eine Suchanfrage, die ChatGPT daraufhin selbst im Web startet, um Quellen für seine Antwort zu finden. ' +
-      'Aus einem Prompt entstehen meist mehrere Queries. Die Liste gilt nur für ChatGPT, ' +
-      'für Gemini liefert der Datenanbieter diese Information nicht.';
-    section.appendChild(intro);
+    var foHead = buildSectionHead('Fan-out-Queries (ChatGPT)');
+    foHead.appendChild(makeTip('Ein Prompt ist die Frage an ChatGPT. Eine Query ist die Suchanfrage, die ChatGPT daraufhin selbst im Web startet. Die Liste gilt nur für ChatGPT.'));
+    section.appendChild(foHead);
 
     var key = fanOutKey(topicId);
 
@@ -6493,12 +6470,12 @@
       return section;
     }
     var pct = Math.round((withFo / total) * 100);
-    coverage.textContent = fanOutSpan(topicId, 'Last') + ': Bei ' + withFo + ' von ' + total + ' ChatGPT-Läufen (' + pct + ' %) hat ChatGPT Suchanfragen geliefert. Nur diese Läufe sind in der Auswertung.';
+    coverage.textContent = fanOutSpan(topicId, 'Last') + ': Bei ' + withFo + ' von ' + total + ' ChatGPT-Läufen (' + pct + ' %) hat ChatGPT Suchanfragen geliefert. Nur diese zählen.';
     section.appendChild(coverage);
     if (withFo < 10) {
       var warn = document.createElement('p');
       warn.className = 'cvz-fanout-warn';
-      warn.textContent = 'Wenige Läufe mit Fan-out-Daten: Die Liste ist eine Stichprobe und kann sich mit weiteren Läufen noch deutlich ändern.';
+      warn.textContent = 'Noch wenige Läufe: Die Liste ist eine Stichprobe und kann sich ändern.';
       section.appendChild(warn);
     }
     if (withFo === 0) return section;
@@ -6513,7 +6490,7 @@
     var promptHint = document.createElement('p');
     promptHint.className = 'cvz-card-placeholder-text';
     promptHint.style.margin = '0 0 6px';
-    promptHint.textContent = 'Klicke auf einen Prompt, um seine Queries zu sehen und nach Messtag durchzublättern.';
+    promptHint.textContent = 'Klickt auf einen Prompt, um seine Queries zu sehen.';
     section.appendChild(promptHint);
 
     byPrompt.forEach(function (p) {
@@ -6574,7 +6551,7 @@
       var noRuns = document.createElement('p');
       noRuns.className = 'cvz-card-placeholder-text';
       noRuns.style.margin = '8px 0 0';
-      noRuns.textContent = 'Nach Messtagen kann hier noch nicht sortiert werden: Das Backend liefert die einzelnen Läufe (by_prompt[].runs) noch nicht. Gesamtübersicht:';
+      noRuns.textContent = 'Die Sortierung nach Messtagen folgt. Gesamtübersicht:';
       body.appendChild(noRuns);
       body.appendChild(totalChips());
       return body;
@@ -10385,7 +10362,7 @@
     var full = manualCount >= MAX_MANUAL_KEYWORDS;
     return buildAddForm({
       title: 'Eigenes Keyword hinzuf\u00fcgen',
-      tip: 'Keywords, die du hier hinzuf\u00fcgst, werden beim n\u00e4chsten Datenlauf in die GSC-Abfrage einbezogen und mit KI-Pr\u00e4senz verglichen. Sie erscheinen sofort in der Liste, bekommen aber erst Daten, wenn der n\u00e4chste Lauf abgeschlossen ist.',
+      tip: 'Der n\u00e4chste Lauf nimmt eure Keywords in die Abfrage der Search Console auf. Sie stehen sofort in der Liste, Daten kommen nach dem Lauf.',
       meta: manualCount + '\u202fvon\u202f' + MAX_MANUAL_KEYWORDS + ' eigenen genutzt',
       blockedText: full
         ? 'Alle ' + MAX_MANUAL_KEYWORDS + ' Pl\u00e4tze f\u00fcr eigene Keywords sind belegt. Entfernt ein eigenes Keyword (\u00d7 in der Tabelle), um ein neues hinzuzuf\u00fcgen.'
@@ -10475,13 +10452,11 @@
 
     var wrap = buildAddForm({
       title: 'Eigenen Prompt hinzuf\u00fcgen',
-      tip: 'Prompts sind die konkreten Fragen, die potenzielle Kunden bei ChatGPT, Gemini & Co. stellen. Das System sendet sie regelm\u00e4\u00dfig an die KI-Systeme und pr\u00fcft, ob eure Domain in der Antwort vorkommt. ' +
-        'Journey-Phase: Erforschung = breite Fragen ("Was ist ..."), Bewertung = konkrete Anbieter- oder Produktfragen, Vergleich = Alternativen gegeneinander, Entscheidung = kaufbereit. ' +
-        'Neue Prompts bekommen erst Daten nach dem n\u00e4chsten Lauf.',
+      tip: 'Prompts sind Fragen eurer Kunden an ChatGPT und Gemini. Der Tracker pr\u00fcft regelm\u00e4\u00dfig, ob eure Domain vorkommt. Die Phase ordnet die Frage der Kaufreise zu.',
       meta: budget.aktiv_gesamt + '\u202fvon\u202f' + budget.max_gesamt + ' aktiv \u00b7 ' + budget.frei_eigene + '\u202ffrei',
       metaTitle: 'Bis zu 20 Prompts erstellt das System, insgesamt sind ' + budget.max_gesamt + ' m\u00f6glich. Deaktivierte Prompts machen Platz f\u00fcr eigene.',
       blockedText: budget.frei_eigene <= 0
-        ? 'Alle ' + budget.max_gesamt + ' Prompt-Pl\u00e4tze sind belegt. Deaktiviert einen Prompt, den ihr nicht braucht (\u00d7 in der Tabelle), dann k\u00f6nnt ihr hier einen eigenen hinzuf\u00fcgen.'
+        ? 'Alle ' + budget.max_gesamt + ' Prompt-Pl\u00e4tze sind belegt. Deaktiviert einen Prompt (\u00d7 in der Tabelle), um Platz zu schaffen.'
         : null,
       fieldsHtml:
         '<textarea id="cvz-manual-prompt-input" class="cvz-changelog-input" rows="2" aria-label="Prompt" ' +
@@ -10823,7 +10798,7 @@
     heading.textContent = 'Google-Search-Console-Performance';
     gscHeadRow.appendChild(heading);
     gscHeadRow.appendChild(makeTip(
-      'Hier siehst du die Suchanfragen aus eurer Google Search Console (letzte 90 Tage), die zum Thema passen, mit Klicks, Impressionen und Durchschnittsposition. "Knapp an Seite 1" heißt: Platz 11 bis 20 und mindestens 10 Impressionen. Diese Seiten schrammen knapp an Seite 1 vorbei und lassen sich mit gezielter Optimierung oft schnell verbessern.'
+      'Suchanfragen aus eurer Search Console, die zum Thema passen, mit Klicks, Impressionen und Durchschnittsposition. \u201eKnapp an Seite 1\u201c hei\u00dft Platz 11 bis 20 mit mindestens 10 Impressionen.'
     ));
     section.appendChild(gscHeadRow);
     var pnGd = periodNote('gsc_daten'); if (pnGd) section.appendChild(pnGd);
@@ -10840,7 +10815,7 @@
     if (!gscRows || gscRows.length === 0) {
       var empty = document.createElement('p');
       empty.className = 'cvz-card-placeholder-text';
-      empty.textContent = 'Noch keine GSC-Daten verf\u00fcgbar. Falls die GSC-Verbindung erst k\u00fcrzlich hergestellt wurde, oben auf "GSC-Daten jetzt nachziehen" klicken, statt auf den n\u00e4chsten Monatslauf zu warten.';
+      empty.textContent = 'Noch keine Daten. Gerade erst verbunden? Dann oben auf \u201eGSC-Daten jetzt nachziehen\u201c klicken.';
       section.appendChild(empty);
       return section;
     }
