@@ -192,7 +192,7 @@
         "schwach": "Ein CRM lohnt sich."
       },
       "asset": {
-        "frage": "Was belegt die Geschichte? Wähle zuerst die Art, beschreibe es danach.",
+        "frage": "Was zeigt die Geschichte? Wähle zuerst die Art, beschreibe es danach.",
         "gut": "Eigene Zahl: Angebotsdaten aus 90 Tagen vor und nach der Einführung, Export liegt vor.",
         "schwach": "Der Kunde war zufrieden."
       }
