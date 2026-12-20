@@ -1885,7 +1885,7 @@
     'journey':       { eyebrow: 'Journey', q: 'Wie präsent seid ihr im Kaufprozess?',
                        tip: 'Eure Zielgruppe fragt in jeder Phase anders. Hier seht ihr, wo ihr in den Antworten vorkommt und wo andere den Platz haben.' },
     'wettbewerb':    { eyebrow: 'Wettbewerb', q: 'Wer besetzt euren Platz in den Antworten?',
-                       lead: 'Welche Anbieter und Quellen ChatGPT und Gemini statt euch nennen, wie oft und bei welchen Fragen.' },
+                       tip: 'ChatGPT und Gemini nennen oft andere Anbieter als euch. Hier seht ihr, welche, wie oft und bei welchen Fragen.' },
     // GEÄNDERT (14.11.2026): Aktionsplan und Verlauf sind ein Tab.
     'massnahmen':    { eyebrow: 'Maßnahmen', q: 'Was tut ihr, und was hat es gebracht?',
                        lead: 'Oben die Entwicklung mit euren umgesetzten Maßnahmen im Zeitverlauf. Darunter der Plan: Vorschläge und eigene Maßnahmen, und was sie bewirkt haben.' },
@@ -7438,7 +7438,7 @@
     toggleBtn.textContent = (isOpen ? '\u2212 ' : '+ ') + 'Wettbewerber bearbeiten (' + activeDomains.length + ' aktiv)';
     competitorToggleRow.appendChild(toggleBtn);
     competitorToggleRow.appendChild(makeTip(
-      'Wettbewerber-Domains, die du hier eintr\u00e4gst, werden f\u00fcr den hochpriorit\u00e4ren Alert \u201eWettbewerber \u00fcberholt euch\u201c genutzt und in den Quellen im Tab \u201eWettbewerb\u201c als Wettbewerber markiert. Die Grafik \u201eSichtbarkeit im Wettbewerbsvergleich\u201c zeigt dagegen ALLE Domains, die KI-Systeme tats\u00e4chlich verlinkt haben, auch bisher nicht best\u00e4tigte. Bereits verlinkte Domains werden als Vorschl\u00e4ge angezeigt.'
+      'Bereits verlinkte Domains erscheinen als Vorschl\u00e4ge. Eigene Domains k\u00f6nnt ihr unten hinzuf\u00fcgen.'
     ));
     section.appendChild(competitorToggleRow);
 
@@ -7470,7 +7470,7 @@
     if (allDomains.length === 0) {
       var empty = document.createElement('p');
       empty.className = 'cvz-card-placeholder-text';
-      empty.textContent = 'Noch keine Vorschl\u00e4ge und keine aktiven Wettbewerber. F\u00fcge unten eine eigene Domain hinzu.';
+      empty.textContent = 'Noch keine Vorschl\u00e4ge und keine aktiven Wettbewerber. F\u00fcgt unten eine Domain hinzu.';
       section.appendChild(empty);
     } else {
       var chipList = document.createElement('div');
@@ -7503,10 +7503,7 @@
     var dataWindowNote = document.createElement('p');
     dataWindowNote.className = 'cvz-card-placeholder-text';
     dataWindowNote.style.marginTop = '8px';
-    dataWindowNote.textContent =
-      'Hinweis: Eine neu hinzugef\u00fcgte Domain zeigt hier nur Daten, wenn sie in bisherigen L\u00e4ufen bereits ' +
-      'verlinkt wurde. Wurde sie bisher nie verlinkt, erscheint sie erst ab dem n\u00e4chsten Datenlauf, in dem das ' +
-      'tats\u00e4chlich passiert, nicht sofort nach dem Speichern.';
+    dataWindowNote.textContent = 'Neue Domains zeigen Daten erst, wenn ein Lauf sie als Quelle verlinkt sieht.';
     section.appendChild(dataWindowNote);
 
     // Speichern nur bei echter \u00c4nderung (Reihenfolge, www. und Schreibweise z\u00e4hlen nicht), sonst rechnet der Server
@@ -11802,10 +11799,8 @@
     heading.textContent = 'Quellen nach Frage, Phase und Rolle';   // GEÄNDERT (24.11.2026), vorher "Wer wird verlinkt?"
     headRow.appendChild(heading);
     headRow.appendChild(makeTip(
-      'Zeigt, welche Domains in den KI-Antworten ' + winp('ofLast', dashWindowDays(dashData)) + ' als Quelle auftauchen, und bei welchen Fragen und Rollen. ' +
-      'Die Hauptzahl ist der Anteil aller Antworten, in denen die Domain verlinkt wurde. ' +
-      'Darunter steht, bei wie vielen Fragen das mindestens einmal passiert ist. Eine Frage zählt dort schon bei einer einzigen Verlinkung. ' +
-      'Zeile anklicken, um die Fragen dahinter zu sehen. Fragen mit "Ihr: nicht verlinkt" sind die konkreten Content-Lücken.'
+      'Zeigt, welche Domains als Quelle auftauchen, je Frage, Phase und Rolle. Die große Zahl ist der Anteil der Antworten mit Link. ' +
+      'Ein Klick auf eine Zeile zeigt die Fragen, „nicht verlinkt“ markiert Lücken.'
     ));
     section.appendChild(headRow);
 
@@ -11840,8 +11835,7 @@
 
     var scoped = smFilterRows(model, phase, roleKey);
     if (!scoped.length) {
-      html += '<p class="cvz-card-placeholder-text">Für diese Kombination aus Phase und Rolle gibt es keine gemessenen Fragen. ' +
-        'Auswahl ändern oder unter "Sichtbarkeit je Rolle" einen Prompt ergänzen.</p>';
+      html += '<p class="cvz-card-placeholder-text">Keine gemessenen Fragen für diese Phase und Rolle.</p>';
       var emptyBox = document.createElement('div');
       emptyBox.innerHTML = html;
       section.appendChild(emptyBox);
@@ -11936,8 +11930,7 @@
     if (!agg.length) {
       html += '<p class="cvz-card-placeholder-text" style="margin-top:10px;">In dieser Auswahl wurden keine fremden Domains verlinkt.</p>';
     }
-    html += '<p class="cvz-sm-foot">Zeitraum: ' + escapeHtml(winp('last', (dashData && dashData.prompt_source_matrix_window_days) || dashWindowDays(dashData))) + ', Kanal: ' + escapeHtml(activeChannelLabel()) + '. Typ, Zusammenfassung und Differenzierung ' +
-      'liegen nur für die meistverlinkten Domains je Phase vor.</p>';
+    html += '<p class="cvz-sm-foot">Typ und Zusammenfassung gibt es nur für die meistverlinkten Domains je Phase.</p>';
 
     var box = document.createElement('div');
     box.innerHTML = html;
@@ -15478,9 +15471,8 @@
     heading.textContent = 'Präsenz in den KI-Antworten';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Präsent heißt: Eure Marke wird in der Antwort genannt oder eure Domain als Quelle verlinkt. Gezählt wird je Antwort. ' +
-      'Genannt: Die Marke steht im Antworttext. Als Quelle verlinkt: Die Domain steht unter den Quellen der Antwort. ' +
-      'Im Text verlinkt: Der Link steht direkt im Antworttext, nicht nur am Rand.'
+      'Präsent heißt: Marke genannt oder Domain als Quelle verlinkt. Gezählt wird je Antwort. ' +
+      'Der Anteil gilt nur unter euren beobachteten Marken.'
     ));
     section.appendChild(head);
     var sub = document.createElement('p');
@@ -15492,8 +15484,7 @@
     if (bp.recompute_pending > 0) {
       var pend = document.createElement('p');
       pend.className = 'cvz-sov-pending';
-      pend.textContent = 'Die Markenerkennung wird gerade für ' + bp.recompute_pending + ' ältere Antworten neu berechnet. ' +
-        'Bis dahin können die Werte noch schwanken. Lade die Seite in ein paar Minuten neu.';
+      pend.textContent = 'Markenerkennung läuft für ' + bp.recompute_pending + ' ältere Antworten neu, Werte schwanken noch.';
       section.appendChild(pend);
     }
 
@@ -15581,8 +15572,9 @@
       });
       html += '</tbody></table></div>';
       var hiddenComps = (slice.brands || []).filter(function (b) { return !b.own && !b.present; }).map(function (b) { return b.domain; });
-      html += '<p class="cvz-chart-caption">' + (hiddenComps.length ? escapeHtml(hiddenComps.join(', ')) + (hiddenComps.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor. ' : '') +
-        'Der Anteil gilt nur unter euren beobachteten Marken und ändert sich, wenn ihr die Wettbewerberliste ändert. Die Präsenz nicht.</p>';
+      if (hiddenComps.length) {
+        html += '<p class="cvz-chart-caption">' + escapeHtml(hiddenComps.join(', ')) + (hiddenComps.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor.</p>';
+      }
       var tableBox = document.createElement('div');
       tableBox.innerHTML = html;
       section.appendChild(tableBox);
@@ -15594,19 +15586,19 @@
       un.className = 'cvz-sov-untracked';
       un.innerHTML = '<b>Häufig genannt, aber nicht beobachtet:</b> ' + untracked.map(function (u) {
         return escapeHtml(u.name) + ' (' + fmtPct(u.rate) + ' der ChatGPT-Antworten)';
-      }).join(', ') + '. Diese Marken fehlen im Anteil oben. Sind es Wettbewerber, fügt sie unten unter „Beobachtete Wettbewerber“ hinzu.';
+      }).join(', ') + '. Sie fehlen im Anteil, ergänzt sie unter „Beobachtete Wettbewerber“.';
       section.appendChild(un);
     }
 
     var trend = renderCompetitorRolling(topicId, dashData, detail);
     if (trend) section.appendChild(trend);
 
-    var notes = ['Gezählt wird je Antwort. Eine Antwort kann eine Marke nennen und als Quelle verlinken, dann zählt sie bei beiden, in der Präsenz aber nur einmal.'];
-    if (ch !== 'chat_gpt') notes.push('„In der Suche gefunden“ sehen wir nur bei ChatGPT, Gemini zeigt seine Suchergebnisse nicht.');
-    var foot = document.createElement('p');
-    foot.className = 'cvz-bp-foot';
-    foot.textContent = notes.join(' ');
-    section.appendChild(foot);
+    if (ch !== 'chat_gpt') {
+      var foot = document.createElement('p');
+      foot.className = 'cvz-bp-foot';
+      foot.textContent = '„In der Suche gefunden“ gibt es nur bei ChatGPT, Gemini zeigt keine Suchergebnisse.';
+      section.appendChild(foot);
+    }
 
     // NEU (24.11.2026): Begriffe zum Aufklappen
     var gl = document.createElement('details');
@@ -17087,8 +17079,16 @@
     section.className = 'cvz-section cvz-vf';
     var label = document.createElement('p');
     label.className = 'cvz-section-label';
-    label.textContent = 'Meistverlinkte Quellen';   // GEÄNDERT (24.11.2026), vorher "Sichtbarkeitsfeld"
-    section.appendChild(label);
+    label.textContent = 'Meistverlinkte Quellen';
+    var labelRow = document.createElement('div');
+    labelRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;';
+    label.style.margin = '0';
+    labelRow.appendChild(label);
+    labelRow.appendChild(makeTip(
+      'Alle Domains, die als Quelle verlinkt werden, auch Ratgeber und Medien. Pfeile vergleichen mit dem Zeitraum davor. ' +
+      'Sie erscheinen nur bei Veränderungen über der normalen Schwankung.'
+    ));
+    section.appendChild(labelRow);
     if (!total) {
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
@@ -17100,10 +17100,8 @@
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '14px';
     var boxes = Math.min(total, VF_MAX_BOXES);
-    sub.textContent = (boxes === total ? 'Ein Kästchen je Antwort' : 'Jedes Kästchen steht für etwa ' + fmtNum1(total / boxes) + ' Antworten') +
-      ' (' + total + ' Antworten, ' + winp('last', vf.window_days) + ', ' + activeChannelLabel() + '). Alle Domains, die als Quelle verlinkt werden, auch Ratgeber und Medien. Ausgefüllt heißt: in dieser Antwort als Quelle verlinkt. ' +
-      'Gelb: von euch beobachtete Wettbewerber.' +
-      (vf.own_trend ? ' Pfeile vergleichen mit ' + winp('prev', vf.window_days) + ' und erscheinen nur bei einer Veränderung, die größer ist als die normale Schwankung.' : '');
+    sub.textContent = (boxes === total ? 'Ein Kästchen je Antwort' : 'Ein Kästchen je ' + fmtNum1(total / boxes) + ' Antworten') +
+      ', ausgefüllt = als Quelle verlinkt, gelb = Wettbewerber.';
     section.appendChild(sub);
 
     function bar(n, isComp) {
@@ -17177,7 +17175,7 @@
     if (vf.other_count) {
       var more = document.createElement('p');
       more.className = 'cvz-chart-caption';
-      more.textContent = 'Daneben wurden ' + vf.other_count + ' weitere Domains als Quelle verlinkt. Details pro Frage weiter unten unter „Quellen nach Frage, Phase und Rolle“.';
+      more.textContent = 'Dazu kommen ' + vf.other_count + ' weitere Domains, Details unter „Quellen nach Frage, Phase und Rolle“.';
       section.appendChild(more);
     }
     return section;
@@ -17209,16 +17207,15 @@
     heading.textContent = 'Welche Seiten der Wettbewerber werden verlinkt?';
     head.appendChild(heading);
     head.appendChild(makeTip(
-      'Gezählt wird je Antwort ' + winp('ofLast', cp.window_days) + ': In wie vielen Antworten hat die KI die Seite als Quelle verlinkt. ' +
-      'Über die Phase seht ihr, mit welchen Inhalten eure Wettbewerber in einer Kaufphase sichtbar sind. ' +
-      'Das zeigt, welche Seitentypen und Themen bei euch noch fehlen könnten.'
+      'Gezählt wird je Antwort: wie oft die KI die Seite als Quelle verlinkt hat. ' +
+      'Die Phase zeigt, womit Wettbewerber in einer Kaufphase sichtbar sind. So seht ihr, welche Seitentypen bei euch fehlen könnten.'
     ));
     section.appendChild(head);
 
     var sub = document.createElement('p');
     sub.className = 'cvz-card-placeholder-text';
     sub.style.marginBottom = '8px';
-    sub.textContent = 'Beobachtete Wettbewerber, ' + winp('last', cp.window_days) + ' (' + activeChannelLabel() + ').';
+    sub.textContent = 'Beobachtete Wettbewerber, ' + activeChannelLabel() + '.';
     section.appendChild(sub);
 
     var chips = document.createElement('div');
@@ -17251,8 +17248,8 @@
       none.textContent = !runsTotal
         ? 'Für diese Auswahl liegen noch keine Antworten vor.' + outageSuffix(visibleChannels())
         : (phase === 'total'
-          ? 'In ' + runsTotal + ' Antworten hat keine KI eine Seite eurer beobachteten Wettbewerber verlinkt.'
-          : 'In der Phase ' + PHASE_LABELS[phase] + ' (' + runsTotal + ' Antworten) hat keine KI eine Seite eurer beobachteten Wettbewerber verlinkt.');
+          ? 'In ' + runsTotal + ' Antworten wurde keine Seite eurer Wettbewerber verlinkt.'
+          : 'In der Phase ' + PHASE_LABELS[phase] + ' (' + runsTotal + ' Antworten) wurde keine Wettbewerber-Seite verlinkt.');
       section.appendChild(none);
       return section;
     }
@@ -17295,15 +17292,14 @@
     // GEÄNDERT (15.11.2026): Seit ai_runs.cited_urls zählen alle verlinkten Seiten einer Antwort.
     // Ältere Antworten werden nachgerechnet, bis dahin nur die erste Seite je Wettbewerber.
     if (cp.runs_all_urls === undefined) {
-      notes.push('Verlinkt eine Antwort mehrere Seiten desselben Wettbewerbers, zählt nur die erste.');
+      notes.push('Je Antwort und Wettbewerber zählt nur die erste Seite.');
     } else {
       var fullRuns = ((cp.runs_all_urls || {})[ch] || {})[phase] || 0;
       if (fullRuns < runsTotal) {
-        notes.push('Für ' + (runsTotal - fullRuns) + ' von ' + runsTotal + ' Antworten zählt bisher nur die erste verlinkte Seite je Wettbewerber, sie werden gerade nachgerechnet.');
+        notes.push('Bei ' + (runsTotal - fullRuns) + ' von ' + runsTotal + ' Antworten zählt nur die erste Seite je Wettbewerber, Nachrechnen läuft.');
       }
     }
     if (phase === 'total') notes.push('Fragen ohne Phase zählen nur unter „Alle Phasen“.');
-    notes.push('Neu hinzugefügte Wettbewerber erscheinen auch für ältere Antworten, sobald sie beobachtet werden.');
     foot.textContent = notes.join(' ');
     section.appendChild(foot);
     return section;
@@ -17501,16 +17497,15 @@
     compManageWrap.style.cssText = 'margin-top:28px;padding-top:20px;border-top:1px solid var(--cvz-border,#30363d);';
     var compManageHeading = document.createElement('p');
     compManageHeading.className = 'cvz-section-label';
+    compManageHeading.style.margin = '0';
     compManageHeading.textContent = 'Beobachtete Wettbewerber';
-    compManageWrap.appendChild(compManageHeading);
-    var compManageSub = document.createElement('p');
-    compManageSub.className = 'cvz-card-placeholder-text';
-    compManageSub.style.marginBottom = '10px';
-    compManageSub.textContent =
-      'Diese Domains steuern den Alert „Wettbewerber überholt euch“ ' +
-      'und werden in den Quellen oben als Wettbewerber markiert. ' +
-      'Der Wettbewerbsvergleich oben zeigt davon unabhängig alle KI-verlinkten Domains.';
-    compManageWrap.appendChild(compManageSub);
+    var compManageHead = document.createElement('div');
+    compManageHead.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;';
+    compManageHead.appendChild(compManageHeading);
+    compManageHead.appendChild(makeTip(
+      'Diese Domains steuern den Alert „Wettbewerber überholt euch“. In den Quellen sind sie als Wettbewerber markiert.'
+    ));
+    compManageWrap.appendChild(compManageHead);
     var suggestionStepNotice = renderStepNotice(detail, ['competitor_suggestions']);
     if (suggestionStepNotice) compManageWrap.appendChild(suggestionStepNotice);
     compManageWrap.appendChild(renderCompetitorManageSection(detail, topicId));
