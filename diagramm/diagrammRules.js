@@ -113,7 +113,7 @@
     return pruefeNeueKante(daten);
   }
 
-  // AK-8 und AK-9
+  // AK-8 und AK-9. Hängt die Seite schon unter einer anderen, wird sie umgehängt (umhaengen und alt im Ergebnis).
   function pruefeUnterseite(daten, id, eltern) {
     var seite = finde(daten, id);
     var ziel = finde(daten, eltern);
@@ -121,8 +121,12 @@
     if (seite.art === 'topic') return nein('Das Topic ist immer die oberste Ebene und lässt sich nicht unterordnen.');
     if (id === eltern) return nein('Eine Seite kann nicht unter sich selbst hängen.');
     if (nachfahren(daten, id)[eltern]) return nein('Eine Seite kann nicht unter ihrer eigenen Unterseite hängen.');
-    if (elternVon(daten, id) !== null) return nein('Diese Seite hat schon eine übergeordnete Seite. Entferne zuerst die bestehende Zuordnung.');
-    return pruefeNeueKante(daten);
+    var alt = elternVon(daten, id);
+    if (alt === eltern) return nein('Diese Seite hängt schon dort.');
+    // Umhängen: die alte Zuordnung fällt weg, es kommt keine Linie dazu, also zählt die Grenze nicht.
+    if (alt !== null) return { ok: true, grund: '', umhaengen: true, alt: alt };
+    var grenze = pruefeNeueKante(daten);
+    return grenze.ok ? { ok: true, grund: '', umhaengen: false, alt: null } : grenze;
   }
 
   // AK-9
