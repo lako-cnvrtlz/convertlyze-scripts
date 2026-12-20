@@ -1882,8 +1882,8 @@
                            winp('inLast', dashWindowDays(state.dashboardDataCache[state.activeTopicId])) +
                            ' verlinken, und wo die größten Chancen liegen.';
                        } },
-    'journey':       { eyebrow: 'Journey', q: 'In welcher Phase der Kaufentscheidung fehlt ihr?',
-                       lead: 'Eure Zielgruppe fragt in jeder Phase anders. Hier seht ihr, wo ihr in den Antworten vorkommt und wo andere den Platz haben.' },
+    'journey':       { eyebrow: 'Journey', q: 'Wie präsent seid ihr im Kaufprozess?',
+                       tip: 'Eure Zielgruppe fragt in jeder Phase anders. Hier seht ihr, wo ihr in den Antworten vorkommt und wo andere den Platz haben.' },
     'wettbewerb':    { eyebrow: 'Wettbewerb', q: 'Wer besetzt euren Platz in den Antworten?',
                        lead: 'Welche Anbieter und Quellen ChatGPT und Gemini statt euch nennen, wie oft und bei welchen Fragen.' },
     // GEÄNDERT (14.11.2026): Aktionsplan und Verlauf sind ein Tab.
@@ -1910,12 +1910,13 @@
     if (!cfg) return null;
     var el = document.createElement('div');
     el.className = 'cvz-tab-intro';
-    // GEÄNDERT (09.11.2026): lead darf eine Funktion sein (Text hängt vom gewählten Zeitraum ab).
+    // lead darf eine Funktion sein. Ein tip steht im Fragezeichen neben der Frage, dann gibt es keinen Absatz darunter.
     var leadText = typeof cfg.lead === 'function' ? cfg.lead() : cfg.lead;
     el.innerHTML =
       '<p class="cvz-tab-intro-eyebrow">' + escapeHtml(cfg.eyebrow) + '</p>' +
       '<h2 class="cvz-tab-intro-q">' + escapeHtml(cfg.q) + '</h2>' +
       (leadText ? '<p class="cvz-tab-intro-lead">' + escapeHtml(leadText) + '</p>' : '');
+    if (cfg.tip) el.querySelector('.cvz-tab-intro-q').appendChild(makeTip(cfg.tip));
     return el;
   }
 
@@ -14810,12 +14811,9 @@
     var heading = document.createElement('p');
     heading.className = 'cvz-section-label';
     heading.textContent = 'Marken je Phase';
+    heading.style.cssText = 'display:flex;align-items:center;';
+    heading.appendChild(makeTip('Wie viele Marken die Antworten je Phase nennen. Verlinkte Anbieter sind genannt oder nur Wissensquelle. Gezählt werden Unternehmen und Produkte, keine Medien oder Verzeichnisse.'));
     section.appendChild(heading);
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '12px';
-    sub.textContent = 'Wie viele Marken die KI-Antworten je Phase nennen, und ob verlinkte Anbieter auch genannt oder nur als Wissensquelle genutzt werden.';
-    section.appendChild(sub);
 
     // Bei "Gesamt" zwei Buttons (ChatGPT, Gemini) und eine Karte statt zweier Karten untereinander.
     var allChannels = activeChannel() === 'all';
@@ -14856,14 +14854,14 @@
       section.appendChild(bpSwitch);
     }
     var bpChg = jc.period_changes && jc.period_changes.brand_phases;
-    sub.insertAdjacentHTML('beforeend', ' ' + periodNoCompare(dashData, bpChg));
+    var noCompareHtml = periodNoCompare(dashData, bpChg);
+    if (noCompareHtml) { var sub = document.createElement('p'); sub.className = 'cvz-card-placeholder-text'; sub.style.marginBottom = '12px'; sub.innerHTML = noCompareHtml; section.insertBefore(sub, heading.nextSibling); }
     channels.forEach(function (ch) { section.appendChild(renderBrandPhaseChannel(ch, bp.by_channel[ch], bpChg && bpChg[ch])); });
 
     var note = document.createElement('p');
     note.className = 'cvz-card-placeholder-text';
     note.style.cssText = 'font-size:11px;margin-top:4px;';
-    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche, ' + winp('last', bp.window_days || dashWindowDays(dashData)) +
-      '. Als Anbieter zählen Unternehmen und Produkte aus dem Thema, keine Behörden, Medien oder Verzeichnisse.';
+    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche.';
     section.appendChild(note);
     return section;
   }
@@ -14927,13 +14925,10 @@
     heading.textContent = 'Verlinkte Content-Typen pro Phase';
     section.appendChild(heading);
 
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '14px';
-    sub.textContent = links
-      ? 'Welche Arten von Inhalten KI-Systeme in der jeweiligen Journey-Phase verlinken (Anteil an allen Verlinkungen, ohne deine eigene Domain). Zeigt, welches Format du für eine Phase brauchst. Wo die KI im Schnitt kaum verlinkt, bringt Content für Zitierungen wenig.'
-      : 'Welche Arten von Inhalten KI-Systeme in der jeweiligen Journey-Phase verlinken (Anteil an allen Verlinkungen der erfassten Domains, inkl. Wettbewerber). Zeigt, welches Format ihr für eine Phase braucht.';
-    section.appendChild(sub);
+    heading.style.cssText = 'display:flex;align-items:center;';
+    heading.appendChild(makeTip(links
+      ? 'Welche Inhalte KI-Systeme je Phase verlinken, ohne eure Domain. Zeigt, welches Format ihr für eine Phase braucht. Wo kaum verlinkt wird, bringt Content wenig.'
+      : 'Welche Inhalte KI-Systeme je Phase verlinken, auch von Wettbewerbern. Zeigt, welches Format ihr für eine Phase braucht.'));
 
     var legend = document.createElement('div');
     legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;';
@@ -16712,7 +16707,7 @@
   // =========================================================================
 
   var JOURNEY_SECTION_TIP =
-    'Zeigt, wie oft KI-Antworten eure Domain verlinken, getrennt nach Kaufphase und KI-Kanal. ' +
+    'Zeigt, wie oft KI-Antworten eure Domain verlinken, getrennt nach Kaufphase und KI-Kanal. Pfeile markieren nur echte Veränderungen. ' +
     'Hohe Werte in Vergleich und Entscheidung sind am wertvollsten, weil Käufer dort ihre Shortlist bilden. ' +
     'Niedrige Werte zeigen, in welcher Phase Käufer andere Quellen lesen als eure: Dort setzt der Maßnahmenplan an. ' +
     'Google AI Overviews stammen aus der Google-Prüfung der Keywords (monatlich, die wichtigsten Keywords zusätzlich wöchentlich) und werden deshalb als Anzahl statt in Prozent gezeigt.';
@@ -17180,6 +17175,9 @@
     return box;
   }
 
+  // Der Zeitraum steht in der Zeitraumleiste. Nur wenn die Karten davon abweichen, steht ein kurzer Hinweis da.
+  function phaseSectionHint(jc, data) { return jc && data.window_mode === 'since_start' ? 'Seit Start, ohne Vergleich, deshalb keine Pfeile.' : ''; }
+
   function renderJourneyPhaseSection(data, detail) {
     var jc = data.journey_comparison || null;
     var cfg = {
@@ -17203,17 +17201,8 @@
     headRow.appendChild(makeTip(JOURNEY_SECTION_TIP));
     section.appendChild(headRow);
 
-    var sub = document.createElement('p');
-    sub.className = 'cvz-card-placeholder-text';
-    sub.style.marginBottom = '12px';
-    sub.textContent = (jc && data.window_mode === 'since_start')
-      ? 'Wie oft eure Domain in KI-Antworten verlinkt wird: seit Start (' + cfg.windowDays +
-        ' Tage). Einen Vergleich mit einem Zeitraum davor gibt es nicht, deshalb keine Pfeile.'
-      : jc
-      ? 'Wie oft eure Domain in KI-Antworten verlinkt wird: ' + winp('last', cfg.windowDays) +
-        ', verglichen mit ' + winp('prev', cfg.windowDays) + '. Pfeile markieren echte Veränderungen.'
-      : 'Wie oft eure Domain in KI-Antworten verlinkt wird (' + winp('last', dashWindowDays(data)) + ').';
-    section.appendChild(sub);
+    var phaseHint = phaseSectionHint(jc, data);
+    if (phaseHint) { var sub = document.createElement('p'); sub.className = 'cvz-card-placeholder-text'; sub.style.marginBottom = '12px'; sub.textContent = phaseHint; section.appendChild(sub); }
 
     var grid = document.createElement('div');
     grid.className = 'cvz-journey-phase-grid';
