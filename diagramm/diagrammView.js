@@ -71,7 +71,7 @@
     var h = handler || {};
     S.einfuegen(document);
 
-    var zustand = { daten: { knoten: [], kanten: [] }, ansicht: { k: 1, x: 0, y: 0 }, auswahl: null, linie: null, vollbild: false, hatteKnoten: false, ziehen: null, ziehenBewegt: false };
+    var zustand = { daten: { knoten: [], kanten: [] }, ansicht: { k: 1, x: 0, y: 0 }, auswahl: null, linie: null, vollbild: false, hatteKnoten: false, ziehen: null, ziehenBewegt: false, angefasst: false, passMass: null };
     var groesse = (optionen && optionen.groesse) || { breite: 800, hoehe: 500 };
 
     var root = htmlEl('div', { 'class': 'cvz-dg', 'data-diagramm': '1', tabindex: '-1' });
@@ -110,6 +110,7 @@
     }
 
     function zoomUm(faktor, px, py) {
+      zustand.angefasst = true;
       var a = zustand.ansicht;
       var nk = L.begrenzeZoom(a.k * faktor);
       var f = nk / a.k;
@@ -121,8 +122,19 @@
 
     function allesZeigen() {
       var layout = L.ordneAn(zustand.daten);
-      zustand.ansicht = L.einpassen(layout.box, flaecheGroesse());
+      var g = flaecheGroesse();
+      zustand.ansicht = L.einpassen(layout.box, g);
+      zustand.passMass = { breite: g.breite, hoehe: g.hoehe };
+      zustand.angefasst = false;
       ansichtAnwenden();
+    }
+
+    // Die Fläche ist beim ersten Zeichnen oft noch nicht eingebaut oder ändert später ihre Breite (Drehen, Fenster, Vollbild).
+    // Solange die Person den Ausschnitt nicht selbst verändert hat, wird er an die aktuelle Größe angepasst.
+    function nachpassen() {
+      if (!zustand.hatteKnoten || zustand.angefasst || !zustand.passMass) return;
+      var g = flaecheGroesse();
+      if (Math.abs(g.breite - zustand.passMass.breite) > 1 || Math.abs(g.hoehe - zustand.passMass.hoehe) > 1) allesZeigen();
     }
 
     function lokal(evt) {
@@ -246,6 +258,7 @@
       vollbildKnopf.textContent = an ? TEXTE.vollbildEnde : TEXTE.vollbild;
       vollbildKnopf.setAttribute('aria-label', an ? TEXTE.vollbildEnde : TEXTE.vollbild);
       if (!an) vollbildKnopf.focus();
+      nachpassen();
     }
 
     function onWheel(evt) {
@@ -268,6 +281,7 @@
       if (!z) return;
       var dx = evt.clientX - z.x, dy = evt.clientY - z.y;
       if (Math.abs(dx) + Math.abs(dy) > ZIEH_SCHWELLE) zustand.ziehenBewegt = true;
+      if (zustand.ziehenBewegt) zustand.angefasst = true;
       zustand.ansicht.x = z.ax + dx; zustand.ansicht.y = z.ay + dy;
       ansichtAnwenden();
     }
@@ -333,12 +347,19 @@
       if (zustand.linie && !linienIds[zustand.linie]) zustand.linie = null;
       zeichne();
       setzeMeldung(geprueft.fehler.length ? geprueft.fehler[0].text : '');
-      if (!zustand.hatteKnoten && geprueft.knoten.length > 0) { zustand.hatteKnoten = true; allesZeigen(); } else ansichtAnwenden();
+      if (!zustand.hatteKnoten && geprueft.knoten.length > 0) { zustand.hatteKnoten = true; allesZeigen(); } else { nachpassen(); ansichtAnwenden(); }
     }
 
     function zeigeHinweis(text) { setzeMeldung(text ? String(text) : ''); }
     function getAnsicht() { return { k: zustand.ansicht.k, x: zustand.ansicht.x, y: zustand.ansicht.y }; }
-    function zerstoeren() { if (root.parentNode) root.parentNode.removeChild(root); }
+    function zerstoeren() {
+      window.removeEventListener('resize', nachpassen);
+      window.removeEventListener('orientationchange', nachpassen);
+      if (root.parentNode) root.parentNode.removeChild(root);
+    }
+
+    window.addEventListener('resize', nachpassen);
+    window.addEventListener('orientationchange', nachpassen);
 
     ansichtAnwenden();
     return { setzeDaten: setzeDaten, zeigeHinweis: zeigeHinweis, getAnsicht: getAnsicht, zerstoeren: zerstoeren, wurzel: root };
