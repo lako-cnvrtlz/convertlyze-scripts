@@ -226,7 +226,13 @@
         }),
         button('Unternehmen löschen', 'delete-company', function () {
           var i = C.standImpact(stand);
-          ask('Das Unternehmen mit allen Topics löschen? Es verschwinden ' + plural(i.topics, 'Topic', 'Topics') + ', ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () { stand = C.newStand(); ui.selected = null; resetHist(); persist(); });
+          ask('Das Unternehmen mit allen Topics löschen? Es verschwinden ' + plural(i.topics, 'Topic', 'Topics') + ', ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () {
+            /* Der Eintrag im Browser wird entfernt, nicht durch einen leeren Stand ersetzt. Erst die nächste Eingabe legt wieder einen an. */
+            stand = C.newStand(); ui.selected = null; resetHist();
+            S.clear(storage, memberId);
+            ui.save = null;
+            render();
+          });
         }),
         field('JSON-Datei importieren', 'cvz-pl-import-file', file),
         ui.importError ? el('p', { 'data-role': 'import-error', role: 'alert', class: 'cvz-pl-error', text: ui.importError }) : null
