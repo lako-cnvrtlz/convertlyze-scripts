@@ -18,7 +18,7 @@
   var ZIEH_SCHWELLE = 4;
   var TEXTE = {
     hinweis: 'Hier erscheinen deine Seiten, sobald du welche angelegt hast.',
-    plus: 'Vergrößern', minus: 'Verkleinern', alles: 'Alles zeigen', vollbild: 'Vollbild', vollbildEnde: 'Vollbild beenden',
+    plus: 'Vergrößern', minus: 'Verkleinern', alles: 'Alles zeigen', vollbild: 'Vollbild', vollbildEnde: 'Vollbild beenden', briefing: 'Briefing',
     gruppe: 'Diagramm der Seitenstruktur',
     legende: { erforschung: 'Erforschung', bewertung: 'Bewertung', vergleich: 'Vergleich', entscheidung: 'Entscheidung', leer: 'Ohne Phase', hierarchie: 'Unterseite', link: 'Link' }
   };
@@ -95,6 +95,18 @@
     knopf('zoom-out', '-', TEXTE.minus);
     knopf('alles-zeigen', TEXTE.alles, TEXTE.alles);
     var vollbildKnopf = knopf('vollbild', TEXTE.vollbild, TEXTE.vollbild);
+    /* Der Knopf steht nur, solange eine Seite ausgewählt ist und der Planer den Wunsch entgegennimmt. */
+    var briefingKnopf = null;
+    function briefingKnopfAbgleichen() {
+      var soll = typeof h.briefingWunsch === 'function' && !!zustand.auswahl;
+      if (soll && !briefingKnopf) {
+        briefingKnopf = htmlEl('button', { type: 'button', 'class': 'cvz-dg-btn', 'data-action': 'briefing', 'aria-label': TEXTE.briefing }, TEXTE.briefing);
+        gruppeAnsicht.appendChild(briefingKnopf);
+      } else if (!soll && briefingKnopf) {
+        if (briefingKnopf.parentNode) briefingKnopf.parentNode.removeChild(briefingKnopf);
+        briefingKnopf = null;
+      }
+    }
     var legendeEl = htmlEl('div', { 'data-role': 'legende' });
     var meldungEl = null;
     var hinweisEl = null;
@@ -243,12 +255,14 @@
         if (el.getAttribute('data-node') === id) el.setAttribute('data-selected', '1'); else el.removeAttribute('data-selected');
       });
       Array.prototype.forEach.call(kantenG.querySelectorAll('[data-edge]'), function (el) { el.removeAttribute('data-selected'); });
+      briefingKnopfAbgleichen();
       if (typeof h.auswahl === 'function') h.auswahl(id);
     }
 
     function waehleLinie(el) {
       var teile2 = el.getAttribute('data-edge').split('>');
       zustand.auswahl = null; zustand.linie = el.getAttribute('data-edge');
+      briefingKnopfAbgleichen();
       Array.prototype.forEach.call(knotenG.querySelectorAll('[data-node]'), function (n) { n.removeAttribute('data-selected'); });
       Array.prototype.forEach.call(kantenG.querySelectorAll('[data-edge]'), function (k) {
         if (k === el) k.setAttribute('data-selected', '1'); else k.removeAttribute('data-selected');
@@ -263,6 +277,14 @@
       vollbildKnopf.setAttribute('aria-label', an ? TEXTE.vollbildEnde : TEXTE.vollbild);
       if (!an) vollbildKnopf.focus();
       nachpassen();
+    }
+
+    /* Erst das Vollbild beenden, dann melden: Sonst liegt das Briefing noch unter der Vollbildfläche. */
+    function briefingOeffnen() {
+      var id = zustand.auswahl;
+      if (!id || typeof h.briefingWunsch !== 'function') return;
+      if (zustand.vollbild) vollbildUmschalten(false);
+      h.briefingWunsch(id);
     }
 
     function onWheel(evt) {
@@ -329,6 +351,7 @@
       else if (a === 'zoom-out') zoomUm(1 / ZOOM_SCHRITT_KNOPF, m.breite / 2, m.hoehe / 2);
       else if (a === 'alles-zeigen') allesZeigen();
       else if (a === 'vollbild') vollbildUmschalten(!zustand.vollbild);
+      else if (a === 'briefing') briefingOeffnen();
     });
 
     function setzeMeldung(text) {
@@ -346,6 +369,7 @@
       var ids = {};
       geprueft.knoten.forEach(function (n) { ids[n.id] = true; });
       if (zustand.auswahl && !ids[zustand.auswahl]) zustand.auswahl = null;
+      briefingKnopfAbgleichen();
       var linienIds = {};
       geprueft.kanten.forEach(function (e) { linienIds[e.von + '>' + e.zu] = true; });
       if (zustand.linie && !linienIds[zustand.linie]) zustand.linie = null;
