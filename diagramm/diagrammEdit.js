@@ -20,6 +20,13 @@
     link: 'Link anlegen', unterseite: 'Unterseite zuordnen', entfernen: 'Entfernen', rueckgaengig: 'Rückgängig', wiederholen: 'Wiederholen',
     waehleLinie: 'Wähle zuerst eine Linie aus.', keinGrund: 'Das geht so nicht.'
   };
+  // Kurzbeschriftungen für schmale Bildschirme (das Stylesheet zeigt sie bis 480 Pixel Breite, der volle Name bleibt als aria-label).
+  var KURZ = { 'link-anlegen': 'Link', unterseite: 'Unterseite', entfernen: 'Entfernen', rueckgaengig: '\u21B6', wiederholen: '\u21B7' };
+  // Hinweis je Modus und Schritt: erst die Quelle, dann das Ziel.
+  var MODUS_HINWEIS = {
+    link: ['Tippe die Seite, von der der Link ausgehen soll.', 'Tippe jetzt die Seite, auf die der Link zeigt.'],
+    unterseite: ['Tippe die Seite, die du unterordnen willst.', 'Tippe jetzt die Seite, unter die sie kommt.']
+  };
 
   function verfuegbar() {
     var V = window.CVZ_DIAGRAMM_VIEW;
@@ -46,11 +53,12 @@
     var root = view.wurzel;
     var leiste = root.querySelector('[data-role=leiste]');
 
+    var gruppe = root.querySelector('[data-role=gruppe-bearbeiten]') || leiste;
     function neuerKnopf(aktion, text) {
       var b = document.createElement('button');
       b.setAttribute('type', 'button'); b.setAttribute('class', 'cvz-dg-btn'); b.setAttribute('data-action', aktion);
-      b.setAttribute('aria-label', text); b.textContent = text;
-      leiste.appendChild(b);
+      b.setAttribute('aria-label', text); b.setAttribute('data-kurz', KURZ[aktion]); b.textContent = text;
+      gruppe.appendChild(b);
       return b;
     }
     var knopfLink = neuerKnopf('link-anlegen', TEXTE.link);
@@ -87,10 +95,27 @@
       }
     }
 
+    // Zeigt, was als Nächstes zu tippen ist. Der Hinweis steht unter der Leiste und verdeckt keinen Knopf.
+    var modusHinweisEl = null;
+    function zeigeModusHinweis(text) {
+      if (!text) {
+        if (modusHinweisEl && modusHinweisEl.parentNode) modusHinweisEl.parentNode.removeChild(modusHinweisEl);
+        modusHinweisEl = null;
+        return;
+      }
+      if (!modusHinweisEl) {
+        modusHinweisEl = document.createElement('div');
+        modusHinweisEl.setAttribute('data-role', 'modus-hinweis'); modusHinweisEl.setAttribute('role', 'status');
+        root.insertBefore(modusHinweisEl, leiste.nextSibling);
+      }
+      modusHinweisEl.textContent = text;
+    }
+
     function setzeModus(modus) {
       s.modus = modus; s.quelle = null;
       knopfLink.setAttribute('aria-pressed', modus === 'link' ? 'true' : 'false');
       knopfUnter.setAttribute('aria-pressed', modus === 'unterseite' ? 'true' : 'false');
+      zeigeModusHinweis(modus ? MODUS_HINWEIS[modus][0] : '');
       markiere();
     }
 
@@ -104,6 +129,7 @@
         }
         view.zeigeHinweis('');
         s.quelle = id; markiere();
+        zeigeModusHinweis(MODUS_HINWEIS[s.modus][1]);
         return;
       }
       var pruef = s.modus === 'link' ? R.pruefeLink(s.daten, s.quelle, id) : R.pruefeUnterseite(s.daten, s.quelle, id);
