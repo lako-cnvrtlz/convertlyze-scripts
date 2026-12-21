@@ -90,7 +90,7 @@
     function set(fieldId, value) {
       var r = C.setField(stand, topic.id, page.id, fieldId, value);
       errorLine.textContent = r.ok ? '' : (ERRORS[r.grund] || ERRORS.standard);
-      if (r.ok) ctx.onChange('field');
+      if (r.ok) ctx.onChange('field', fieldId);
       refresh();
     }
 
