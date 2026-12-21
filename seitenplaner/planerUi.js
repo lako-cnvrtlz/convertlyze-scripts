@@ -22,6 +22,7 @@
   /* Links, Prüfliste und Rückgängig (Scheibe 2) sind Zusatz: fehlen die Skripte, bleibt der Baum voll nutzbar. */
   var H = window.CVZ_PLANNER_HISTORY;
   var LU = window.CVZ_PLANNER_LINKS_UI;
+  var DU = window.CVZ_PLANNER_DIAGRAM_UI;
   var extras = !!(H && LU);
   window._cvlyPlannerUiInit = true;
 
@@ -123,7 +124,7 @@
     var download = opts.download || browserDownload;
     var stand = C.newStand();
     var hist = extras ? H.neu() : null;
-    var ui = { linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, customError: '', importError: '', loadError: '', save: null };
+    var ui = { ansicht: {}, diagramme: {}, linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, customError: '', importError: '', loadError: '', save: null };
     var saveBox = el('div', { 'data-role': 'save-box', 'aria-live': 'polite' });
     var briefing = null;
 
@@ -181,7 +182,7 @@
     /* Verlauf für Rückgängig: ein Topic zurücksetzen oder (ohne Angabe) alle. */
     function resetHist(topicId) { if (hist) { if (topicId) H.zuruecksetzen(hist, topicId); else H.alleZuruecksetzen(hist); } }
     function linksCtx() {
-      return { stand: function () { return stand; }, ui: ui, hist: hist, el: el, button: button, field: field, persist: persist, render: render, ask: ask };
+      return { stand: function () { return stand; }, ui: ui, hist: hist, el: el, button: button, field: field, persist: persist, render: render, ask: ask, plural: plural };
     }
 
     function button(text, action, handler, extra) {
@@ -393,7 +394,16 @@
           })
         ])
       ]);
-      if (expanded) box.appendChild(el('div', { 'data-role': 'topic-body' }, [pageForm(topic), extras ? LU.topicTools(linksCtx(), topic) : null, tree(topic, null), extras ? LU.checks(linksCtx(), topic) : null]));
+      if (expanded) {
+        var dg = extras && DU && DU.aktiv(linksCtx(), topic);
+        box.appendChild(el('div', { 'data-role': 'topic-body' }, [
+          extras && DU ? DU.umschalter(linksCtx(), topic) : null,
+          pageForm(topic),
+          extras ? LU.topicTools(linksCtx(), topic, { ohneUndo: dg }) : null,
+          dg ? DU.panel(linksCtx(), topic) : tree(topic, null),
+          extras ? LU.checks(linksCtx(), topic) : null
+        ]));
+      }
       return box;
     }
 

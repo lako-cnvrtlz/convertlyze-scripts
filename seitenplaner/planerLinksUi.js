@@ -75,10 +75,10 @@
     return r;
   }
 
-  function openLinkForm(ctx, topic, von) {
+  function openLinkForm(ctx, topic, von, zu) {
     var ids = topic.seiten.map(function (p) { return p.id; });
     var v = von && ids.indexOf(von) !== -1 ? von : ids[0];
-    var z = ids.filter(function (id) { return id !== v; })[0] || v;
+    var z = zu && ids.indexOf(zu) !== -1 ? zu : (ids.filter(function (id) { return id !== v; })[0] || v);
     ctx.ui.linkForm = { topicId: topic.id, von: v, zu: z, anker: '', grund: '', error: '' };
     ctx.render();
   }
@@ -118,7 +118,8 @@
     ]);
   }
 
-  function topicTools(ctx, topic) {
+  // opts.ohneUndo: In der Diagramm-Ansicht hat das Modul eigene Schaltflächen für Rückgängig und Wiederholen.
+  function topicTools(ctx, topic, opts) {
     ensureStyle();
     var el = ctx.el;
     var undo = ctx.button('Rückgängig', 'undo', function () {
@@ -137,7 +138,7 @@
     add.disabled = topic.seiten.length < 2;
     var open = ctx.ui.linkForm && ctx.ui.linkForm.topicId === topic.id;
     return el('div', { 'data-role': 'topic-tools' }, [
-      undo, redo, add,
+      opts && opts.ohneUndo ? null : undo, opts && opts.ohneUndo ? null : redo, add,
       topic.seiten.length < 2 ? el('p', { class: 'cvz-pl-muted', text: 'Für einen Link brauchst du mindestens zwei Seiten.' }) : null,
       open ? linkForm(ctx, topic) : null
     ]);
@@ -210,5 +211,5 @@
     ]);
   }
 
-  window.CVZ_PLANNER_LINKS_UI = { topicTools: topicTools, checks: checks, pagePanel: pagePanel, MESSAGES: MESSAGES };
+  window.CVZ_PLANNER_LINKS_UI = { topicTools: topicTools, checks: checks, pagePanel: pagePanel, aendere: aendere, openLinkForm: openLinkForm, MESSAGES: MESSAGES };
 })();
