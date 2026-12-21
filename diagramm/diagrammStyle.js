@@ -26,11 +26,11 @@
   };
 
   var CSS = [
-    '.cvz-dg{position:relative;display:block;box-sizing:border-box;height:520px;background:' + FARBEN.hintergrund + ';color:' + FARBEN.text + ';border:1px solid ' + FARBEN.leer + ';font-family:Geist,sans-serif;font-size:14px;overflow:hidden}',
+    '.cvz-dg{position:relative;display:flex;flex-direction:column;box-sizing:border-box;height:520px;background:' + FARBEN.hintergrund + ';color:' + FARBEN.text + ';border:1px solid ' + FARBEN.leer + ';font-family:Geist,sans-serif;font-size:14px;overflow:hidden}',
     '.cvz-dg[data-vollbild="1"]{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;height:auto;border:0}',
     '.cvz-dg *{box-sizing:border-box}',
-    '.cvz-dg [data-role=flaeche]{display:block;width:100%;height:100%;touch-action:none;cursor:grab}',
-    '.cvz-dg [data-role=leiste]{position:absolute;top:8px;left:8px;display:flex;flex-wrap:wrap;gap:4px;z-index:2}',
+    '.cvz-dg [data-role=flaeche]{display:block;flex:1 1 0;width:100%;min-height:0;touch-action:none;cursor:grab}',
+    '.cvz-dg [data-role=leiste]{order:-1;flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid ' + FARBEN.leer + ';z-index:2}',
     '.cvz-dg-btn{min-width:44px;min-height:44px;padding:0 12px;background:' + FARBEN.hintergrund + ';color:' + FARBEN.text + ';border:1px solid ' + FARBEN.gedaempft + ';font:inherit;cursor:pointer}',
     '.cvz-dg-btn:hover{border-color:' + FARBEN.akzent + '}',
     '.cvz-dg-btn:focus-visible{outline:3px solid ' + FARBEN.akzent + ';outline-offset:2px}',
@@ -46,7 +46,7 @@
     '.cvz-dg [data-legende] i{display:inline-block;width:14px;height:0;border-top:3px solid ' + FARBEN.leer + '}',
     '.cvz-dg [data-role=hinweis]{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:80%;text-align:center;color:' + FARBEN.gedaempft + ';pointer-events:none}',
     '.cvz-dg [data-role=meldung]{position:absolute;top:8px;right:8px;max-width:60%;padding:8px 12px;background:' + FARBEN.hintergrund + ';border:1px solid ' + FARBEN.akzent + ';color:' + FARBEN.text + ';z-index:3}',
-    '@media (max-width:480px){.cvz-dg{height:420px}.cvz-dg [data-role=legende]{font-size:11px;gap:8px}}'
+    '@media (max-width:480px){.cvz-dg{height:600px}.cvz-dg-btn{padding:0 8px}.cvz-dg [data-role=legende]{font-size:11px;gap:8px}}'
   ].join('\n');
 
   function einfuegen(doc) {
