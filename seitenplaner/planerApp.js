@@ -5,7 +5,7 @@
  * oder die Gästeansicht. Meldet dem Backend einmal je Öffnen, dass der Planer geöffnet wurde
  * (nur Messung, ohne Inhalte, Fehler bleiben still).
  * Einbindung: als letztes Skript, nach planerFields, planerCore, planerStore, planerTexts,
- * planerExample, planerBriefing, planerCloud, planerCloudUi und planerUi (je per jsDelivr mit Commit-Hash).
+ * planerExample, planerBriefing, planerCloud, planerCloudUi, planerImport, planerImportUi und planerUi (je per jsDelivr mit Commit-Hash).
  * Benötigte Webflow-Elemente: ein leerer Container mit der ID cvz-planner-root.
  * Das Token-Holen folgt der Variante aus portal-button.js (bis es ein gemeinsames Modul gibt).
  */
@@ -80,7 +80,9 @@
     var storage = window.CVZ_PLANNER_STORE.browserStorage();
     /* Speichern im Konto ist Zusatz: fehlt das Skript, bleibt der Planer lokal. */
     var cloud = window.CVZ_PLANNER_CLOUD ? window.CVZ_PLANNER_CLOUD.create({ apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl, storage: storage, memberId: memberId }) : null;
-    ui.mount(root, { memberId: memberId, storage: storage, cloud: cloud });
+    /* Die Übernahme aus der Content-Strategie ist Zusatz: fehlt das Skript, bleibt der Planer ohne sie nutzbar. */
+    var importer = window.CVZ_PLANNER_IMPORT ? window.CVZ_PLANNER_IMPORT.create({ apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl }) : null;
+    ui.mount(root, { memberId: memberId, storage: storage, cloud: cloud, importer: importer });
     await reportOpened(ms, fetchImpl);
     return { state: 'member' };
   }

@@ -26,6 +26,7 @@
   var extras = !!(H && LU);
   /* Speichern im Konto (Scheibe 3) ist Zusatz: ohne die Anzeige arbeitet der Planer rein lokal. */
   var CU = window.CVZ_PLANNER_CLOUD_UI;
+  var IU = window.CVZ_PLANNER_IMPORT_UI;
   window._cvlyPlannerUiInit = true;
 
   var el = B.el;
@@ -130,6 +131,7 @@
     var saveBox = el('div', { 'data-role': 'save-box', 'aria-live': 'polite' });
     var cloud = opts.cloud && CU ? opts.cloud : null;
     var cloudBox = el('div', { 'data-role': 'cloud-box', 'aria-live': 'polite' });
+    var imp = opts.importer && IU ? opts.importer : null, impBox = el('div', { 'data-role': 'import-box', 'aria-live': 'polite' });
     var briefing = null;
 
     var loaded = S.load(storage, memberId);
@@ -170,6 +172,8 @@
       if (!cloud) return;
       CU.render(cloudBox, cloud, { button: button, exportStand: function (s, wer) { download('seitenplaner-' + wer + '-' + today() + '.json', C.exportJson(s), 'application/json'); } });
     }
+
+    function fillImport() { if (imp) IU.render(impBox, imp, { button: button }); }
 
     /* Übernimmt einen Stand aus dem Konto: lokal sichern, aber nicht zurück ins Konto schreiben. */
     function applyStand(s) {
@@ -460,12 +464,12 @@
       root.appendChild(el('div', { class: 'cvz-pl', 'data-planner': '1', 'data-briefing-open': open ? '1' : '0' }, [
         el('h2', { text: 'Seitenplaner' }),
         ui.loadError ? el('p', { 'data-role': 'load-error', role: 'alert', class: 'cvz-pl-error', text: ui.loadError }) : null,
-        saveBox, cloudBox,
+        saveBox, cloudBox, impBox,
         companyBox(), toolbar(), confirmBox(), topicForm(), customForm(),
         el('div', { class: 'cvz-pl-layout' }, [treeBox, host])
       ]));
       fillSaveBox();
-      fillCloud();
+      fillCloud(); fillImport();
     }
 
     var api = {
@@ -486,6 +490,7 @@
     };
 
     render();
+    if (imp) { imp.attach({ getStand: function () { return stand; }, applyStand: function (s) { stand = s; ui.selected = null; resetHist(); persist(); render(); } }); imp.subscribe(fillImport); }
     if (cloud) { cloud.attach({ getStand: function () { return stand; }, applyStand: applyStand }); cloud.subscribe(fillCloud); cloud.start(); }
     return api;
   }
