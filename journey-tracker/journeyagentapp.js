@@ -48,7 +48,7 @@
   };
 
   // Zeitraum der KI-Auswertung: Standard 28 Tage, verglichen mit den 28 Tagen davor (Backend: window_days, date_from,
-  // date_to, compare). Fest bleiben die Prompt-Zahlen im Daten-Tab und die Search-Console-Tabelle (90 Tage).
+  // date_to, compare). Der Zeitraum gilt auch für die Search-Console-Tabelle. Fest bleiben die Prompt-Zahlen im Daten-Tab.
   var DEFAULT_WINDOW_DAYS = 28;
   // 0 = "Seit Start" (Backend: window_days=0, vom ersten Lauf bis heute, ohne Vorperiode)
   var WINDOW_PRESETS = [28, 90, 180, 0];
@@ -10794,7 +10794,13 @@
       'Suchanfragen aus eurer Search Console, die zum Thema passen, mit Klicks, Impressionen und Durchschnittsposition. \u201eKnapp an Seite 1\u201c hei\u00dft Platz 11 bis 20 mit mindestens 10 Impressionen.'
     ));
     section.appendChild(gscHeadRow);
-    var pnGd = periodNote('gsc_daten'); if (pnGd) section.appendChild(pnGd);
+    // Zeilen des gewählten Zeitraums aus gsc-period-table.js. Ohne das Skript bleibt die Tabelle bei 90 Tagen und sagt das.
+    var gp = window.CvzGscPeriod && !CONFIG.useMockData
+      ? CvzGscPeriod.prepare({ rows: gscRows, cache: state.gscHistoryCache, key: gscHistoryKey(topicId, ''), loading: state.loadingGscHistory, minImpressions: GSC_MIN_IMPRESSIONS })
+      : null;
+    if (gp && gp.needLoad) setTimeout(function () { maybeLoadGscHistory(topicId, ''); }, 0);
+    var gpHint = gp ? CvzGscPeriod.hintEl(gp) : periodNote('gsc_daten');
+    if (gpHint) section.appendChild(gpHint);
 
     var refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
@@ -10812,15 +10818,16 @@
       section.appendChild(empty);
       return section;
     }
+    if (gp && (gp.state === 'loading' || gp.state === 'empty')) {
+      var gpState = document.createElement('p'); gpState.className = 'cvz-card-placeholder-text';
+      gpState.innerHTML = gp.state === 'loading' ? '<span class="cvz-spinner"></span>' + escapeHtml(CvzGscPeriod.TEXT.loading) : escapeHtml(CvzGscPeriod.TEXT.empty);
+      section.appendChild(gpState);
+      return section;
+    }
+    if (gp) gscRows = gp.rows;
 
-    // GEÄNDERT (15.09.2026): von einer reinen Tabelle auf aufklappbare
-    // Zeilen umgestellt (gleiches Prinzip wie Keywords/Prompts).
-    // GEÄNDERT (16.09.2026): URL-Spalte und Deactivate-Button ergänzt (page_url
-    // aus search_queries, gespeichert via save_gsc_near_miss in run_topic.py).
-    // GEÄNDERT (08.10.2026): feste Spaltenbreiten + Mindestbreite. Vorher teilten
-    // sich 10 Spalten bei table-layout:fixed die Handybreite, die Inhalte liefen
-    // ineinander. Jetzt ist die Tabelle breiter als der Bildschirm und scrollt seitlich.
-    // NEU (13.11.2026): Filterleiste und Sortierung, siehe DATA_TABLE_COLUMNS.
+    // Aufklappbare Zeilen mit URL-Spalte und Deaktivieren-Knopf. Feste Spaltenbreiten, die Tabelle scrollt auf dem Handy seitlich.
+    // Filterleiste und Sortierung: siehe DATA_TABLE_COLUMNS. Mit Vergleich kommt die Spalte "Veränderung" dazu.
     var gscTotal = gscRows.length;
     var allGscRows = gscRows;
     // Anteil belastbarer Positionen über alle Anfragen, damit man ihn ohne Scrollen sieht (die Tabelle steht nach Impressionen sortiert).
@@ -10850,6 +10857,7 @@
       sortableTh('gsc', 'impressions', 'Impressionen', 'width:120px;') +
       sortableTh('gsc', 'ctr', 'CTR', 'width:70px;') +
       sortableTh('gsc', 'position', 'Position', 'width:90px;') +
+      (gp && gp.compare ? CvzGscPeriod.headHtml() : '') +
       '<th style="width:120px;">AI Overview</th>' +
       '<th style="width:220px;">Verkn\u00fcpfte \u00c4nderungen</th>' +
       '<th style="width:44px;"></th>' +
@@ -10880,6 +10888,7 @@
         (row.impressions < GSC_MIN_IMPRESSIONS
           ? '<td><span tabindex="0" title="' + escapeHtml(weakPositionTip(row.impressions)) + '" style="color:var(--cvz-text-muted,#8b98a5);">' + escapeHtml(row.position.toFixed(1)) + '</span></td>'
           : '<td>' + escapeHtml(row.position.toFixed(1)) + '</td>') +
+        (gp && gp.compare ? CvzGscPeriod.cellHtml(row) : '') +
         '<td>' + renderAiOverviewCell(row) + '</td>' +
         '<td class="cvz-gsc-cell-linked">' + linkedCell + '</td>' +
         '<td><button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + (row.id || '') + '" data-cvz-keyword-text="' + escapeHtml(row.query || '') + '" aria-label="' + escapeHtml('„' + (row.query || '') + '“ aus diesem Thema entfernen') + '" title="Aus diesem Thema entfernen">\u00d7</button></td>';
@@ -10888,7 +10897,7 @@
       if (isExpanded) {
         var expansionTr = document.createElement('tr');
         var expansionTd = document.createElement('td');
-        expansionTd.colSpan = 9;
+        expansionTd.colSpan = gp && gp.compare ? 10 : 9;
         expansionTd.appendChild(renderGscRowExpansion(row, rowId));
         expansionTr.appendChild(expansionTd);
         tbody.appendChild(expansionTr);
@@ -10902,22 +10911,14 @@
     return section;
   }
 
-  // NEU (15.09.2026): Entwicklung über die Zeit für eine GSC-Suchanfrage,
-  // dieselbe Datenquelle wie der Keyword-Rank-Verlauf (search_rank_
-  // snapshots über /rank-history, jetzt inkl. gsc_clicks).
+  // Entwicklung einer GSC-Suchanfrage über die Zeit, gleiche Datenquelle wie der Keyword-Rank-Verlauf (/rank-history).
   function renderGscRowExpansion(row, rowId) {
     var wrap = document.createElement('div');
     wrap.className = 'cvz-prompt-expansion';
 
-    // NEU (15.09.2026): SERP-Block zuerst gebaut, nicht direkt angehängt.
-    // Die folgenden früh-verlassenden Zustände (lädt/kein Verlauf) setzen
-    // wrap.innerHTML komplett neu, das würde einen bereits angehängten
-    // SERP-Block sonst überschreiben.
+    // Der SERP-Block wird zuerst gebaut: die frühen Rückgaben unten setzen wrap.innerHTML neu und würden ihn überschreiben.
     var serpHtml = renderSerpSummaryBlock(row);
-
-    // NEU (21.10.2026): gleitender 28-Tage-Verlauf aus GSC-Tageswerten. Die
-    // Monats-Snapshots darunter sind 90-Tage-Durchschnitte und überlappen
-    // stark, sie bleiben nur als Rückfall für Themen ohne Tageswerte.
+    // Gleitender Verlauf aus GSC-Tageswerten. Die Monats-Snapshots darunter (90-Tage-Durchschnitte) sind nur der Rückfall.
     var gscKey = gscHistoryKey(state.activeTopicId, row.query);
     if (state.loadingGscHistory[gscKey] && !(gscKey in state.gscHistoryCache)) {
       wrap.innerHTML = serpHtml + loadingTextHtml('Verlauf wird geladen \u2026');
@@ -15016,8 +15017,7 @@
     return bar;
   }
 
-  var WINDOW_TIP = 'Gilt für die KI-Auswertung. Verglichen wird mit dem Zeitraum davor, „Seit Start“ ohne Vergleich. ' +
-    'Die Search-Console-Tabelle unter Daten bleibt bei 90 Tagen.';
+  var WINDOW_TIP = 'Gilt für die KI-Auswertung und die Search-Console-Tabelle. Verglichen wird mit dem Zeitraum davor, „Seit Start“ ohne Vergleich.';
 
   function renderWindowSwitch(topicId) {
     var data = state.dashboardDataCache[topicId];
