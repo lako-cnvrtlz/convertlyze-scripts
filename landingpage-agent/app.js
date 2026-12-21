@@ -147,17 +147,17 @@ function cvzRenderQuotaBanner() {
     const resetHint = cvzQuota.recurring && cvzQuota.next_reset
       ? ` Nächste Zurücksetzung am ${cvzFormatNextReset(cvzQuota.next_reset)}.`
       : '';
-    banner.textContent = `Kein Sessions-Kontingent mehr verfügbar (0 von ${cvzQuota.limit}).${resetHint}`;
+    banner.textContent = `Keine Seiten mehr verfügbar (0 von ${cvzQuota.limit}).${resetHint}`;
   } else if (planDepletedButHasPpu) {
-    banner.textContent = `Monatliches Kontingent aufgebraucht (0 von ${cvzQuota.limit}) - du hast aber noch ${cvzQuota.ppuAufbauAvailable} gekaufte Aufbau-Session${cvzQuota.ppuAufbauAvailable > 1 ? 's' : ''} übrig, die jetzt automatisch genutzt wird.`;
+    banner.textContent = `Monatliches Kontingent aufgebraucht (0 von ${cvzQuota.limit}). Du hast aber noch ${cvzQuota.ppuAufbauAvailable} gekaufte ${cvzQuota.ppuAufbauAvailable > 1 ? 'Seiten' : 'Seite'} übrig, ${cvzQuota.ppuAufbauAvailable > 1 ? 'die werden' : 'die wird'} jetzt automatisch genutzt.`;
   } else if (cvzQuota.ppuAufbauAvailable > 0) {
     // Plan-Kontingent ist noch nicht aufgebraucht, aber es liegen zusaetzlich
     // gekaufte Aufbau-PPU-Credits bereit - die sollen direkt nach dem Kauf
     // sichtbar sein, nicht erst wenn das Plan-Kontingent auf 0 faellt. Sonst
     // wirkt ein bezahlter Credit fuer den Kunden wie "verschwunden".
-    banner.textContent = `${cvzQuota.remaining} von ${cvzQuota.limit} Sessions in diesem Monat verfügbar. Zusätzlich: ${cvzQuota.ppuAufbauAvailable} gekaufte Aufbau-Session${cvzQuota.ppuAufbauAvailable > 1 ? 's' : ''} in Reserve.`;
+    banner.textContent = `${cvzQuota.remaining} von ${cvzQuota.limit} Seiten in diesem Monat verfügbar. Zusätzlich: ${cvzQuota.ppuAufbauAvailable} gekaufte ${cvzQuota.ppuAufbauAvailable > 1 ? 'Seiten' : 'Seite'} in Reserve.`;
   } else {
-    banner.textContent = `${cvzQuota.remaining} von ${cvzQuota.limit} Sessions in diesem Monat verfügbar.`;
+    banner.textContent = `${cvzQuota.remaining} von ${cvzQuota.limit} Seiten in diesem Monat verfügbar.`;
   }
 }
 // Sperrt den Weiter/Launch-Button optisch UND funktional, solange kein
@@ -172,7 +172,7 @@ function cvzUpdateNextButtonState() {
   btn.disabled = depleted;
   btn.style.opacity = depleted ? '0.5' : '';
   btn.style.cursor = depleted ? 'not-allowed' : '';
-  btn.title = depleted ? 'Kein Sessions-Kontingent mehr verfügbar in diesem Monat.' : '';
+  btn.title = depleted ? 'Keine Seiten mehr verfügbar in diesem Monat.' : '';
 }
 // ==================== FORMULAR-STATE ====================
 const cvzState = {
@@ -1489,7 +1489,7 @@ async function cvzGoNext() {
   // Sperre anhand von canStart (Plan-Kontingent ODER gekaufte
   // Aufbau-PPU-Credits), nicht allein anhand von remaining.
   if (cvzQuota.canStart === false) {
-    cvzShowError('Kein Sessions-Kontingent mehr verfügbar in diesem Monat.');
+    cvzShowError('Keine Seiten mehr verfügbar in diesem Monat.');
     return;
   }
   const error = cvzValidateStep();
@@ -1551,7 +1551,7 @@ function cvzRenderStepType() {
   `).join('');
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Was möchtest du aufbauen?</h1>
-    <p class="cvz-subtitle">Eine Session baut eine Seite. Der Preis ist für beide Typen gleich.</p>
+    <p class="cvz-subtitle">Jede Seite zählt einmal aus deinem Kontingent. Landingpage und Pillar Page kosten gleich viel.</p>
     <div class="cvz-type-cards">${cards}</div>
   `;
 }
@@ -2082,6 +2082,7 @@ async function cvzTryResume() {
     document.getElementById('cvz-form-app').style.display = 'none';
     document.getElementById('cvz-workspace').style.display = 'flex';
     cvzUpdateQuota(data.sessions_remaining, data.sessions_limit);
+    cvzUpdateMessageCount(typeof data.messages_used === 'number' ? data.messages_used : 0, typeof data.messages_limit === 'number' ? data.messages_limit : 20);
     cvzApplyPageTypeUi();
     cvzApplyPillarData(data);
     // Die erste Nachricht ist der von start-session erzeugte Kickoff-Prompt.
@@ -2098,7 +2099,7 @@ async function cvzTryResume() {
       lastBubble = cvzAppendMessage(m.role, m.content, null, null, { scroll: 'none' });
     });
     if (recoveryFailed) {
-      lastBubble = cvzAppendMessage('assistant', 'Die Analyse wurde unterbrochen und konnte nicht automatisch neu gestartet werden. Bitte lade die Seite in ein paar Minuten neu. Deine Session wurde dafür nicht erneut abgebucht.', null, null, { scroll: 'none' });
+      lastBubble = cvzAppendMessage('assistant', 'Die Analyse wurde unterbrochen und konnte nicht automatisch neu gestartet werden. Bitte lade die Seite in ein paar Minuten neu. Deine Seite wurde dafür nicht erneut abgebucht.', null, null, { scroll: 'none' });
     }
     if (data.structure_html_document) {
       cvzUpdatePreviewPanel(data.structure_html_document, data.structure_version);
@@ -2119,6 +2120,7 @@ function cvzOpenChat(sessionData) {
   document.getElementById('cvz-form-app').style.display = 'none';
   document.getElementById('cvz-workspace').style.display = 'flex';
   cvzUpdateQuota(sessionData.sessions_remaining, sessionData.sessions_limit);
+  cvzUpdateMessageCount(0, 20);
   cvzApplyPageTypeUi();
   cvzApplyPillarData(sessionData);
   if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(sessionData, { keyword: cvzState.keyword, isPillar: cvzState.page_type === 'pillar' });
@@ -2130,7 +2132,38 @@ function cvzOpenChat(sessionData) {
   cvzAppendMessage('assistant', sessionData.message, sessionData.structure_html_document, sessionData.structure_version);
 }
 function cvzUpdateQuota(remaining, limit) {
-  document.getElementById('cvz-quota').textContent = `${remaining}/${limit} Sessions übrig`;
+  document.getElementById('cvz-quota').textContent = `${remaining}/${limit} Seiten übrig`;
+}
+// Nachrichtenzähler im Chat (SPEC-068, AK-12). Der Server zählt, die Oberfläche zeigt nur an.
+let cvzMsgState = { used: null, limit: null };
+function cvzUpdateMessageCount(used, limit) {
+  if (typeof used !== 'number' || typeof limit !== 'number') return;
+  cvzMsgState = { used, limit };
+  const input = document.getElementById('cvz-chat-input');
+  if (!input) return;
+  let el = document.getElementById('cvz-msg-count');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cvz-msg-count';
+    el.style.cssText = 'font-size:0.8rem;color:var(--cvz-text-muted);padding:0 0 6px;';
+    const anker = input.parentElement || input;
+    anker.insertAdjacentElement('beforebegin', el);
+  }
+  el.textContent = `Nachrichten ${Math.min(used, limit)} von ${limit}`;
+  el.style.color = used >= limit ? 'var(--cvz-danger)' : 'var(--cvz-text-muted)';
+  cvzApplyMessageLimit();
+}
+// Sperrt das Eingabefeld, wenn die Grenze erreicht ist. Das Backend lehnt weitere Nachrichten ohnehin ab.
+function cvzApplyMessageLimit() {
+  const input = document.getElementById('cvz-chat-input');
+  const send = document.getElementById('cvz-chat-send');
+  const voll = cvzMsgState.limit !== null && cvzMsgState.used >= cvzMsgState.limit;
+  if (!input || !send) return;
+  if (voll) {
+    input.disabled = true;
+    send.disabled = true;
+    input.placeholder = 'Die Nachrichten für diese Seite sind aufgebraucht.';
+  }
 }
 function cvzStripPreviewLinks(htmlDocument) {
   try {
@@ -2337,8 +2370,10 @@ async function cvzSendMessage(presetMessage) {
     });
     const data = await res.json();
     if (!res.ok) {
+      if (res.status === 402) cvzUpdateMessageCount(data.messages_used, data.messages_limit);
       throw new Error(data.error || `HTTP ${res.status}`);
     }
+    cvzUpdateMessageCount(data.messages_used, data.messages_limit);
     // data = { turn_id, status: 'processing' } - jetzt auf das eigentliche
     // Ergebnis warten, waehrend die Ladeblase/der Ticker weiterlaeuft.
     const finalData = await cvzPollTurnStatus(data.turn_id);
@@ -2356,6 +2391,7 @@ async function cvzSendMessage(presetMessage) {
     cvzIsSending = false;
     input.disabled = false;
     document.getElementById('cvz-chat-send').disabled = false;
+    cvzApplyMessageLimit();
   }
 }
 document.getElementById('cvz-chat-input')?.addEventListener('keydown', e => {
