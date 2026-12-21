@@ -19,6 +19,10 @@
   var E = window.CVZ_PLANNER_EXAMPLE;
   var B = window.CVZ_PLANNER_BRIEFING;
   if (!C || !F || !S || !E || !B) return;
+  /* Links, Prüfliste und Rückgängig (Scheibe 2) sind Zusatz: fehlen die Skripte, bleibt der Baum voll nutzbar. */
+  var H = window.CVZ_PLANNER_HISTORY;
+  var LU = window.CVZ_PLANNER_LINKS_UI;
+  var extras = !!(H && LU);
   window._cvlyPlannerUiInit = true;
 
   var el = B.el;
@@ -118,7 +122,8 @@
     var memberId = opts.memberId;
     var download = opts.download || browserDownload;
     var stand = C.newStand();
-    var ui = { selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, customError: '', importError: '', loadError: '', save: null };
+    var hist = extras ? H.neu() : null;
+    var ui = { linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, customError: '', importError: '', loadError: '', save: null };
     var saveBox = el('div', { 'data-role': 'save-box', 'aria-live': 'polite' });
     var briefing = null;
 
@@ -173,6 +178,12 @@
 
     function ask(text, onYes) { ui.confirm = { text: text, onYes: onYes }; render(); }
 
+    /* Verlauf für Rückgängig: ein Topic zurücksetzen oder (ohne Angabe) alle. */
+    function resetHist(topicId) { if (hist) { if (topicId) H.zuruecksetzen(hist, topicId); else H.alleZuruecksetzen(hist); } }
+    function linksCtx() {
+      return { stand: function () { return stand; }, ui: ui, hist: hist, el: el, button: button, field: field, persist: persist, render: render, ask: ask };
+    }
+
     function button(text, action, handler, extra) {
       var b = el('button', { type: 'button', 'data-action': action, class: extra && extra.primary ? 'cvz-pl-primary' : null, 'aria-label': extra && extra.aria }, [text]);
       b.addEventListener('click', handler);
@@ -214,7 +225,7 @@
         }),
         button('Unternehmen löschen', 'delete-company', function () {
           var i = C.standImpact(stand);
-          ask('Das Unternehmen mit allen Topics löschen? Es verschwinden ' + plural(i.topics, 'Topic', 'Topics') + ', ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () { stand = C.newStand(); ui.selected = null; persist(); });
+          ask('Das Unternehmen mit allen Topics löschen? Es verschwinden ' + plural(i.topics, 'Topic', 'Topics') + ', ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () { stand = C.newStand(); ui.selected = null; resetHist(); persist(); });
         }),
         field('JSON-Datei importieren', 'cvz-pl-import-file', file),
         ui.importError ? el('p', { 'data-role': 'import-error', role: 'alert', class: 'cvz-pl-error', text: ui.importError }) : null
@@ -308,6 +319,7 @@
         var r = C.addPage(stand, topic.id, { typ: type.value, titel: title.value, eltern_id: parent.value || null });
         if (!r.ok) { ui.pageErrors[topic.id] = MESSAGES[r.grund] || MESSAGES.titel; render(); return; }
         delete ui.pageErrors[topic.id];
+        resetHist(topic.id);
         persist(); render();
       }, { primary: true });
       return el('div', { class: 'cvz-pl-box' }, [
@@ -327,6 +339,7 @@
         var i = C.pageImpact(stand, topic.id, p.id);
         ask('Die Seite "' + p.titel + '" löschen? Es verschwinden ' + plural(i.links, 'Link', 'Links') + '. ' + plural(i.unterseiten, 'Unterseite', 'Unterseiten') + ' bleiben erhalten und stehen danach direkt unter dem Topic.', function () {
           C.deletePage(stand, topic.id, p.id);
+          resetHist(topic.id);
           if (ui.selected && ui.selected.pageId === p.id) ui.selected = null;
           persist();
         });
@@ -373,13 +386,14 @@
             var i = C.topicImpact(stand, topic.id);
             ask('Das Topic "' + topic.name + '" löschen? Es verschwinden ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () {
               C.deleteTopic(stand, topic.id);
+              resetHist(topic.id);
               if (ui.selected && ui.selected.topicId === topic.id) ui.selected = null;
               persist();
             });
           })
         ])
       ]);
-      if (expanded) box.appendChild(el('div', { 'data-role': 'topic-body' }, [pageForm(topic), tree(topic, null)]));
+      if (expanded) box.appendChild(el('div', { 'data-role': 'topic-body' }, [pageForm(topic), extras ? LU.topicTools(linksCtx(), topic) : null, tree(topic, null), extras ? LU.checks(linksCtx(), topic) : null]));
       return box;
     }
 
@@ -396,9 +410,15 @@
           open = true;
           briefing = B.render(host, {
             stand: stand, topicId: t.id, pageId: p.id,
-            onChange: function (kind) { persist(); if (kind === 'type') render(); else refreshStatuses(); },
+            onChange: function (kind, fieldId) {
+              var strukturell = kind === 'type' || fieldId === 'phase';
+              if (strukturell) resetHist(t.id);
+              persist();
+              if (strukturell) render(); else refreshStatuses();
+            },
             onClose: function () { ui.selected = null; render(); }
           });
+          if (extras) host.appendChild(LU.pagePanel(linksCtx(), t, p));
         } else ui.selected = null;
       }
       root.appendChild(el('div', { class: 'cvz-pl', 'data-planner': '1', 'data-briefing-open': open ? '1' : '0' }, [
@@ -423,7 +443,7 @@
         }
         var i = C.standImpact(stand);
         ask('Der Import ersetzt den aktuellen Stand (' + plural(i.topics, 'Topic', 'Topics') + ', ' + plural(i.seiten, 'Seite', 'Seiten') + '). Exportiere ihn vorher, wenn du ihn behalten willst. Jetzt ersetzen?', function () {
-          stand = r.stand; ui.selected = null; persist();
+          stand = r.stand; ui.selected = null; resetHist(); persist();
         });
       }
     };
