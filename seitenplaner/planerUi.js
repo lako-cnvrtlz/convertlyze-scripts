@@ -33,7 +33,7 @@
     topic_name: 'Bitte gib dem Topic einen Namen.',
     titel: 'Bitte gib der Seite einen Titel.',
     typ: 'Wähle einen Seitentyp.',
-    eltern: 'Die übergeordnete Seite muss eine Pillar Page im selben Topic sein.',
+    eltern: 'Die übergeordnete Seite muss im selben Topic liegen.',
     limit_seiten: 'Ein Topic kann höchstens 60 Seiten haben. Das ist die Grenze.',
     custom_name: 'Bitte gib dem Seitentyp einen Namen.',
     custom_feld: 'Bitte gib dem Feld eine Bezeichnung.',
@@ -314,7 +314,7 @@
       var type = el('select', { id: pre + 'type', 'data-role': 'page-type' }, typeOptionsFor().map(function (t) { return el('option', { value: t.id, text: t.label }); }));
       var title = el('input', { type: 'text', id: pre + 'title', 'data-role': 'page-title' });
       var parentOpts = [el('option', { value: '', text: 'Direkt unter dem Topic' })];
-      topic.seiten.forEach(function (p) { if (p.typ === 'pillar') parentOpts.push(el('option', { value: p.id, text: p.titel })); });
+      topic.seiten.forEach(function (p) { parentOpts.push(el('option', { value: p.id, text: p.titel })); });
       var parent = el('select', { id: pre + 'parent', 'data-role': 'page-parent' }, parentOpts);
       var add = button('Seite anlegen', 'add-page', function () {
         var r = C.addPage(stand, topic.id, { typ: type.value, titel: title.value, eltern_id: parent.value || null });
@@ -395,12 +395,14 @@
         ])
       ]);
       if (expanded) {
-        var dg = extras && DU && DU.aktiv(linksCtx(), topic);
+        // Das Diagramm zuerst bauen: Bei einem Fehler steht danach "Baum" im Umschalter und der Baum im Bereich.
+        var dgPanel = extras && DU && DU.aktiv(linksCtx(), topic) ? DU.panel(linksCtx(), topic, function () { return tree(topic, null); }) : null;
+        var dg = !!dgPanel && DU.aktiv(linksCtx(), topic);
         box.appendChild(el('div', { 'data-role': 'topic-body' }, [
           extras && DU ? DU.umschalter(linksCtx(), topic) : null,
           pageForm(topic),
           extras ? LU.topicTools(linksCtx(), topic, { ohneUndo: dg }) : null,
-          dg ? DU.panel(linksCtx(), topic) : tree(topic, null),
+          dgPanel || tree(topic, null),
           extras ? LU.checks(linksCtx(), topic) : null
         ]));
       }

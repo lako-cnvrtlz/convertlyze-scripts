@@ -27,7 +27,8 @@
     nichtsZurueck: 'Es gibt nichts zum Zurücknehmen.',
     nichtsWieder: 'Es gibt nichts zu wiederholen.',
     verschieben: 'Die Seite konnte nicht verschoben werden.',
-    nichtDa: 'Das Diagramm ist gerade nicht verfügbar.'
+    nichtDa: 'Das Diagramm ist gerade nicht verfügbar.',
+    fehler: 'Das Diagramm konnte nicht aufgebaut werden. Du siehst stattdessen den Baum. Fehlermeldung: '
   };
 
   function verfuegbar() {
@@ -165,10 +166,29 @@
     return ctx.el('div', { role: 'group', 'aria-label': 'Ansicht', 'data-role': 'view-switch' }, [wahl('Baum', 'view-tree', 'baum'), wahl('Diagramm', 'view-diagram', 'diagramm')]);
   }
 
-  function panel(ctx, topic) {
-    var e = eintrag(ctx, topic);
-    if (!e.api) return ctx.el('p', { class: 'cvz-pl-muted', text: TEXTE.nichtDa });
-    liefere(e, ctx);
+  // Ein Fehler beim Aufbau oder beim Befüllen zeigt einen Hinweis mit der Meldung und den Baum (baum liefert ihn),
+  // statt eine leere Fläche zu hinterlassen. Die Ansicht steht danach auf "Baum".
+  function fehlerAnsicht(ctx, topic, err, baum) {
+    ctx.ui.ansicht = ctx.ui.ansicht || {};
+    ctx.ui.ansicht[topic.id] = 'baum';
+    var meldung = err && err.message ? String(err.message) : 'unbekannt';
+    var kinder = [ctx.el('p', { 'data-role': 'diagram-error', role: 'alert', class: 'cvz-pl-error', text: TEXTE.fehler + meldung })];
+    var b = baum ? baum() : null;
+    if (b) kinder.push(b);
+    return ctx.el('div', { 'data-role': 'diagram-fallback' }, kinder);
+  }
+
+  function panel(ctx, topic, baum) {
+    var e;
+    try {
+      e = eintrag(ctx, topic);
+      if (!e.api) return ctx.el('p', { class: 'cvz-pl-muted', text: TEXTE.nichtDa });
+      liefere(e, ctx);
+    } catch (err) {
+      if (e && e.api && e.api.zerstoeren) { try { e.api.zerstoeren(); } catch (ignore) { /* schon kaputt */ } }
+      if (ctx.ui.diagramme) delete ctx.ui.diagramme[topic.id];
+      return fehlerAnsicht(ctx, topic, err, baum);
+    }
     var mitLage = topic.seiten.filter(function (p) { return typeof p.x === 'number' && typeof p.y === 'number'; }).length;
     var neu = ctx.button('Alle neu anordnen', 'reset-layout', function () {
       var t = findTopic(ctx.stand(), topic.id);

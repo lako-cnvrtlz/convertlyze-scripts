@@ -83,7 +83,6 @@
     var eltern = findPage(topic, elternId);
     if (!eltern) return fail('seite');
     if (elternId === pageId) return fail('schleife');
-    if (eltern.typ !== 'pillar') return fail('eltern_typ');
     if (istNachfahre(topic, pageId, elternId)) return fail('schleife');
     if (alt === elternId) return fail('gleich');
     seite.eltern_id = elternId;
@@ -128,7 +127,7 @@
   }
 
   // AK-30a, AK-30c: Stellt den Aufbau wieder her. Fehlende Seiten werden übersprungen, eine übergeordnete Seite,
-  // die es nicht mehr gibt oder keine Pillar Page mehr ist, wird zu "direkt unter dem Topic".
+  // die es nicht mehr gibt, wird zu "direkt unter dem Topic".
   function restore(stand, topicId, snap) {
     var topic = findTopic(stand, topicId);
     if (!topic) return fail('topic');
@@ -137,7 +136,7 @@
       var e = snap.seiten[p.id];
       if (!e) return;
       var eltern = e.eltern_id ? findPage(topic, e.eltern_id) : null;
-      p.eltern_id = eltern && eltern.typ === 'pillar' && eltern.id !== p.id ? eltern.id : null;
+      p.eltern_id = eltern && eltern.id !== p.id ? eltern.id : null;
       if (zahl(e.x) && zahl(e.y)) { p.x = e.x; p.y = e.y; } else { delete p.x; delete p.y; }
     });
     topic.links = snap.links.filter(function (l) { return findPage(topic, l.von) && findPage(topic, l.zu); }).map(function (l) {

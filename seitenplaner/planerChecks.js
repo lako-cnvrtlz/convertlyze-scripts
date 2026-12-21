@@ -4,7 +4,7 @@
  * Einbindung: nach planerCore.js. Reine Rechenlogik: kein Browser, keine anderen Planer-Module, keine Änderung am Stand.
  * Ergebnis: window.CVZ_PLANNER_CHECKS.pruefe(topic) liefert { eintraege: [{ regel, seite_id, text }] }.
  * Regeln: ohne_anschluss (kein Link rein oder raus, die Hierarchie zählt nicht), ohne_weg (kein Weg über Links in
- * Pfeilrichtung zu einer Conversion-Seite), ohne_pillar_link (Unterseite ohne Link zu ihrer Pillar Page),
+ * Pfeilrichtung zu einer Conversion-Seite), ohne_eltern_link (Unterseite ohne Link zu ihrer übergeordneten Seite),
  * keine_conversion (Hinweis auf Topic-Ebene, seite_id ist dann null).
  */
 (function () {
@@ -15,7 +15,7 @@
   var TEXTE = {
     ohne_anschluss: 'Ohne Anschluss: Die Seite hat weder einen eingehenden noch einen ausgehenden Link.',
     ohne_weg: 'Ohne Weg zur Conversion-Seite: Von dieser Seite führt kein Weg über Links zu einer Conversion-Seite.',
-    ohne_pillar_link: 'Ohne Link zur Pillar Page: Die Unterseite verlinkt nicht auf ihre Pillar Page.',
+    ohne_eltern_link: 'Ohne Link zur übergeordneten Seite: Die Unterseite verlinkt nicht auf ihre übergeordnete Seite.',
     keine_conversion: 'Dieses Topic hat noch keine Conversion-Seite. Lege eine an, damit Links ein Ziel haben.'
   };
 
@@ -59,9 +59,9 @@
     for (i = 0; i < seiten.length; i++) {
       var p = seiten[i];
       var eltern = p.eltern_id ? bekannt[p.eltern_id] : null;
-      if (!eltern || eltern.typ !== 'pillar') continue;
+      if (!eltern) continue;
       var hatLink = gueltig.some(function (l) { return l.von === p.id && l.zu === eltern.id; });
-      if (!hatLink) eintrag('ohne_pillar_link', p.id);
+      if (!hatLink) eintrag('ohne_eltern_link', p.id);
     }
 
     if (!conversion.length) eintrag('keine_conversion', null);
