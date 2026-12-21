@@ -150,9 +150,18 @@
     return e;
   }
 
+  // Die gewählte Ansicht im Umschalter ist gefüllt, damit man auf dem Handy sieht, was gerade aktiv ist.
+  var STIL_ID = 'cvz-planner-diagram-style';
+  function stilEinfuegen(ctx) {
+    if (document.getElementById(STIL_ID)) return;
+    var css = '.cvz-pl [data-role=view-switch] button[aria-pressed="true"]{background:var(--cvz-pl-accent);color:var(--cvz-pl-bg);}';
+    document.head.appendChild(ctx.el('style', { id: STIL_ID, text: css }));
+  }
+
   // Umschalter Baum und Diagramm. Ohne verfügbares Modul gibt es ihn nicht.
   function umschalter(ctx, topic) {
     if (!verfuegbar()) return null;
+    stilEinfuegen(ctx);
     var an = aktiv(ctx, topic);
     function wahl(text, aktion, ziel) {
       var b = ctx.button(text, aktion, function () {

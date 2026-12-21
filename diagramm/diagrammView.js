@@ -81,10 +81,14 @@
     var knotenG = svgEl('g', { 'data-role': 'knoten' });
     ansichtG.appendChild(kantenG); ansichtG.appendChild(knotenG); svg.appendChild(ansichtG);
 
+    // Die Leiste hat zwei Gruppen: Ansicht (hier) und Bearbeiten (füllt diagrammEdit.js). Auf dem Handy steht jede in einer Zeile.
     var leiste = htmlEl('div', { 'data-role': 'leiste' });
+    var gruppeAnsicht = htmlEl('div', { 'data-role': 'gruppe-ansicht' });
+    leiste.appendChild(gruppeAnsicht);
+    leiste.appendChild(htmlEl('div', { 'data-role': 'gruppe-bearbeiten' }));
     function knopf(aktion, text, label) {
       var b = htmlEl('button', { type: 'button', 'class': 'cvz-dg-btn', 'data-action': aktion, 'aria-label': label }, text);
-      leiste.appendChild(b);
+      gruppeAnsicht.appendChild(b);
       return b;
     }
     knopf('zoom-in', '+', TEXTE.plus);
