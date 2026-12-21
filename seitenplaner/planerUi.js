@@ -24,6 +24,8 @@
   var LU = window.CVZ_PLANNER_LINKS_UI;
   var DU = window.CVZ_PLANNER_DIAGRAM_UI;
   var extras = !!(H && LU);
+  /* Speichern im Konto (Scheibe 3) ist Zusatz: ohne die Anzeige arbeitet der Planer rein lokal. */
+  var CU = window.CVZ_PLANNER_CLOUD_UI;
   window._cvlyPlannerUiInit = true;
 
   var el = B.el;
@@ -126,6 +128,8 @@
     var hist = extras ? H.neu() : null;
     var ui = { ansicht: {}, diagramme: {}, linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, customError: '', importError: '', loadError: '', save: null };
     var saveBox = el('div', { 'data-role': 'save-box', 'aria-live': 'polite' });
+    var cloud = opts.cloud && CU ? opts.cloud : null;
+    var cloudBox = el('div', { 'data-role': 'cloud-box', 'aria-live': 'polite' });
     var briefing = null;
 
     var loaded = S.load(storage, memberId);
@@ -159,6 +163,20 @@
       var r = S.save(storage, memberId, stand);
       ui.save = r.ok ? { ok: true } : r;
       fillSaveBox();
+      if (cloud) cloud.changed();
+    }
+
+    function fillCloud() {
+      if (!cloud) return;
+      CU.render(cloudBox, cloud, { button: button, exportStand: function (s, wer) { download('seitenplaner-' + wer + '-' + today() + '.json', C.exportJson(s), 'application/json'); } });
+    }
+
+    /* Übernimmt einen Stand aus dem Konto: lokal sichern, aber nicht zurück ins Konto schreiben. */
+    function applyStand(s) {
+      stand = s; ui.selected = null; resetHist();
+      var r = S.save(storage, memberId, stand);
+      ui.save = r.ok ? { ok: true } : r;
+      render();
     }
 
     /* Nach einer Eingabe im Briefing nur Status und Zusammenfassungen neu schreiben, damit der Cursor bleibt. */
@@ -442,11 +460,12 @@
       root.appendChild(el('div', { class: 'cvz-pl', 'data-planner': '1', 'data-briefing-open': open ? '1' : '0' }, [
         el('h2', { text: 'Seitenplaner' }),
         ui.loadError ? el('p', { 'data-role': 'load-error', role: 'alert', class: 'cvz-pl-error', text: ui.loadError }) : null,
-        saveBox,
+        saveBox, cloudBox,
         companyBox(), toolbar(), confirmBox(), topicForm(), customForm(),
         el('div', { class: 'cvz-pl-layout' }, [treeBox, host])
       ]));
       fillSaveBox();
+      fillCloud();
     }
 
     var api = {
@@ -467,6 +486,7 @@
     };
 
     render();
+    if (cloud) { cloud.attach({ getStand: function () { return stand; }, applyStand: applyStand }); cloud.subscribe(fillCloud); cloud.start(); }
     return api;
   }
 
