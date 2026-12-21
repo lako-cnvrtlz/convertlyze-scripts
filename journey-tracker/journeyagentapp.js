@@ -5683,7 +5683,7 @@
 
     var summaryStepNotice = renderStepNotice(detail, ['summary']);
     if (summaryStepNotice) wrap.appendChild(summaryStepNotice);
-    wrap.appendChild(renderSummaryCard(detail.topic));
+    wrap.appendChild(renderSummaryCard(detail.topic, 'head'));
 
     // GEAENDERT (21.09.2026): ein gemeinsamer Banner fuer "wartet", "sammelt Daten" und
     // "wird analysiert". Solange er erscheint, wird der Report (Tabs) NICHT gezeigt.
@@ -7093,7 +7093,9 @@
     return wrap;
   }
 
-  function renderSummaryCard(topic) {
+  // part 'head': Name, Domain, Hinweise zum Thema und zum nächsten Lauf, bleiben über den Tabs. part 'body': Text, Stand und
+  // Details der Zusammenfassung, stehen im Tab Übersicht.
+  function renderSummaryCard(topic, part) {
     var card = document.createElement('div');
     card.className = 'cvz-card cvz-summary-card';
     var archivedNotice = '', runInfoHidden = !!(window.CVZRunStatus && window.CVZRunStatus.hidesRunInfo(topic.status));   // SPEC-050: Durchlauf-Infos erst nach dem ersten Durchlauf
@@ -7107,33 +7109,26 @@
     } else if (topic.status === 'queued') {
       archivedNotice = '<p class="cvz-archived-notice">' + (runInfoHidden ? window.CVZRunStatus.queuedLine() : 'Wartet auf einen freien Themen-Slot. Der erste Datenlauf startet automatisch, kann nach Freiwerden eines Slots aber bis zu 30 Minuten dauern.') + '</p>';
     }
-    card.innerHTML =
+    var headHtml =
       '<h3 class="cvz-section-title">' + escapeHtml(topic.name) + '</h3>' +
-      // GEÄNDERT (23.09.2026): Das Thema steht schon in der Überschrift. Hier
-      // nur noch die Domain, das Seed-Keyword nur, falls es vom Thema abweicht.
+      // Domain, das Seed-Keyword nur, falls es vom Thema abweicht.
       '<p class="cvz-card-eyebrow">' +
         ((topic.seed_keyword && String(topic.seed_keyword).trim().toLowerCase() !== String(topic.name || '').trim().toLowerCase())
           ? escapeHtml(topic.seed_keyword) + ' · '
           : '') +
         escapeHtml(topic.own_domain) +
-      '</p>' +
-      // NEU (25.09.2026, Kundenwunsch): zeigt, aus welchem Lauf diese
-      // Zusammenfassung (inkl. Meistzitierte Quellen, Stärkster Wettbewerber,
-      // Je Phase, Keyword-Chancen) stammt.
+      '</p>' + archivedNotice;
+    var bodyHtml =
+      // Zeigt, aus welchem Lauf die Zusammenfassung stammt. Sie entsteht nur monatlich, die Prompt-Daten darunter täglich.
       (runInfoHidden ? '' : topic.last_monthly_collection_at
-        // GEÄNDERT (02.10.2026): "Zusammenfassung vom" statt "Datenstand",
-        // weil die Zusammenfassung nur monatlich entsteht, die Prompt-Daten
-        // darunter aber täglich aktualisiert werden.
         ? '<p class="cvz-freshness-note">Zusammenfassung vom ' + escapeHtml(formatShortDate(topic.last_monthly_collection_at) || '') +
           ' (' + escapeHtml(formatRelativeTime(topic.last_monthly_collection_at)) + ', wird monatlich aktualisiert)</p>'
         : '<p class="cvz-freshness-note">Zusammenfassung: noch kein abgeschlossener Analyse-Lauf.</p>') +
-      archivedNotice +
       (runInfoHidden ? '' : '<p class="cvz-summary-text">' + escapeHtml(topic.latest_summary || 'Noch keine Zusammenfassung vorhanden.') + '</p>');
-    if (!runInfoHidden) card.appendChild(renderNextRunNote(topic, 30));
-    // GEÄNDERT (07.10.2026): Die Detail-Abschnitte (Quellen, Wettbewerber, Je Phase, Keyword-Chancen,
-    // KI-Wissen) liegen in einem aufklappbaren Bereich. Der Kurztext bleibt sichtbar, die Tabs
-    // darunter sind dadurch ohne langes Scrollen erreichbar. Der Auf-/Zu-Zustand bleibt beim
-    // Tab-Wechsel erhalten (state.summaryDetailsOpen).
+    card.innerHTML = (part === 'body' ? '' : headHtml) + (part === 'head' ? '' : bodyHtml);
+    if (part !== 'body' && !runInfoHidden) card.appendChild(renderNextRunNote(topic, 30));
+    if (part === 'head') return card;
+    // Die Detail-Abschnitte liegen in einem aufklappbaren Bereich, dessen Zustand beim Tab-Wechsel bleibt (state.summaryDetailsOpen).
     var detailSectionsHtml = renderSummaryDetailSections(topic.summary_detail);
     if (detailSectionsHtml) {
       var detailsEl = document.createElement('details');
@@ -15743,6 +15738,8 @@
 
   function renderSituationTab(topicId, detail) {
     var wrap = document.createElement('div');
+    var summaryCard = renderSummaryCard(detail.topic, 'body');   // SPEC-067: Zusammenfassung als erste Karte der Übersicht
+    if (summaryCard.childNodes.length) wrap.appendChild(summaryCard);
 
     // Hinweis zur Datenerhebung und zu den Handlungsfeldern (Zusammenfassung und KI-Wissens-Check haben ihren Hinweis bei sich).
     var situationStepNotice = renderStepNotice(detail, ['collect', 'opportunities']);
