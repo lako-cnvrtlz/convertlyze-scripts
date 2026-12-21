@@ -946,7 +946,7 @@
       '</div>' +
       '<div class="cvz-tc-grid">' +
         toolCardHtml({ key: 'analyse',   iconKey: 'barChart', label: 'Analysen',           unit: 'verfügbar', cta: { label: 'Neue Analyse',                href: CONFIG.NEW_ANALYSIS_URL } }) +
-        toolCardHtml({ key: 'aufbau',    iconKey: 'aufbau',   label: 'Aufbau-Sessions',    unit: 'verfügbar', hidden: true, cta: { label: 'Seite aufbauen',              href: CONFIG.NEW_LANDINGPAGE_URL } }) +
+        toolCardHtml({ key: 'aufbau',    iconKey: 'aufbau',   label: 'Seiten',              unit: 'verfügbar', hidden: true, cta: { label: 'Seite aufbauen',              href: CONFIG.NEW_LANDINGPAGE_URL } }) +
         toolCardHtml({ key: 'strategie', iconKey: 'strategy', label: 'Content-Strategien', unit: 'verfügbar', hidden: true, cta: { label: 'Content-Strategie erstellen', href: CONFIG.CONTENT_STRATEGY_PAGE_URL } }) +
         toolCardHtml({ key: 'tracker',   iconKey: 'tracker',  label: 'Tracker-Topics',     unit: 'frei',      hidden: true, alert: true, cta: { label: 'Tracker öffnen',              href: CONFIG.TRACKER_URL } }) +
       '</div>' +
@@ -976,7 +976,7 @@
       '<div class="cvz-tabs" id="cvz-tabs" style="display:none">' +
         '<button type="button" class="cvz-tab-btn cvz-tab-active" id="cvz-tab-btn-analysen" data-tab="analysen">Analysen</button>' +
         '<button type="button" class="cvz-tab-btn" id="cvz-tab-btn-strategien" data-tab="strategien" style="display:none">Content-Strategien</button>' +
-        '<button type="button" class="cvz-tab-btn" id="cvz-tab-btn-aufbau" data-tab="aufbau" style="display:none">Aufbau-Sessions</button>' +
+        '<button type="button" class="cvz-tab-btn" id="cvz-tab-btn-aufbau" data-tab="aufbau" style="display:none">Seiten</button>' +
       '</div>' +
       '<div id="cvz-tab-panel-analysen" class="cvz-tab-panel">' +
         '<h2 class="cvz-d-title" id="cvz-analysen-title">Meine Analysen</h2>' +
@@ -1006,7 +1006,7 @@
       // page-projects-embed.html (siehe Auslieferungshinweise: dieses Embed
       // kann in Webflow entfernt werden, sobald dieser Tab live ist).
       '<div id="cvz-tab-panel-aufbau" class="cvz-tab-panel" style="display:none">' +
-        '<h2 class="cvz-d-title" id="cvz-aufbau-title">Meine Aufbau-Sessions</h2>' +
+        '<h2 class="cvz-d-title" id="cvz-aufbau-title">Meine Seiten</h2>' +
         '<div class="cvz-p-card">' +
           '<div id="cvz-p-body"></div>' +
         '</div>' +
@@ -1219,7 +1219,7 @@
     var aufbauRenewalSub = '';
     var aufbauRenewalDate = null;
     if (isFreePlan) {
-      aufbauRenewalSub = sessionsLeft > 0 ? '1 kostenlose Aufbau-Session verfügbar' : 'Kostenlose Aufbau-Session bereits genutzt';
+      aufbauRenewalSub = sessionsLeft > 0 ? '1 kostenlose Seite verfügbar' : 'Kostenlose Seite bereits genutzt';
     } else if (isPaid && renewalDate) {
       aufbauRenewalDate = renewalDate;
       aufbauRenewalSub = 'Erneuert sich am ' + renewalDate;
@@ -1397,7 +1397,7 @@
   // (Daten laden noch), wird nie blockiert.
   var TOOL_TEXTS = {
     analyse:   { noun: 'Analysen',           ctaLabel: 'Analysen kaufen'    },
-    aufbau:    { noun: 'Aufbau-Sessions',    ctaLabel: 'Sessions kaufen'    },
+    aufbau:    { noun: 'Seiten',            ctaLabel: 'Seiten kaufen'      },
     strategie: { noun: 'Content-Strategien', ctaLabel: 'Strategien kaufen'  },
   };
 
@@ -2059,7 +2059,7 @@
       return {
         type:      'aufbau',
         iconKey:   'aufbau',
-        title:     pageTypeLabel(p.page_type) ? 'Aufbau-Session · ' + pageTypeLabel(p.page_type) : 'Aufbau-Session',
+        title:     pageTypeLabel(p.page_type) ? 'Seite · ' + pageTypeLabel(p.page_type) : 'Seite',
         context:   truncate(p.name || 'Unbenanntes Projekt', 60),
         timestamp: p.updated_at,
         href:      buildAufbauProjectUrl(p.id),
