@@ -23,7 +23,6 @@
   var ERRORS = {
     limit_groesse: 'Der Stand wäre größer als 1 MB. Kürze den Text oder exportiere den Stand und lösche Inhalte.',
     typ: 'Diesen Seitentyp gibt es nicht.',
-    hat_unterseiten: 'Diese Pillar Page hat Unterseiten. Verschiebe oder lösche sie zuerst.',
     standard: 'Das konnte nicht gespeichert werden.'
   };
 

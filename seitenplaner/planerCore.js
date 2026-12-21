@@ -118,7 +118,7 @@
     var eltern = input && input.eltern_id ? input.eltern_id : null;
     if (eltern !== null) {
       var parent = findPage(topic, eltern);
-      if (!parent || parent.typ !== 'pillar') return fail('eltern');
+      if (!parent) return fail('eltern');
     }
     if (topic.seiten.length >= LIMITS.pagesPerTopic) return fail('limit_seiten');
     var page = { id: uid('p'), typ: typ, titel: titel, phase: '', eltern_id: eltern, briefing: {} };
@@ -182,11 +182,6 @@
     var page = findPage(topic, pageId);
     if (!page) return fail('seite');
     if (!isStr(typ) || !typeInfo(stand, typ)) return fail('typ');
-    if (page.typ === 'pillar' && typ !== 'pillar') {
-      for (var i = 0; i < topic.seiten.length; i++) {
-        if (topic.seiten[i].eltern_id === page.id) return fail('hat_unterseiten');
-      }
-    }
     page.typ = typ;
     return { ok: true };
   }

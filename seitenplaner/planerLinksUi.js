@@ -2,7 +2,7 @@
  * Seitenplaner, Scheibe 2: Oberfläche für Links, Zuordnung, Prüfliste und Rückgängig (SPEC-065 AK-22 bis AK-30c).
  * Zweck: Liefert die Bausteine, die planerUi.js in den Baum und in den Briefing-Bereich einsetzt:
  * topicTools (Rückgängig, Wiederholen, Link anlegen mit Formular), checks (Prüfliste mit Sprung zur Seite)
- * und pagePanel (Links der gewählten Seite, Link entfernen, Zuordnung unter eine Pillar Page).
+ * und pagePanel (Links der gewählten Seite, Link entfernen, Zuordnung unter eine andere Seite).
  * Einbindung: nach planerLinks.js, planerChecks.js und planerHistory.js, vor planerUi.js. Ohne diese Skripte bleibt der Baum voll nutzbar.
  * Alle Texte aus Nutzereingaben werden als Text eingesetzt, nie als HTML.
  * Ergebnis: window.CVZ_PLANNER_LINKS_UI
@@ -29,7 +29,6 @@
     seite: 'Wähle zwei Seiten aus.',
     gleich: 'Die Seite hängt schon dort.',
     schleife: 'Das geht nicht: Die Seite würde unter sich selbst oder unter ihrer eigenen Unterseite hängen.',
-    eltern_typ: 'Nur Pillar Pages können Unterseiten haben.',
     sonst: 'Das hat nicht geklappt. Bitte versuche es noch einmal.'
   };
 
@@ -191,7 +190,7 @@
     var pre = 'cvz-pl-' + page.id + '-';
     var opts = [el('option', { value: '', text: 'Direkt unter dem Topic' })];
     topic.seiten.forEach(function (p) {
-      if (p.typ !== 'pillar' || p.id === page.id || istNachfahre(topic, page.id, p.id)) return;
+      if (p.id === page.id || istNachfahre(topic, page.id, p.id)) return;
       opts.push(el('option', { value: p.id, text: p.titel }));
     });
     var sel = el('select', { id: pre + 'parent', 'data-role': 'page-parent-select' }, opts);
