@@ -54,7 +54,7 @@
     '.cvz-dg [data-role=meldung]{position:absolute;top:8px;right:8px;max-width:60%;padding:8px 12px;background:' + FARBEN.hintergrund + ';border:1px solid ' + FARBEN.akzent + ';color:' + FARBEN.text + ';z-index:3}',
     // Auf dem Handy steht jede Gruppe in einer Zeile. Die Bearbeiten-Knöpfe tragen dort ihre Kurzbeschriftung (data-kurz), der volle Name bleibt als aria-label.
     '@media (max-width:480px){.cvz-dg{height:600px}.cvz-dg .cvz-dg-btn{padding:0 8px}' +
-      '.cvz-dg [data-role=gruppe-ansicht],.cvz-dg [data-role=gruppe-bearbeiten]{flex:1 1 100%;flex-wrap:nowrap}' +
+      '.cvz-dg [data-role=gruppe-ansicht]{flex:1 1 100%;flex-wrap:wrap}.cvz-dg [data-role=gruppe-bearbeiten]{flex:1 1 100%;flex-wrap:nowrap}' +
       '.cvz-dg .cvz-dg-btn[data-kurz]{flex:1 1 auto;font-size:0}' +
       '.cvz-dg .cvz-dg-btn[data-kurz]::after{content:attr(data-kurz);font-size:14px}' +
       '.cvz-dg [data-role=legende]{font-size:11px;gap:8px}}'

@@ -5,7 +5,8 @@
  * zeichnet erst neu, wenn die Oberfläche neue Daten übergibt (api.setzeDaten).
  * Einbindung: als letztes der fünf Diagramm-Skripte. Aufruf: window.CVZ_DIAGRAMM.mount(container, handler, optionen).
  * handler: auswahl(id), linieAuswahl({von,zu,art}), verschoben({id,x,y}), linkWunsch({von,zu}),
- *   unterseiteWunsch({id,eltern,umhaengen,alt}), entfernenWunsch({von,zu,art}), rueckgaengigWunsch(), wiederholenWunsch().
+ *   unterseiteWunsch({id,eltern,umhaengen,alt}), entfernenWunsch({von,zu,art}), rueckgaengigWunsch(), wiederholenWunsch(),
+ *   briefingWunsch(id) (optional: ohne diese Funktion gibt es keinen Knopf "Briefing").
  *   Jede Wunsch-Funktion antwortet { ok: true } oder { ok: false, grund }. Fehlt eine Funktion, gilt der Wunsch als bestätigt.
  * Daten für api.setzeDaten: { knoten, kanten, rueckgaengig: boolean, wiederholen: boolean } (siehe diagrammRules.js).
  */
@@ -45,10 +46,13 @@
       return r && r.ok === false ? r : { ok: true };
     }
 
-    var view = window.CVZ_DIAGRAMM_VIEW.mount(container, {
+    var ansichtHandler = {
       auswahl: function (id) { s.auswahl = id; s.linie = null; return weiter('auswahl', id); },
       linieAuswahl: function (l) { s.linie = l; s.auswahl = null; return weiter('linieAuswahl', l); }
-    }, optionen);
+    };
+    /* Der Knopf "Briefing" erscheint in der Ansicht nur, wenn der Handler den Wunsch kennt. */
+    if (typeof h.briefingWunsch === 'function') ansichtHandler.briefingWunsch = function (id) { return weiter('briefingWunsch', id); };
+    var view = window.CVZ_DIAGRAMM_VIEW.mount(container, ansichtHandler, optionen);
     if (!view) return null;
     var root = view.wurzel;
     var leiste = root.querySelector('[data-role=leiste]');

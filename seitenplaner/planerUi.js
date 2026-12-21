@@ -83,7 +83,7 @@
       '.cvz-pl h2,.cvz-pl h3,.cvz-pl h4{font-family:"Syne",sans-serif;margin:0 0 8px;}',
       '.cvz-pl label{display:block;margin:10px 0 4px;color:var(--cvz-pl-text);}',
       '.cvz-pl input[type=text],.cvz-pl select,.cvz-pl textarea{width:100%;max-width:100%;background:var(--cvz-pl-bg);color:var(--cvz-pl-text);border:1px solid var(--cvz-pl-muted);padding:8px;font:inherit;}',
-      '.cvz-pl input[type=checkbox]{margin-right:8px;}',
+      '.cvz-pl input[type=checkbox]{margin-right:8px;}.cvz-pl input[type=file]{display:block;width:100%;max-width:100%;color:var(--cvz-pl-text);font:inherit;}.cvz-pl input[type=file]::file-selector-button{background:transparent;color:var(--cvz-pl-accent);border:1px solid var(--cvz-pl-accent);padding:8px 12px;margin-right:12px;font:inherit;cursor:pointer;}',
       '.cvz-pl input:focus,.cvz-pl select:focus,.cvz-pl textarea:focus,.cvz-pl button:focus,.cvz-pl a:focus{outline:2px solid var(--cvz-pl-accent);outline-offset:2px;}',
       '.cvz-pl button,.cvz-pl a.cvz-pl-btn{background:transparent;color:var(--cvz-pl-accent);border:1px solid var(--cvz-pl-accent);padding:8px 12px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 8px 4px 0;}',
       '.cvz-pl button.cvz-pl-primary{background:var(--cvz-pl-accent);color:var(--cvz-pl-bg);}',
@@ -101,7 +101,7 @@
       '.cvz-pl-status{border:1px solid var(--cvz-pl-muted);padding:0 8px;color:var(--cvz-pl-muted);}',
       '.cvz-pl-status[data-state=bereit]{border-color:var(--cvz-pl-accent);color:var(--cvz-pl-accent);}',
       '.cvz-pl li[aria-current=true]>.cvz-pl-row{border-left:3px solid var(--cvz-pl-accent);padding-left:8px;}',
-      '@media (min-width:900px){.cvz-pl-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;}}',
+      '@media (min-width:900px){.cvz-pl-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;}.cvz-pl[data-briefing-open="0"] .cvz-pl-layout{grid-template-columns:1fr;}}',
       '@media (max-width:899px){.cvz-pl[data-briefing-open="1"] .cvz-pl-treebox{display:none;}}'
     ].join('');
     document.head.appendChild(el('style', { id: STYLE_ID, text: css }));

@@ -74,6 +74,14 @@
         l.ctx.render();
         return { ok: true };
       },
+      /* Das Briefing liegt unter dem Diagramm. Das Diagramm hat das Vollbild vorher beendet, sonst bliebe es verdeckt. */
+      briefingWunsch: function (id) {
+        var l = lage();
+        if (!l.topic || !findPage(l.topic, id)) return { ok: true };
+        var host = document.querySelector('[data-role=briefing-host]');
+        if (host && typeof host.scrollIntoView === 'function') host.scrollIntoView({ block: 'start' });
+        return { ok: true };
+      },
       verschoben: function (w) {
         var l = lage();
         if (!l.topic) return { ok: false, grund: TEXTE.verschieben };
