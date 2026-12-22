@@ -20,7 +20,9 @@
  *   braucht einen zweiten Klick, damit kein Browser-Dialog nötig ist. Prüfen und Versionieren macht der Server.
  *   askedText(run, data)                              gestellter Text dieser Antwort aus data.frame_texts, sonst null
  *   popupFilter(runs, frame)                          Läufe der Antwortliste nach Formulierung filtern (alle, haupt, kontext), AK-35
- *   popupSwitch(runs, current, onPick)                Umschalter für die Antwortliste oder null ohne Läufe "mit Kontext"
+ *   popupSwitch(runs, current, onPick, range)         Umschalter für die Antwortliste oder null ohne Läufe "mit Kontext".
+ *                                                     Mit range ({ from, to, day }) steht je Formulierung "x von y verlinkt"
+ *                                                     im Knopf, gezählt über die Antworten im Zeitraum.
  *
  * Formulierungen (SPEC-035, Story 2): Hat die Kernfrage eine Formulierung "mit Kontext", zeigt der Block oben den
  * Umschalter "Beide / Hauptformulierung / Mit Kontext" (Standard Beide), die Zahlen der Auswahl, den Hinweis, wenn die
@@ -309,8 +311,18 @@
     return list.filter(function (r) { return (r && r.frame === 'kontext') === wantContext; });
   }
 
+  // "x von y verlinkt" einer Formulierung. Gezählt wird wie in der Zahl darüber: nur Antworten im Zeitraum.
+  function popupCount(runs, frame, range) {
+    var inRange = popupFilter(runs, frame).filter(function (r) {
+      var d = range.day(new Date(r.collected_at).getTime());
+      return d >= range.from && d <= range.to;
+    });
+    if (!inRange.length) return 'keine Antworten im Zeitraum';
+    return inRange.filter(function (r) { return r.own_domain_cited; }).length + ' von ' + inRange.length + ' verlinkt';
+  }
+
   // Umschalter für das Antwort-Fenster. Nur sichtbar, wenn die Kernfrage Läufe der Formulierung "mit Kontext" hat.
-  function popupSwitch(runs, current, onPick) {
+  function popupSwitch(runs, current, onPick, range) {
     var hasContext = (runs || []).some(function (r) { return r && r.frame === 'kontext'; });
     if (!hasContext) return null;
     var row = el('div', 'cvz-persona-filter');
@@ -318,8 +330,12 @@
     row.setAttribute('aria-label', 'Formulierung der Antworten');
     row.style.margin = '8px 0';
     var active = current === 'kontext' ? 'kontext' : 'haupt';
+    var caption = el('span', 'cvz-card-placeholder-text', 'Formulierung:');
+    caption.style.alignSelf = 'center';
+    row.appendChild(caption);
     POPUP_SWITCH.forEach(function (pair) {
-      var b = el('button', 'cvz-persona-chip' + (active === pair[0] ? ' cvz-persona-chip-active' : ''), pair[1]);
+      var label = range ? pair[1] + ' · ' + popupCount(runs, pair[0], range) : pair[1];
+      var b = el('button', 'cvz-persona-chip' + (active === pair[0] ? ' cvz-persona-chip-active' : ''), label);
       b.type = 'button';
       b.setAttribute('data-cvz-popup-frame-switch', pair[0]);
       b.setAttribute('aria-pressed', active === pair[0] ? 'true' : 'false');
