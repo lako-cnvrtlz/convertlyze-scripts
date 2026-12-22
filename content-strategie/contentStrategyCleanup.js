@@ -3,17 +3,21 @@
   if (window.CVZ_CS_CLEANUP) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Kleine Bausteine des Aufräumens (SPEC-022 Scheibe 5):
-  //   profileAnswers(el, annahmen, saved, hinweise): Die Prüffragen zum Produkt im Profilformular, je Frage Ja, Nein oder Keine Informationen verfügbar und optional ein Satz.
+  //   profileAnswers(el, annahmen, saved, hinweise): Die offenen Punkte zum Produkt im Profilformular, je Aussage Stimmt, Stimmt nicht oder Keine Informationen verfügbar und optional ein Satz.
+  //     Gespeicherte Profile können noch Fragen enthalten (Fragezeichen am Ende), sie behalten Ja und Nein statt Stimmt und Stimmt nicht.
   //     Davor stehen die Hinweise zum Entwurf (hinweise: woher er stammt, was verschoben oder weggelassen wurde) als Text ohne Auswahl, denn auf einen Hinweis
-  //     kann man nicht mit Ja oder Nein antworten. Liefert { node, values() }. Der Server speichert nur Ja und Nein und nur zu Fragen des Profils.
-  //     Ohne Fragen und ohne Hinweise: null.
+  //     kann man nicht antworten. Liefert { node, values() }. Der Server speichert nur ja und nein und nur zu Einträgen des Profils.
+  //     Ohne Einträge und ohne Hinweise: null.
   //   offsiteNote(el, result): Der Satz zu Wettbewerbern und Nachschlagewerken bei den Offsite-Maßnahmen (result.offsite_others_text).
   // Das Skript rechnet nichts nach. Texte gehen nur als Textknoten in die Seite, nie als HTML. Fehlt dieses Skript, zeigt das Hauptskript die
-  // Prüffragen wie bisher nur zum Lesen und lässt den Satz weg.
+  // Einträge nur zum Lesen und lässt den Satz weg.
 
   var MAX_SENTENCE = 200;
   // Der Wert weiss_nicht bleibt, weil Entwurf und Server ihn so kennen. Nur die Beschriftung für Nutzer ist neu.
   var CHOICES = [['ja', 'Ja'], ['nein', 'Nein'], ['weiss_nicht', 'Keine Informationen verfügbar']];
+  var STATEMENT_CHOICES = [['ja', 'Stimmt'], ['nein', 'Stimmt nicht'], ['weiss_nicht', 'Keine Informationen verfügbar']];
+  var INTRO_QUESTIONS = 'Das stand nicht klar auf deiner Seite. Du musst nichts beantworten, jede Antwort macht die Strategie genauer.';
+  var INTRO_STATEMENTS = 'Dazu haben wir auf deinen Seiten nichts Eindeutiges gefunden. Du musst nichts auswählen, jede Angabe macht die Strategie genauer.';
 
   // Eigene Regeln für die Prüffragen: Frage gut lesbar (Hauptschriftfarbe statt gedämpft), Abstand zwischen den Fragen,
   // damit ein Zusatzfeld nicht wie das Label der nächsten Frage wirkt. Nur feste Texte, keine Nutzereingaben.
@@ -36,6 +40,8 @@
 
   function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
 
+  function isQuestion(t) { return /\?$/.test(norm(t)); }
+
   function profileAnswers(el, annahmen, saved, hinweise) {
     var questions = Array.isArray(annahmen) ? annahmen.filter(function (q) { return typeof q === 'string' && norm(q); }) : [];
     var notes = profileNotes(el, hinweise);
@@ -48,16 +54,17 @@
     var uid = 'cvz_cs_pa_' + Math.random().toString(36).slice(2);
     var rows = [];
     var box = el('div', { class: 'cvz-cs-callout cvz-pf-assumptions' });
-    box.appendChild(el('p', {}, [el('strong', {}, ['Bitte besonders prüfen: ']), 'Das stand nicht klar auf deiner Seite. Du musst nichts beantworten, jede Antwort macht die Strategie genauer.']));
+    box.appendChild(el('p', {}, [el('strong', {}, ['Bitte besonders prüfen: ']), questions.every(isQuestion) ? INTRO_QUESTIONS : INTRO_STATEMENTS]));
     questions.forEach(function (q, i) {
       var old = prior[norm(q)] || null;
-      var radios = CHOICES.map(function (c) {
+      var choices = isQuestion(q) ? CHOICES : STATEMENT_CHOICES;
+      var radios = choices.map(function (c) {
         var r = el('input', { type: 'radio', name: uid + '_' + i, value: c[0] });
         if (old && old.antwort === c[0]) r.checked = true;
         return { value: c[0], input: r, label: el('label', { class: 'cvz-cs-mode' }, [r, el('span', {}, [c[1]])]) };
       });
       // Das Feld hat keine sichtbare Beschriftung, deshalb aria-label mit Bezug zur Frage.
-      var sentence = el('input', { type: 'text', maxlength: String(MAX_SENTENCE), placeholder: 'Ein Satz dazu (optional)', 'aria-label': 'Ein Satz zur Frage: ' + q });
+      var sentence = el('input', { type: 'text', maxlength: String(MAX_SENTENCE), placeholder: 'Ein Satz dazu (optional)', 'aria-label': (isQuestion(q) ? 'Ein Satz zur Frage: ' : 'Ein Satz zur Aussage: ') + q });
       sentence.value = old && typeof old.satz === 'string' ? old.satz.slice(0, MAX_SENTENCE) : '';
       // fieldset und legend fassen die Antworten zu einer Frage zusammen (Tastatur- und Screenreader-Bedienung).
       box.appendChild(el('fieldset', { class: 'cvz-pf-q' }, [
