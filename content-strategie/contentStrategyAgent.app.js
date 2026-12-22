@@ -5139,22 +5139,6 @@
       }
       if (o && o.limiting_factors) how.appendChild(el('p', {}, [el('strong', {}, ['Was hier zusätzlich drückt: ']), o.limiting_factors]));
       if (o && o.traffic_drivers && o.traffic_drivers.length) how.appendChild(el('p', {}, [el('strong', {}, ['Tragen den Großteil des Volumens: ']), o.traffic_drivers.join(', ')]));
-      var phases = (r.phases || []).filter(function (ph) { return ph.pages > 0; });
-      if (phases.length > 0) {
-        how.appendChild(el('p', { class: 'cvz-cs-brief-label' }, ['Suchen Interessenten in dieser Phase selbst?']));
-        var t = el('table', { class: 'cvz-cs-table cvz-cs-table-cards' });
-        t.appendChild(el('thead', {}, [el('tr', {}, [el('th', {}, ['Phase']), el('th', {}, ['Suchvolumen']), el('th', {}, ['Was das heißt'])])]));
-        var tb = el('tbody');
-        phases.forEach(function (ph) {
-          tb.appendChild(el('tr', {}, [
-            el('td', { 'data-label': 'Phase' }, [ph.label + ' (' + ph.pages + (ph.pages === 1 ? ' Seite)' : ' Seiten)')]),
-            el('td', { 'data-label': 'Suchvolumen' }, [ph.volume > 0 ? 'ca. ' + ph.volume.toLocaleString('de-DE') + ' pro Monat' : 'nicht messbar']),
-            el('td', { 'data-label': 'Was das heißt' }, [ph.volume >= 100 ? 'Interessenten suchen selbst. Die Seiten können sie über Google erreichen.' : ph.volume > 0 ? 'Wenig eigene Suche. Google allein trägt hier nicht, nimm Anzeigen, LinkedIn oder den Vertrieb dazu.' : 'Kaum messbare Suche. Erreiche Interessenten über Anzeigen, LinkedIn, Newsletter oder den Vertrieb, die Seiten sind dann das Ziel.']),
-          ]));
-        });
-        t.appendChild(tb);
-        how.appendChild(el('div', { class: 'cvz-cs-table-wrap' }, [t]));
-      }
       box.appendChild(how);
     }
     return box;
@@ -6462,12 +6446,7 @@
     { value: 'nur_intern', label: 'Nur intern, nie nach draußen' },
   ];
   var TP_BASIS_LABELS = { messung: 'Aus der Messung', kundeneingabe: 'Aus deinen Angaben', annahme: 'Hypothese' };
-  var TP_DEMAND_LABELS = { ja: 'Ja, messbar', nein: 'Kaum messbar', keine_seiten: 'Keine Seite' };
-  var TP_DEMAND_MEANING = {
-    ja: 'Hier suchen Interessenten selbst. Inhalte für die Suche und Suchanzeigen erreichen sie.',
-    nein: 'Hier sucht kaum jemand selbst (nicht messbar). Erreiche Interessenten über Inhalte und Anzeigen aktiv, oder hole sie per Retargeting und E-Mail ab.',
-    keine_seiten: 'Für diese Phase gibt es keine Seite in der Strategie, deshalb keine Aussage.',
-  };
+
   var TP_LIMITS = { nodes: 60, edges: 150, label: 160, note: 600, channel: 60, entries: 12, title: 120, detail: 300, restrictions: 400, coord: 5000 };
   var TP_DETAIL_MIN = 25;
   var TP_NODE_W = 230;
@@ -6967,31 +6946,6 @@
       card.appendChild(body);
       box.appendChild(card);
     });
-    return box;
-  }
-
-  // Je Phase: Suchen Interessenten dort selbst? Der Server prüft, ob zum Haupt-Keyword der geplanten Seiten ein Suchvolumen gemessen wurde.
-  // GEÄNDERT (Übersicht): eingeklappt, kompakt in drei Spalten. Was eine Zeile heißt, steht als Tooltip am Status (ältere Pläne ohne meaning
-  // bekommen den Satz hier ergänzt), die Erklärung der Tabelle am Titel.
-  function renderDemandBlock(demand) {
-    var box = el('details', { class: 'cvz-tp-demand' });
-    box.appendChild(el('summary', {}, [
-      'Suchen Interessenten in dieser Phase selbst?',
-      tip('Für jede Phase prüft der Server, ob zum Haupt-Keyword der geplanten Seiten Google-Suchanfragen gemessen wurden. Das zeigt, wo Interessenten dich selbst finden und wo du sie aktiv erreichen musst. ' +
-        'Die Zahl in der Spalte "Beleg" ist das monatliche Suchvolumen dieses einen Keywords (gerundeter Google-Ads-Wert), nicht die Größe der Phase. Keine Kanalempfehlung.', 'Wie ist die Tabelle gemeint?'),
-    ]));
-    var table = el('table', { class: 'cvz-cs-table cvz-cs-table-cards' });
-    table.appendChild(el('thead', {}, [el('tr', {}, [el('th', {}, ['Phase']), el('th', {}, ['Suchen sie selbst?']), el('th', {}, ['Beleg'])])]));
-    var tbody = el('tbody');
-    demand.forEach(function (d) {
-      tbody.appendChild(el('tr', {}, [
-        el('td', { 'data-label': 'Phase' }, [d.phase_label]),
-        el('td', { 'data-label': 'Suchen sie selbst?' }, [TP_DEMAND_LABELS[d.measurable] || d.measurable, tip(d.meaning || TP_DEMAND_MEANING[d.measurable] || '', 'Was heißt das?')]),
-        el('td', { 'data-label': 'Beleg' }, [d.basis]),
-      ]));
-    });
-    table.appendChild(tbody);
-    box.appendChild(el('div', { class: 'cvz-cs-table-wrap' }, [table]));
     return box;
   }
 
@@ -7757,7 +7711,7 @@
     '#cvz-content-strategy-agent .cvz-tp-summary{font-weight:600;color:var(--cvz-text);}',
     '#cvz-content-strategy-agent .cvz-tp-verdict-none{padding:14px 18px;border:1px solid rgba(245,158,11,.35);border-left:4px solid var(--cvz-amber);background:rgba(245,158,11,.06);margin:0 0 16px;}',
     '#cvz-content-strategy-agent .cvz-tp-verdict-title{font-family:"Syne",sans-serif;font-weight:700;font-size:1.05rem;color:var(--cvz-heading);margin:0 0 6px;}',
-    '#cvz-content-strategy-agent .cvz-tp-gated,#cvz-content-strategy-agent .cvz-tp-demand{margin:0 0 24px;}',
+    '#cvz-content-strategy-agent .cvz-tp-gated{margin:0 0 24px;}',
   ];
   // ==== TOUCHPOINT-ENDE ====
 
@@ -8273,9 +8227,6 @@
     '#cvz-content-strategy-agent .cvz-pf-urlrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
     '#cvz-content-strategy-agent .cvz-pf-urlrow input{flex:1 1 260px;min-width:0;}',
     '#cvz-content-strategy-agent .cvz-pf-urlerror{color:var(--cvz-amber);}',
-    '#cvz-content-strategy-agent .cvz-tp-demand{border:1px solid var(--cvz-border);background:var(--cvz-surface);margin:14px 0;}',
-    '#cvz-content-strategy-agent .cvz-tp-demand>summary{padding:10px 14px;cursor:pointer;font-weight:600;color:var(--cvz-heading);}',
-    '#cvz-content-strategy-agent .cvz-tp-demand .cvz-cs-table-wrap{padding:0 14px 12px;}',
     '#cvz-content-strategy-agent .cvz-pf-more{margin:14px 0;border:1px solid var(--cvz-border);background:var(--cvz-surface);}',
     '#cvz-content-strategy-agent .cvz-pf-more>summary{padding:10px 14px;cursor:pointer;font-weight:600;color:var(--cvz-heading);}',
     '#cvz-content-strategy-agent .cvz-pf-more>.cvz-cs-field{padding:0 14px;}',
