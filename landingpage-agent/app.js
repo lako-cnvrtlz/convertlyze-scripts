@@ -1976,7 +1976,7 @@ async function cvzLaunch() {
     });
     if (!briefRes.ok) {
       const err = await briefRes.json();
-      throw new Error(err.error + (err.missing_fields ? ` (${err.missing_fields.join(', ')})` : ''));
+      throw new Error(err.error + (err.missing_fields ? ` (${(cvzIsArticle() ? window.CVZArticleForm.fieldLabels(cvzState.page_type, err.missing_fields) : err.missing_fields).join(', ')})` : ''));
     }
     cvzShowLoading(cvzIsScaffold() ? 'Thema wird recherchiert …' : 'Hier wird die nächsten Minuten malocht. Hol dir in der Zeit gerne einen Kaffee …');
     const sessionRes = await fetch(`${API_BASE}/api/page-agent/start-session`, {
