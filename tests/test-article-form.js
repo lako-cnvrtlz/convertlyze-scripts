@@ -46,5 +46,26 @@ els['cvz-art-asset-text'] = { value: ' Fall ' };
 els['cvz-art-counterargument'] = { value: '' };
 F.readTopic('ratgeber', state);
 check('readTopic liest und trimmt', state.article.thesis === 'Neue These' && state.article.asset.text === 'Fall');
+
+// ---- Optionsliste der Vergleichsseite (AK-27b) ----
+const optField = { key: 'options', label: 'Verglichene Optionen', required: true, kind: 'options', help: { question: 'q', good: 'g', weak: 'w' }, min_options: 2, max_options: 6, option_kinds: [{ key: 'eigene_loesung', label: 'Eigene Lösung', needs_url: false }, { key: 'wettbewerber', label: 'Wettbewerber', needs_url: true }, { key: 'anderer_weg', label: 'Anderer Weg', needs_url: false }] };
+F.setFields({ ratgeber: [thesis, asset], vergleich: [optField, thesis, asset] });
+const vs = { keyword: 'ki sichtbarkeit tracken', target_audience: 'Marketingleiter', article: { thesis: 'These', asset: { kind: 'kundenfall', text: 'Fall' } } };
+const vhtml = F.renderTopic('vergleich', vs);
+check('Vergleich: Optionsliste startet mit zwei Zeilen', (vhtml.match(/class="cvz-art-option"/g) || []).length === 2);
+check('Vergleich ohne Namen: Fehler', /Name/.test(F.validate('vergleich', vs) || ''));
+vs.article.options = [{ name: 'Convertlyze', kind: 'eigene_loesung', url: '' }, { name: 'Tool A', kind: 'wettbewerber', url: '' }];
+check('Wettbewerber ohne Link: Fehler mit Namen', /Tool A.*Link/.test(F.validate('vergleich', vs) || ''));
+vs.article.options[1].url = 'javascript:alert(1)';
+check('Link ohne https: Fehler', /https/.test(F.validate('vergleich', vs) || ''));
+vs.article.options[1].url = 'https://tool-a.example/preise';
+check('Gültige Liste: kein Fehler', F.validate('vergleich', vs) === null);
+vs.article.options.push({ name: 'Manuelles Tracking', kind: 'anderer_weg', url: '' });
+const vb = F.buildTypeBrief('vergleich', vs);
+check('type_brief: Optionen ohne leere Links', vb.options.length === 3 && !('url' in vb.options[0]) && vb.options[1].url === 'https://tool-a.example/preise' && !('url' in vb.options[2]));
+vs.article.options.push({ name: 'Zweite eigene', kind: 'eigene_loesung', url: '' });
+check('Zwei eigene Lösungen: Fehler', /eigene Lösung/.test(F.validate('vergleich', vs) || ''));
+vs.article.options = [{ name: '<b>x</b>', kind: 'anderer_weg', url: '' }, { name: 'y', kind: 'anderer_weg', url: '' }];
+check('Optionsnamen werden escaped', !F.renderTopic('vergleich', vs).includes('<b>x</b>'));
 if (failed) { console.log(failed + ' Prüfung(en) fehlgeschlagen.'); process.exit(1); }
 console.log('Alle Prüfungen bestanden.');

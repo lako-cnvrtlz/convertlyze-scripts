@@ -64,7 +64,91 @@
     return parts.join('');
   }
 
+  var currentType = '';
+  var currentState = null;
+
+  function currentOptions(field, values) {
+    var list = values[field.key];
+    if (!Array.isArray(list) || list.length === 0) {
+      list = [{ name: '', kind: 'eigene_loesung', url: '' }, { name: '', kind: 'wettbewerber', url: '' }];
+      values[field.key] = list;
+    }
+    return list;
+  }
+
+  function renderOptions(field, values) {
+    var list = currentOptions(field, values);
+    var kinds = field.option_kinds || [];
+    var rows = list.map(function (o, i) {
+      var kindOptions = kinds.map(function (k) {
+        return '<option value="' + esc(k.key) + '"' + (o.kind === k.key ? ' selected' : '') + '>' + esc(k.label) + '</option>';
+      }).join('');
+      var needsUrl = kinds.some(function (k) { return k.key === o.kind && k.needs_url; });
+      return '<div class="cvz-art-option" data-index="' + i + '">' +
+        '<input class="cvz-input" id="cvz-art-opt-name-' + i + '" aria-label="Name der Option ' + (i + 1) + '" placeholder="Name, z.B. Tool A" value="' + esc(o.name) + '">' +
+        '<select class="cvz-input" id="cvz-art-opt-kind-' + i + '" aria-label="Art der Option ' + (i + 1) + '" onchange="CVZArticleForm.onOptionKind(' + i + ')">' + kindOptions + '</select>' +
+        '<input class="cvz-input" id="cvz-art-opt-url-' + i + '" aria-label="Link der Option ' + (i + 1) + '" placeholder="' + (needsUrl ? 'Link zur Preis- oder Funktionsseite (Pflicht)' : 'Link (optional)') + '" value="' + esc(o.url || '') + '">' +
+        (list.length > (field.min_options || 2) ? '<button type="button" class="cvz-btn-secondary" onclick="CVZArticleForm.removeOption(' + i + ')">Entfernen</button>' : '') +
+        '</div>';
+    }).join('');
+    var canAdd = list.length < (field.max_options || 6);
+    return '<div id="cvz-art-options">' + rows + '</div>' +
+      (canAdd ? '<button type="button" class="cvz-btn-secondary" onclick="CVZArticleForm.addOption()">Option hinzufügen</button>' : '') +
+      renderHelp(field.help);
+  }
+
+  function optionsField(type) {
+    return fieldsByType[type].filter(function (f) { return f.kind === 'options'; })[0] || null;
+  }
+
+  function rerender() {
+    var host = document.getElementById('cvz-art-options-host');
+    var f = optionsField(currentType);
+    if (host && f) host.innerHTML = renderOptions(f, ensureState(currentState));
+  }
+
+  function readOptionRows(field, values) {
+    var list = currentOptions(field, values);
+    list.forEach(function (o, i) {
+      var n = document.getElementById('cvz-art-opt-name-' + i);
+      var k = document.getElementById('cvz-art-opt-kind-' + i);
+      var u = document.getElementById('cvz-art-opt-url-' + i);
+      if (n) o.name = n.value.trim();
+      if (k) o.kind = k.value;
+      if (u) o.url = u.value.trim();
+    });
+  }
+
+  function addOption() {
+    var f = optionsField(currentType);
+    if (!f) return;
+    var values = ensureState(currentState);
+    readOptionRows(f, values);
+    if (values[f.key].length < (f.max_options || 6)) values[f.key].push({ name: '', kind: 'anderer_weg', url: '' });
+    rerender();
+  }
+
+  function removeOption(i) {
+    var f = optionsField(currentType);
+    if (!f) return;
+    var values = ensureState(currentState);
+    readOptionRows(f, values);
+    if (values[f.key].length > (f.min_options || 2)) values[f.key].splice(i, 1);
+    rerender();
+  }
+
+  function onOptionKind() {
+    var f = optionsField(currentType);
+    if (!f) return;
+    readOptionRows(f, ensureState(currentState));
+    rerender();
+  }
+
   function renderField(field, values) {
+    if (field.kind === 'options') {
+      return '<label class="cvz-label">' + esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>' +
+        '<div id="cvz-art-options-host">' + renderOptions(field, values) + '</div>';
+    }
     var id = 'cvz-art-' + esc(field.key);
     var label = '<label class="cvz-label" for="' + id + (field.kind === 'asset' ? '-text' : '') + '">' +
       esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>';
@@ -87,6 +171,8 @@
 
   /** HTML des Schritts "Thema": Keyword, Zielgruppe und die Felder des Typs. Keyword und Zielgruppe nutzen dieselben IDs wie die übrigen Typen. */
   function renderTopic(type, state) {
+    currentType = type;
+    currentState = state;
     var values = ensureState(state);
     return '<h1 class="cvz-title">' + esc(TITLES[type]) + '</h1>' +
       '<p class="cvz-subtitle">' + esc(SUBTITLES[type]) + '</p>' +
@@ -102,7 +188,9 @@
     var values = ensureState(state);
     fieldsByType[type].forEach(function (f) {
       var id = 'cvz-art-' + f.key;
-      if (f.kind === 'asset') {
+      if (f.kind === 'options') {
+        readOptionRows(f, values);
+      } else if (f.kind === 'asset') {
         var kind = document.getElementById(id + '-kind');
         var text = document.getElementById(id + '-text');
         if (kind && text) values[f.key] = { kind: kind.value || '', text: text.value.trim() };
@@ -113,6 +201,25 @@
     });
   }
 
+  /** Erste Unstimmigkeit der Optionsliste oder null. Das Backend prüft dasselbe noch einmal. */
+  function optionProblem(field, list) {
+    var kinds = field.option_kinds || [];
+    list = Array.isArray(list) ? list : [];
+    if (list.length < (field.min_options || 2)) return 'Gib mindestens ' + (field.min_options || 2) + ' Optionen an.';
+    var own = 0;
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      if (!o.name) return 'Option ' + (i + 1) + ': Der Name fehlt.';
+      if (o.kind === 'eigene_loesung') own++;
+      var needsUrl = kinds.some(function (k) { return k.key === o.kind && k.needs_url; });
+      var hasUrl = !!o.url;
+      if (needsUrl && !hasUrl) return o.name + ': Der Link zur Preis- oder Funktionsseite fehlt.';
+      if (hasUrl && !/^https?:\/\//i.test(o.url)) return o.name + ': Der Link muss mit https:// beginnen.';
+    }
+    if (own > 1) return 'Es darf nur eine eigene Lösung dabei sein.';
+    return null;
+  }
+
   /** Fehlermeldung oder null. Das Backend prüft dieselben Pflichtfelder noch einmal. */
   function validate(type, state) {
     var values = ensureState(state);
@@ -120,7 +227,10 @@
       var f = fieldsByType[type][i];
       if (!f.required) continue;
       var v = values[f.key];
-      if (f.kind === 'asset') {
+      if (f.kind === 'options') {
+        var problem = optionProblem(f, v);
+        if (problem) return problem;
+      } else if (f.kind === 'asset') {
         if (!v || !v.kind) return 'Bitte wähle die Art deines Assets aus.';
         if (!v.text) return 'Bitte beschreibe dein Asset. Ohne eigenen Fall oder eigene Zahl klingt die Seite wie jede andere.';
       } else if (!v) {
@@ -136,7 +246,9 @@
     var out = {};
     fieldsByType[type].forEach(function (f) {
       var v = values[f.key];
-      if (f.kind === 'asset') {
+      if (f.kind === 'options') {
+        if (Array.isArray(v)) out[f.key] = v.filter(function (o) { return o.name; }).map(function (o) { return o.url ? { name: o.name, kind: o.kind, url: o.url } : { name: o.name, kind: o.kind }; });
+      } else if (f.kind === 'asset') {
         if (v && v.kind && v.text) out[f.key] = { kind: v.kind, text: v.text };
       } else if (typeof v === 'string' && v) {
         out[f.key] = v;
@@ -164,6 +276,9 @@
     readTopic: readTopic,
     validate: validate,
     buildTypeBrief: buildTypeBrief,
+    addOption: addOption,
+    removeOption: removeOption,
+    onOptionKind: onOptionKind,
     kickoffMessages: KICKOFF_MESSAGES
   };
 })();
