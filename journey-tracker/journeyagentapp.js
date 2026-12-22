@@ -9443,7 +9443,7 @@
       '<span class="cvz-pv-summary-main' + (totalCited ? ' cvz-pv-ok' : '') + '">' +
         (totalCited ? 'Verlinkt in ' + totalCited + ' von ' + totalRuns + ' Antworten' : 'In keiner von ' + totalRuns + ' Antworten verlinkt') +
       '</span><span class="cvz-pv-summary-sub">' + winp('last', pvWindow().days) + ', ChatGPT und Gemini</span>';
-    box.appendChild(summary); if (window.CvzPromptFanOut && window.CvzPromptFanOut.popupSwitch) { var frameRow = window.CvzPromptFanOut.popupSwitch((data.chat_gpt || []).concat(data.gemini || []), pv.frame, function (f) { pv.frame = f; pv.runId = null; renderPromptViewer(); }); if (frameRow) box.appendChild(frameRow); } // SPEC-035, AK-35
+    box.appendChild(summary); if (window.CvzPromptFanOut && window.CvzPromptFanOut.popupSwitch) { var frameRow = window.CvzPromptFanOut.popupSwitch((data.chat_gpt || []).concat(data.gemini || []), pv.frame, function (f) { pv.frame = f; pv.runId = null; renderPromptViewer(); }, pvWindow()); if (frameRow) { box.appendChild(frameRow); summary.querySelector('.cvz-pv-summary-sub').textContent += ', ' + (pv.frame === 'kontext' ? 'nur mit Kontext' : 'nur Hauptformulierung'); } } // SPEC-035, AK-35
 
     var grid = document.createElement('div');
     grid.className = 'cvz-pv-grid';
