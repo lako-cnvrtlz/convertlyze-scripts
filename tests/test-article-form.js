@@ -67,5 +67,7 @@ vs.article.options.push({ name: 'Zweite eigene', kind: 'eigene_loesung', url: ''
 check('Zwei eigene Lösungen: Fehler', /eigene Lösung/.test(F.validate('vergleich', vs) || ''));
 vs.article.options = [{ name: '<b>x</b>', kind: 'anderer_weg', url: '' }, { name: 'y', kind: 'anderer_weg', url: '' }];
 check('Optionsnamen werden escaped', !F.renderTopic('vergleich', vs).includes('<b>x</b>'));
+check('Vergleich zeigt den Hinweis zu § 6 UWG und nennt, dass es keine Rechtsberatung ist', /§ 6 UWG/.test(vhtml) && /keine Rechtsberatung/.test(vhtml) && /nachprüfbare/.test(vhtml));
+check('Ratgeber zeigt den Rechtshinweis nicht', !/§ 6 UWG/.test(F.renderTopic('ratgeber', { keyword: '', target_audience: '', article: {} })));
 if (failed) { console.log(failed + ' Prüfung(en) fehlgeschlagen.'); process.exit(1); }
 console.log('Alle Prüfungen bestanden.');

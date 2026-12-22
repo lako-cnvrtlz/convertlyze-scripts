@@ -55,6 +55,11 @@
     return state.article;
   }
 
+  // Hinweis auf die rechtliche Grundlage, nur bei der Vergleichsseite. Keine Rechtsberatung.
+  var LEGAL_NOTE = 'Hinweis zu Vergleichen: Vergleichende Werbung ist in Deutschland nach § 6 UWG erlaubt, wenn sie sich objektiv auf wesentliche, relevante, nachprüfbare und typische Eigenschaften bezieht, niemanden herabsetzt und nicht irreführt. ' +
+    'Der Assistent vergleicht deshalb nur prüfbare Punkte und nennt zu jedem Wert Quelle und Abrufdatum. Was er nicht belegen kann, steht als "nicht geprüft" da. ' +
+    'Prüfe die Werte vor der Veröffentlichung selbst, denn Preise und Funktionen ändern sich. Das ist keine Rechtsberatung.';
+
   function renderHelp(help) {
     if (!help) return '';
     var parts = [];
@@ -176,6 +181,7 @@
     var values = ensureState(state);
     return '<h1 class="cvz-title">' + esc(TITLES[type]) + '</h1>' +
       '<p class="cvz-subtitle">' + esc(SUBTITLES[type]) + '</p>' +
+      (type === 'vergleich' ? '<p class="cvz-hint" id="cvz-art-legal">' + esc(LEGAL_NOTE) + '</p>' : '') +
       '<label class="cvz-label" for="cvz-in-keyword">Thema / Ziel-Keyword</label>' +
       '<input class="cvz-input" id="cvz-in-keyword" placeholder="z.B. CRM-Pflege im Vertrieb" value="' + esc(state.keyword) + '">' +
       '<label class="cvz-label" for="cvz-in-audience">Hauptzielgruppe (Persona)</label>' +
