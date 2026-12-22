@@ -3,8 +3,8 @@
   if (window.CVZ_CS_CLEANUP) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
   // Kleine Bausteine des Aufräumens (SPEC-022 Scheibe 5):
-  //   profileAnswers(el, annahmen, saved, hinweise): Die offenen Punkte zum Produkt im Profilformular, je Aussage Stimmt oder Stimmt nicht und optional ein Satz.
-  //     Gespeicherte Profile können noch Fragen enthalten (Fragezeichen am Ende), sie behalten Ja, Nein und Keine Informationen verfügbar.
+  //   profileAnswers(el, annahmen, saved, hinweise): Die offenen Punkte zum Produkt im Profilformular, je Aussage Stimmt, Stimmt nicht oder Keine Informationen verfügbar und optional ein Satz.
+  //     Gespeicherte Profile können noch Fragen enthalten (Fragezeichen am Ende), sie behalten Ja und Nein statt Stimmt und Stimmt nicht.
   //     Davor stehen die Hinweise zum Entwurf (hinweise: woher er stammt, was verschoben oder weggelassen wurde) als Text ohne Auswahl, denn auf einen Hinweis
   //     kann man nicht antworten. Liefert { node, values() }. Der Server speichert nur ja und nein und nur zu Einträgen des Profils.
   //     Ohne Einträge und ohne Hinweise: null.
@@ -15,7 +15,7 @@
   var MAX_SENTENCE = 200;
   // Der Wert weiss_nicht bleibt, weil Entwurf und Server ihn so kennen. Nur die Beschriftung für Nutzer ist neu.
   var CHOICES = [['ja', 'Ja'], ['nein', 'Nein'], ['weiss_nicht', 'Keine Informationen verfügbar']];
-  var STATEMENT_CHOICES = [['ja', 'Stimmt'], ['nein', 'Stimmt nicht']];
+  var STATEMENT_CHOICES = [['ja', 'Stimmt'], ['nein', 'Stimmt nicht'], ['weiss_nicht', 'Keine Informationen verfügbar']];
   var INTRO_QUESTIONS = 'Das stand nicht klar auf deiner Seite. Du musst nichts beantworten, jede Antwort macht die Strategie genauer.';
   var INTRO_STATEMENTS = 'Dazu haben wir auf deinen Seiten nichts Eindeutiges gefunden. Du musst nichts auswählen, jede Angabe macht die Strategie genauer.';
 
