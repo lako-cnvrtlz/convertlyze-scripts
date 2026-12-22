@@ -81,6 +81,7 @@ check('AK-27g: Tooltip-Text wird escaped', !th.includes('<b>x</b>') && th.includ
 check('AK-27g: Fragezeichen hat Beschriftung für Screenreader', /class="cvz-art-tip"[^>]*aria-label="[^"]+"/.test(th));
 const vh2 = F.renderTopic('vergleich', { keyword: '', target_audience: '', article: {} });
 check('AK-27g: Optionsliste hat ihr Fragezeichen', /cvz-art-options-host/.test(vh2) && /class="cvz-art-tip"/.test(vh2));
+check('AK-27g: Fragezeichen steht mit der Überschrift in einer Zeile', /<div class="cvz-art-labelrow"><label class="cvz-label"[^>]*>[^<]*<\/label><button type="button" class="cvz-art-tip"/.test(th));
 check('AK-27g: Rechtshinweis der Vergleichsseite bleibt sichtbar', /id="cvz-art-legal"/.test(vh2) && /§ 6 UWG/.test(vh2));
 check('AK-27h: Zielgruppe verweist bei beiden Typen auf den ICP- und Persona-Assistent', /icp-generator/.test(th) && /icp-generator/.test(vh2) && /Kostenloser ICP- &amp; Persona-Assistent|Kostenloser ICP- & Persona-Assistent/.test(th));
 check('AK-27h: ICP-Link öffnet in neuem Tab ohne Referrer-Risiko', /icp-generator"[^>]*target="_blank"[^>]*rel="noopener"/.test(th));
