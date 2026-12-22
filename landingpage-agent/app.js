@@ -270,7 +270,7 @@ function cvzRenderSteps() {
   const el = document.getElementById('cvz-steps');
   el.innerHTML = cvzStepKeys().map(k => CVZ_STEP_LABELS[k]).map((label, i) => {
     const cls = i === cvzState.step ? 'active' : (i < cvzState.step ? 'done' : '');
-    return `<div class="step ${cls}">${i + 1} · ${label}</div>`;
+    return `<div class="step ${cls}"><span class="step-n">${i + 1}</span><span class="step-l"> · ${label}</span></div>`;
   }).join('');
 }
 function cvzShowError(msg) {

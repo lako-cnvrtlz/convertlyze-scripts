@@ -573,7 +573,9 @@
    ist unlesbar - der Desktop-Button wird hier entfernt, nicht deaktiviert. */
 @media (max-width: 767px) {
   /* Schmale Bildschirme: Schrittnamen dürfen umbrechen. */
-  .cvz-steps .step { white-space: normal; flex: 1 1 0; }
+  .cvz-steps .step { flex: 0 0 auto; padding-left: 4px; padding-right: 4px; }
+  .cvz-steps .step.active { flex: 1 1 auto; }
+  .cvz-steps .step:not(.active) .step-l { display: none; }
   #cvz-device-desktop { display: none; }
   .cvz-msg { max-width: 94%; }
   .cvz-card { padding: 28px 20px; }
