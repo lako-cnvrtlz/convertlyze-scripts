@@ -4998,7 +4998,6 @@
       }
       if (magnets.length > 0) {
         if (result.lead_magnets_substance_note) holder.appendChild(el('p', { class: 'cvz-cs-hint' }, [result.lead_magnets_substance_note]));
-        if (result.lead_magnets_tracking_note) holder.appendChild(el('p', { class: 'cvz-cs-hint' }, [el('strong', {}, ['So misst du, welcher Magnet wirkt: ']), result.lead_magnets_tracking_note]));
       } else {
         holder.appendChild(el('p', { class: 'cvz-cs-hint cvz-cs-magnet-empty' }, [leadMagnetsEmptyText(result)]));
       }
