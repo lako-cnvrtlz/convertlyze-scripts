@@ -75,9 +75,21 @@
     return '<button type="button" class="cvz-art-tip" data-cvz-tip="' + esc(text) + '" aria-label="' + esc('Erklärung zu ' + label) + '">?</button>';
   }
 
+  var REQ_MARK = '<span class="cvz-req" role="img" aria-label="Pflichtfeld">*</span>';
+
+  /** Überschriftzeile mit Fragezeichen und optionalem Pflichtstern, für die Formulare in app.js. */
+  function labelRow(text, tip, required) {
+    return '<div class="cvz-art-labelrow"><label class="cvz-label">' + esc(text) + (required ? REQ_MARK : '') + '</label>' +
+      renderTip(tip, text) + '</div>';
+  }
+
+  function legend() {
+    return '<p class="cvz-hint cvz-art-legend">' + REQ_MARK + ' Pflichtfeld. Alle anderen Felder sind optional.</p>';
+  }
+
   function renderLabel(field, forId) {
     return '<div class="cvz-art-labelrow"><label class="cvz-label"' + (forId ? ' for="' + forId + '"' : '') + '>' +
-      esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>' + renderTip(tipText(field.help), field.label) + '</div>';
+      esc(field.label) + (field.required ? REQ_MARK : '') + '</label>' + renderTip(tipText(field.help), field.label) + '</div>';
   }
 
   var tipReady = false;
@@ -161,7 +173,7 @@
       return '<div class="cvz-art-option" data-index="' + i + '">' +
         '<input class="cvz-input" id="cvz-art-opt-name-' + i + '" aria-label="Name der Option ' + (i + 1) + '" placeholder="' + esc(NAME_PLACEHOLDERS[o.kind] || 'Name der Option') + '" value="' + esc(o.name) + '">' +
         '<select class="cvz-input" id="cvz-art-opt-kind-' + i + '" aria-label="Art der Option ' + (i + 1) + '" onchange="CVZArticleForm.onOptionKind(' + i + ')">' + kindOptions + '</select>' +
-        '<input class="cvz-input" id="cvz-art-opt-url-' + i + '" aria-label="Link der Option ' + (i + 1) + '" placeholder="' + (needsUrl ? 'Link zur Preis- oder Funktionsseite (Pflicht)' : 'Link (optional)') + '" value="' + esc(o.url || '') + '">' +
+        '<input class="cvz-input" id="cvz-art-opt-url-' + i + '" aria-label="Link der Option ' + (i + 1) + '" placeholder="' + (needsUrl ? 'Link zur Preis- oder Funktionsseite *' : 'Link (optional)') + '" value="' + esc(o.url || '') + '">' +
         (list.length > (field.min_options || 2) ? '<button type="button" class="cvz-btn-secondary" onclick="CVZArticleForm.removeOption(' + i + ')">Entfernen</button>' : '') +
         '</div>';
     }).join('');
@@ -248,12 +260,13 @@
     return '<h1 class="cvz-title">' + esc(TITLES[type]) + '</h1>' +
       '<p class="cvz-subtitle">' + esc(SUBTITLES[type]) + '</p>' +
       (type === 'vergleich' ? '<p class="cvz-hint" id="cvz-art-legal">' + esc(LEGAL_NOTE) + '</p>' : '') +
-      '<label class="cvz-label" for="cvz-in-keyword">Thema / Ziel-Keyword</label>' +
+      '<label class="cvz-label" for="cvz-in-keyword">Thema / Ziel-Keyword' + REQ_MARK + '</label>' +
       '<input class="cvz-input" id="cvz-in-keyword" placeholder="z.B. CRM-Pflege im Vertrieb" value="' + esc(state.keyword) + '">' +
-      '<label class="cvz-label" for="cvz-in-audience">Hauptzielgruppe (Persona)</label>' +
+      '<label class="cvz-label" for="cvz-in-audience">Hauptzielgruppe (Persona)' + REQ_MARK + '</label>' +
       '<input class="cvz-input" id="cvz-in-audience" placeholder="z.B. Vertriebsleiter im Mittelstand" value="' + esc(state.target_audience) + '">' +
       '<p class="cvz-hint"><a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:var(--cvz-teal);">Unsicher bei deiner Zielgruppe? → Kostenloser ICP- &amp; Persona-Assistent</a></p>' +
-      fieldsByType[type].map(function (f) { return renderField(f, values); }).join('');
+      fieldsByType[type].map(function (f) { return renderField(f, values); }).join('') +
+      legend();
   }
 
   /** Liest die Felder des Typs aus dem Formular in state.article. Keyword und Zielgruppe liest app.js. */
@@ -352,6 +365,9 @@
     isArticle: isArticle,
     isReady: isReady,
     setFields: setFields,
+    labelRow: labelRow,
+    legend: legend,
+    initTips: initTips,
     renderTopic: renderTopic,
     readTopic: readTopic,
     validate: validate,

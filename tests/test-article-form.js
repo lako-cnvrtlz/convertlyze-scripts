@@ -25,7 +25,9 @@ check('Landingpage und Pillar sind keine Artikeltypen', !F.isArticle('landingpag
 const state = { keyword: '"><img src=x>', target_audience: 'Vertriebsleiter', article: {} };
 const html = F.renderTopic('ratgeber', state);
 check('Eingaben werden escaped', !html.includes('<img src=x>') && html.includes('&lt;img src=x&gt;'));
-check('Pflichtfelder sind markiert', html.includes('These (Pflicht)') && html.includes('Gegenargument (optional)'));
+check('Pflichtfelder tragen einen Stern', /These<span class="cvz-req"[^>]*>\*<\/span><\/label>/.test(html) && /Thema \/ Ziel-Keyword<span class="cvz-req"[^>]*>\*<\/span><\/label>/.test(html) && /Hauptzielgruppe \(Persona\)<span class="cvz-req"[^>]*>\*<\/span><\/label>/.test(html));
+check('Optionale Felder tragen keinen Zusatz', /Gegenargument<\/label>/.test(html) && !html.includes('(Pflicht)') && !html.includes('(optional)'));
+check('Legende steht unter allen Feldern', /cvz-art-legend[^>]*>[^<]*<span class="cvz-req"[^>]*>\*<\/span> Pflichtfeld/.test(html) && html.lastIndexOf('cvz-art-legend') > html.lastIndexOf('<label'));
 check('Ohne Anzeigetext ohne Gedankenstrich', !/[\u2013\u2014]/.test(html));
 
 check('Leere Pflichtfelder werden gemeldet', /These/.test(F.validate('ratgeber', state) || ''));
@@ -81,7 +83,7 @@ check('AK-27g: Tooltip-Text wird escaped', !th.includes('<b>x</b>') && th.includ
 check('AK-27g: Fragezeichen hat Beschriftung für Screenreader', /class="cvz-art-tip"[^>]*aria-label="[^"]+"/.test(th));
 const vh2 = F.renderTopic('vergleich', { keyword: '', target_audience: '', article: {} });
 check('AK-27g: Optionsliste hat ihr Fragezeichen', /cvz-art-options-host/.test(vh2) && /class="cvz-art-tip"/.test(vh2));
-check('AK-27g: Fragezeichen steht mit der Überschrift in einer Zeile', /<div class="cvz-art-labelrow"><label class="cvz-label"[^>]*>[^<]*<\/label><button type="button" class="cvz-art-tip"/.test(th));
+check('AK-27g: Fragezeichen steht mit der Überschrift in einer Zeile', /<div class="cvz-art-labelrow"><label class="cvz-label"[^>]*>[^<]*(<span[^>]*>\*<\/span>)?<\/label><button type="button" class="cvz-art-tip"/.test(th));
 check('AK-27g: Rechtshinweis der Vergleichsseite bleibt sichtbar', /id="cvz-art-legal"/.test(vh2) && /§ 6 UWG/.test(vh2));
 check('AK-27h: Zielgruppe verweist bei beiden Typen auf den ICP- und Persona-Assistent', /icp-generator/.test(th) && /icp-generator/.test(vh2) && /Kostenloser ICP- &amp; Persona-Assistent|Kostenloser ICP- & Persona-Assistent/.test(th));
 check('AK-27h: ICP-Link öffnet in neuem Tab ohne Referrer-Risiko', /icp-generator"[^>]*target="_blank"[^>]*rel="noopener"/.test(th));
