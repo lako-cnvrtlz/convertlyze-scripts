@@ -69,5 +69,29 @@ vs.article.options = [{ name: '<b>x</b>', kind: 'anderer_weg', url: '' }, { name
 check('Optionsnamen werden escaped', !F.renderTopic('vergleich', vs).includes('<b>x</b>'));
 check('Vergleich zeigt den Hinweis zu § 6 UWG und nennt, dass es keine Rechtsberatung ist', /§ 6 UWG/.test(vhtml) && /keine Rechtsberatung/.test(vhtml) && /nachprüfbare/.test(vhtml));
 check('Ratgeber zeigt den Rechtshinweis nicht', !/§ 6 UWG/.test(F.renderTopic('ratgeber', { keyword: '', target_audience: '', article: {} })));
+
+// ---- Klarheit im Formular (SPEC-068 AK-27g bis AK-27i) ----
+const tipField = { key: 'thesis', label: 'These', required: true, kind: 'text', help: { question: 'Frage <b>x</b>?', good: 'Gutes Beispiel', weak: 'Schwaches Beispiel' } };
+F.setFields({ ratgeber: [tipField, asset], vergleich: [optField, thesis, asset] });
+const th = F.renderTopic('ratgeber', { keyword: '', target_audience: '', article: {} });
+check('AK-27g: Hilfe steht nicht mehr als sichtbarer Absatz', !/<p class="cvz-hint">Frage/.test(th) && !/<strong>Gut:<\/strong>/.test(th));
+check('AK-27g: Hilfe steht hinter einem Fragezeichen', /class="cvz-art-tip"[^>]*data-cvz-tip="[^"]*Frage[^"]*"[^>]*>\?<\/button>/.test(th));
+check('AK-27g: Tooltip nennt Frage, Gut und Schwach', /data-cvz-tip="[^"]*Gutes Beispiel[^"]*Schwaches Beispiel/.test(th.replace(/\n|&#10;/g, ' ')));
+check('AK-27g: Tooltip-Text wird escaped', !th.includes('<b>x</b>') && th.includes('&lt;b&gt;x&lt;/b&gt;'));
+check('AK-27g: Fragezeichen hat Beschriftung für Screenreader', /class="cvz-art-tip"[^>]*aria-label="[^"]+"/.test(th));
+const vh2 = F.renderTopic('vergleich', { keyword: '', target_audience: '', article: {} });
+check('AK-27g: Optionsliste hat ihr Fragezeichen', /cvz-art-options-host/.test(vh2) && /class="cvz-art-tip"/.test(vh2));
+check('AK-27g: Rechtshinweis der Vergleichsseite bleibt sichtbar', /id="cvz-art-legal"/.test(vh2) && /§ 6 UWG/.test(vh2));
+check('AK-27h: Zielgruppe verweist bei beiden Typen auf den ICP- und Persona-Assistent', /icp-generator/.test(th) && /icp-generator/.test(vh2) && /Kostenloser ICP- &amp; Persona-Assistent|Kostenloser ICP- & Persona-Assistent/.test(th));
+check('AK-27h: ICP-Link öffnet in neuem Tab ohne Referrer-Risiko', /icp-generator"[^>]*target="_blank"[^>]*rel="noopener"/.test(th));
+const vs2 = { keyword: 'k', target_audience: 'z', article: { thesis: 't', asset: { kind: 'kundenfall', text: 'f' }, options: [{ name: 'Convertlyze', kind: 'eigene_loesung', url: '' }, { name: '', kind: 'wettbewerber', url: '' }] } };
+const msg = F.validate('vergleich', vs2) || '';
+check('AK-27i: Meldung nennt Zeile und Art', /Option 2 \(Wettbewerber\)/.test(msg));
+check('AK-27i: Meldung sagt, was zu tun ist', /Trage .*ein/.test(msg) && !/^Option 2: Der Name fehlt\.$/.test(msg));
+vs2.article.options[1] = { name: '', kind: 'anderer_weg', url: '' };
+check('AK-27i: Meldung zum anderen Weg nennt ein Beispiel', /Anderer Weg/.test(F.validate('vergleich', vs2) || '') && /Manuelles Tracking/.test(F.validate('vergleich', vs2) || ''));
+const rows = F.renderTopic('vergleich', { keyword: '', target_audience: '', article: {} });
+check('AK-27i: Platzhalter im Namensfeld passt zur Art', /placeholder="Name deiner Lösung/.test(rows) && /placeholder="Name des Wettbewerbers/.test(rows));
+check('AK-27g: Neue Texte ohne Gedankenstrich', !/[\u2013\u2014]/.test(th + vh2 + msg));
 if (failed) { console.log(failed + ' Prüfung(en) fehlgeschlagen.'); process.exit(1); }
 console.log('Alle Prüfungen bestanden.');

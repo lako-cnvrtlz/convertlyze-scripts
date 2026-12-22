@@ -60,17 +60,86 @@
     'Der Assistent vergleicht deshalb nur prüfbare Punkte und nennt zu jedem Wert Quelle und Abrufdatum. Was er nicht belegen kann, steht als "nicht geprüft" da. ' +
     'Prüfe die Werte vor der Veröffentlichung selbst, denn Preise und Funktionen ändern sich. Das ist keine Rechtsberatung.';
 
-  function renderHelp(help) {
+  // Fragezeichen mit Erklärung. Der Text steht im Attribut data-cvz-tip, das Popup zeigt ein einziges Element für alle Fragezeichen.
+  function tipText(help) {
     if (!help) return '';
     var parts = [];
-    if (help.question) parts.push('<p class="cvz-hint">' + esc(help.question) + '</p>');
-    if (help.good) parts.push('<p class="cvz-hint"><strong>Gut:</strong> ' + esc(help.good) + '</p>');
-    if (help.weak) parts.push('<p class="cvz-hint"><strong>Schwach:</strong> ' + esc(help.weak) + '</p>');
-    return parts.join('');
+    if (help.question) parts.push(help.question);
+    if (help.good) parts.push('Gut: ' + help.good);
+    if (help.weak) parts.push('Schwach: ' + help.weak);
+    return parts.join('\n\n');
+  }
+
+  function renderTip(text, label) {
+    if (!text) return '';
+    return '<button type="button" class="cvz-art-tip" data-cvz-tip="' + esc(text) + '" aria-label="' + esc('Erklärung zu ' + label) + '">?</button>';
+  }
+
+  function renderLabel(field, forId) {
+    return '<label class="cvz-label"' + (forId ? ' for="' + forId + '"' : '') + '>' +
+      esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>' + renderTip(tipText(field.help), field.label);
+  }
+
+  var tipReady = false;
+  function initTips() {
+    if (tipReady || typeof document.addEventListener !== 'function' || typeof document.createElement !== 'function') return;
+    tipReady = true;
+    var bubble = document.createElement('div');
+    bubble.className = 'cvz-art-tip-bubble';
+    bubble.setAttribute('role', 'tooltip');
+    document.body.appendChild(bubble);
+    var current = null;
+
+    function hide() {
+      bubble.style.opacity = '0';
+      bubble.style.visibility = 'hidden';
+      current = null;
+    }
+
+    function show(el) {
+      if (el === current) return;
+      current = el;
+      bubble.textContent = el.getAttribute('data-cvz-tip') || '';
+      bubble.style.visibility = 'visible';
+      bubble.style.opacity = '0';
+      var rect = el.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth;
+      var vh = document.documentElement.clientHeight;
+      var left = Math.max(8, Math.min(rect.left + rect.width / 2 - bubble.offsetWidth / 2, vw - bubble.offsetWidth - 8));
+      var top = rect.top - bubble.offsetHeight - 8;
+      if (top < 8) top = rect.bottom + 8;
+      top = Math.max(8, Math.min(top, vh - bubble.offsetHeight - 8));
+      bubble.style.left = left + 'px';
+      bubble.style.top = top + 'px';
+      bubble.style.opacity = '1';
+    }
+
+    function tipOf(target) {
+      return target && target.closest ? target.closest('.cvz-art-tip') : null;
+    }
+
+    document.addEventListener('mouseover', function (e) { var el = tipOf(e.target); if (el) show(el); });
+    document.addEventListener('mouseout', function (e) { var el = tipOf(e.target); if (el && !el.contains(e.relatedTarget)) hide(); });
+    document.addEventListener('focusin', function (e) { var el = tipOf(e.target); if (el) show(el); });
+    document.addEventListener('focusout', function (e) { if (tipOf(e.target)) hide(); });
+    // Antippen auf dem Handy: das Fragezeichen schaltet um, jeder andere Tipp schließt.
+    document.addEventListener('click', function (e) {
+      var el = tipOf(e.target);
+      if (el && el !== current) { show(el); return; }
+      hide();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+    window.addEventListener('scroll', hide, true);
   }
 
   var currentType = '';
   var currentState = null;
+
+  var NAME_PLACEHOLDERS = {
+    eigene_loesung: 'Name deiner Lösung, z.B. Convertlyze',
+    wettbewerber: 'Name des Wettbewerbers, z.B. Tool A',
+    anderer_weg: 'Name des Wegs, z.B. Manuelles Tracking'
+  };
 
   function currentOptions(field, values) {
     var list = values[field.key];
@@ -90,7 +159,7 @@
       }).join('');
       var needsUrl = kinds.some(function (k) { return k.key === o.kind && k.needs_url; });
       return '<div class="cvz-art-option" data-index="' + i + '">' +
-        '<input class="cvz-input" id="cvz-art-opt-name-' + i + '" aria-label="Name der Option ' + (i + 1) + '" placeholder="Name, z.B. Tool A" value="' + esc(o.name) + '">' +
+        '<input class="cvz-input" id="cvz-art-opt-name-' + i + '" aria-label="Name der Option ' + (i + 1) + '" placeholder="' + esc(NAME_PLACEHOLDERS[o.kind] || 'Name der Option') + '" value="' + esc(o.name) + '">' +
         '<select class="cvz-input" id="cvz-art-opt-kind-' + i + '" aria-label="Art der Option ' + (i + 1) + '" onchange="CVZArticleForm.onOptionKind(' + i + ')">' + kindOptions + '</select>' +
         '<input class="cvz-input" id="cvz-art-opt-url-' + i + '" aria-label="Link der Option ' + (i + 1) + '" placeholder="' + (needsUrl ? 'Link zur Preis- oder Funktionsseite (Pflicht)' : 'Link (optional)') + '" value="' + esc(o.url || '') + '">' +
         (list.length > (field.min_options || 2) ? '<button type="button" class="cvz-btn-secondary" onclick="CVZArticleForm.removeOption(' + i + ')">Entfernen</button>' : '') +
@@ -98,8 +167,7 @@
     }).join('');
     var canAdd = list.length < (field.max_options || 6);
     return '<div id="cvz-art-options">' + rows + '</div>' +
-      (canAdd ? '<button type="button" class="cvz-btn-secondary" onclick="CVZArticleForm.addOption()">Option hinzufügen</button>' : '') +
-      renderHelp(field.help);
+      (canAdd ? '<button type="button" class="cvz-btn-secondary" onclick="CVZArticleForm.addOption()">Option hinzufügen</button>' : '');
   }
 
   function optionsField(type) {
@@ -151,12 +219,11 @@
 
   function renderField(field, values) {
     if (field.kind === 'options') {
-      return '<label class="cvz-label">' + esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>' +
+      return renderLabel(field, '') +
         '<div id="cvz-art-options-host">' + renderOptions(field, values) + '</div>';
     }
     var id = 'cvz-art-' + esc(field.key);
-    var label = '<label class="cvz-label" for="' + id + (field.kind === 'asset' ? '-text' : '') + '">' +
-      esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>';
+    var label = renderLabel(field, id + (field.kind === 'asset' ? '-text' : ''));
     if (field.kind === 'asset') {
       var asset = values[field.key] && typeof values[field.key] === 'object' ? values[field.key] : { kind: '', text: '' };
       var options = ['<option value=""' + (asset.kind ? '' : ' selected') + ' disabled>Art auswählen …</option>']
@@ -165,19 +232,18 @@
         })).join('');
       return label +
         '<select class="cvz-input" id="' + id + '-kind" aria-label="Art des Assets">' + options + '</select>' +
-        '<textarea class="cvz-input" id="' + id + '-text" rows="3">' + esc(asset.text) + '</textarea>' +
-        renderHelp(field.help);
+        '<textarea class="cvz-input" id="' + id + '-text" rows="3">' + esc(asset.text) + '</textarea>';
     }
     var value = typeof values[field.key] === 'string' ? values[field.key] : '';
     return label +
-      '<textarea class="cvz-input" id="' + id + '" rows="2">' + esc(value) + '</textarea>' +
-      renderHelp(field.help);
+      '<textarea class="cvz-input" id="' + id + '" rows="2">' + esc(value) + '</textarea>';
   }
 
   /** HTML des Schritts "Thema": Keyword, Zielgruppe und die Felder des Typs. Keyword und Zielgruppe nutzen dieselben IDs wie die übrigen Typen. */
   function renderTopic(type, state) {
     currentType = type;
     currentState = state;
+    initTips();
     var values = ensureState(state);
     return '<h1 class="cvz-title">' + esc(TITLES[type]) + '</h1>' +
       '<p class="cvz-subtitle">' + esc(SUBTITLES[type]) + '</p>' +
@@ -186,6 +252,7 @@
       '<input class="cvz-input" id="cvz-in-keyword" placeholder="z.B. CRM-Pflege im Vertrieb" value="' + esc(state.keyword) + '">' +
       '<label class="cvz-label" for="cvz-in-audience">Hauptzielgruppe (Persona)</label>' +
       '<input class="cvz-input" id="cvz-in-audience" placeholder="z.B. Vertriebsleiter im Mittelstand" value="' + esc(state.target_audience) + '">' +
+      '<p class="cvz-hint"><a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:var(--cvz-teal);">Unsicher bei deiner Zielgruppe? → Kostenloser ICP- &amp; Persona-Assistent</a></p>' +
       fieldsByType[type].map(function (f) { return renderField(f, values); }).join('');
   }
 
@@ -207,6 +274,13 @@
     });
   }
 
+  var NAME_EXAMPLES = { eigene_loesung: 'den Namen deines Produkts', wettbewerber: 'den Namen des Tools', anderer_weg: 'Manuelles Tracking' };
+
+  function kindLabel(kinds, key) {
+    var hit = kinds.filter(function (k) { return k.key === key; })[0];
+    return hit ? hit.label : 'Option';
+  }
+
   /** Erste Unstimmigkeit der Optionsliste oder null. Das Backend prüft dasselbe noch einmal. */
   function optionProblem(field, list) {
     var kinds = field.option_kinds || [];
@@ -215,7 +289,7 @@
     var own = 0;
     for (var i = 0; i < list.length; i++) {
       var o = list[i];
-      if (!o.name) return 'Option ' + (i + 1) + ': Der Name fehlt.';
+      if (!o.name) return 'Option ' + (i + 1) + ' (' + kindLabel(kinds, o.kind) + '): Trage den Namen ein' + (NAME_EXAMPLES[o.kind] ? ', zum Beispiel ' + NAME_EXAMPLES[o.kind] : '') + '.';
       if (o.kind === 'eigene_loesung') own++;
       var needsUrl = kinds.some(function (k) { return k.key === o.kind && k.needs_url; });
       var hasUrl = !!o.url;
