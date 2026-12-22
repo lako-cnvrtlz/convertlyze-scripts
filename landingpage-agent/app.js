@@ -248,13 +248,16 @@ const cvzState = {
 const CVZ_STEP_LABELS = {
   type: 'Seitentyp',
   topic: 'Thema', goal: 'Ziel', ads: 'Anzeige', offer: 'Angebot', competitors: 'Wettbewerber',
-  p_topic: 'Thema', p_goal: 'Ziel & Cluster', p_context: 'Kontext'
+  a_topic: 'Thema', p_topic: 'Thema', p_goal: 'Ziel & Cluster', p_context: 'Kontext'
 };
+// true bei Typen, die zuerst ein Gerüst bekommen (Pillar Page, Ratgeber, Vergleich).
+function cvzIsScaffold() { return cvzState.page_type !== 'landingpage'; }
+function cvzIsArticle() { return !!window.CVZArticleForm && window.CVZArticleForm.isArticle(cvzState.page_type); }
 function cvzUsesAds() {
   return cvzState.page_type !== 'pillar' && cvzState.traffic_source === 'ads';
 }
 function cvzStepKeys() {
-  const keys = cvzState.page_type === 'pillar'
+  const keys = cvzIsArticle() ? ['a_topic', 'p_context'] : cvzState.page_type === 'pillar'
     ? ['p_topic', 'p_goal', 'p_context']
     : ['topic', 'goal', ...(cvzUsesAds() ? ['ads'] : []), 'offer', 'competitors'];
   if (cvzPageTypes.length > 1) keys.unshift('type');
@@ -346,7 +349,8 @@ async function cvzLoadFormOptions() {
     cvzFunnelStages = Array.isArray(data.funnel_stages) && data.funnel_stages.length > 0
       ? data.funnel_stages
       : CVZ_FUNNEL_STAGES_FALLBACK;
-    cvzPageTypes = Array.isArray(data.page_types) ? data.page_types : [];
+    if (window.CVZArticleForm) window.CVZArticleForm.setFields(data.article_brief_fields);
+    cvzPageTypes = (Array.isArray(data.page_types) ? data.page_types : []).filter(t => !(window.CVZArticleForm && window.CVZArticleForm.isArticle(t.key)) || window.CVZArticleForm.isReady(t.key));
     cvzAdOptions = data.ad_options && Array.isArray(data.ad_options.platforms) ? data.ad_options : CVZ_AD_OPTIONS_FALLBACK;
   } catch (e) {
     console.error('form-options konnten nicht geladen werden:', e.message);
@@ -1421,7 +1425,7 @@ function cvzBuildExistingContent() {
   if (cvzState.page_type === 'pillar' && cvzState.strategy_context) parts.push(cvzState.strategy_context);
   if (cvzState.existing_content) parts.push(cvzState.existing_content);
   if (cvzState.reference_urls.length > 0) {
-    const refLabel = cvzState.page_type === 'pillar'
+    const refLabel = cvzIsScaffold()
       ? 'Quellen für die Seite (eigene oder externe, vom Nutzer angegeben)'
       : 'Eigene Inhalte als Quelle (Seiten des Anbieters mit Fakten zum Angebot, vom Nutzer angegeben)';
     parts.push(refLabel + ':\n' + cvzState.reference_urls.join('\n'));
@@ -1528,6 +1532,7 @@ function cvzRenderStep() {
   if (key === 'ads') cvzRenderStepAds();
   if (key === 'offer') cvzRenderStep2();
   if (key === 'competitors') cvzRenderStep3();
+  if (key === 'a_topic') document.getElementById('cvz-step-content').innerHTML = window.CVZArticleForm.renderTopic(cvzState.page_type, cvzState);
   if (key === 'p_topic') cvzRenderPillarTopic();
   if (key === 'p_goal') cvzRenderPillarGoal();
   if (key === 'p_context') cvzRenderPillarContext();
@@ -1551,13 +1556,15 @@ function cvzRenderStepType() {
   `).join('');
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Was möchtest du aufbauen?</h1>
-    <p class="cvz-subtitle">Jede Seite zählt einmal aus deinem Kontingent. Landingpage und Pillar Page kosten gleich viel.</p>
+    <p class="cvz-subtitle">Jede Seite zählt einmal aus deinem Kontingent. Alle Seitentypen kosten gleich viel.</p>
     <div class="cvz-type-cards">${cards}</div>
   `;
 }
 const CVZ_PAGE_TYPE_TEXT = {
   landingpage: 'Eine Seite mit einem Conversion-Ziel, etwa Demo oder Angebot. Der Assistent analysiert, fragt nach und baut die Struktur nach deiner Zustimmung.',
-  pillar: 'Die zentrale Ratgeberseite zu einem Thema. Der Assistent baut sofort ein Gerüst und stellt dir Fragen, die nur ein Experte beantworten kann.'
+  pillar: 'Die zentrale Ratgeberseite zu einem Thema. Der Assistent baut sofort ein Gerüst und stellt dir Fragen, die nur ein Experte beantworten kann.',
+  ratgeber: 'Ein Wissensartikel oder Blogbeitrag zu genau einer Frage. Der Assistent prüft Suchabsicht und rankende Seiten, sagt dir, was fehlt, und baut das Gerüst.',
+  vergleich: 'Eine Vergleichsseite, die nüchtern die Punkte vergleicht, die sich objektiv bewerten lassen. Sie verkauft deine Lösung nicht als die beste.'
 };
 function cvzSelectPageType(key) {
   if (!cvzPageTypes.some(t => t.key === key)) return;
@@ -1671,6 +1678,13 @@ function cvzParseClusterText(text) {
 function cvzValidateStep() {
   const key = cvzCurrentStepKey();
   if (key === 'type') return null;
+  if (key === 'a_topic') {
+    cvzSyncStep0Fields();
+    window.CVZArticleForm.readTopic(cvzState.page_type, cvzState);
+    if (!cvzState.keyword) return 'Bitte ein Thema/Keyword eingeben.';
+    if (!cvzState.target_audience) return 'Bitte eine Zielgruppe angeben.';
+    return window.CVZArticleForm.validate(cvzState.page_type, cvzState);
+  }
   if (key === 'p_topic') {
     cvzSyncStep0Fields();
     if (!cvzState.keyword) return 'Bitte ein Thema/Keyword eingeben.';
@@ -1841,7 +1855,7 @@ function cvzMountLoadingGame() {
   if (!window.CVZGame || window.CVZGame.isMounted()) return;
   const loading = document.getElementById('cvz-loading');
   if (!loading) return;
-  const set = cvzState.page_type === 'pillar' ? 'pillar' : 'landingpage';
+  const set = cvzIsScaffold() ? 'pillar' : 'landingpage';
   try {
     window.CVZGame.mount(loading, { set, rounds: 10, prepHint: { afterMs: 150000, text: CVZ_GAME_PREP_HINTS[set] } });
   } catch (e) {
@@ -1852,7 +1866,7 @@ function cvzShowLoading(text) {
   document.getElementById('cvz-form-card').style.display = 'none';
   document.getElementById('cvz-loading').style.display = 'block';
   if (cvzLoadingStopTicker) cvzLoadingStopTicker();
-  const baseMessages = cvzState.page_type === 'pillar' ? CVZ_PILLAR_KICKOFF_MESSAGES : CVZ_KICKOFF_MESSAGES;
+  const baseMessages = cvzIsArticle() ? window.CVZArticleForm.kickoffMessages : cvzState.page_type === 'pillar' ? CVZ_PILLAR_KICKOFF_MESSAGES : CVZ_KICKOFF_MESSAGES;
   // Die Stil-Übernahme läuft ganz am Anfang (ca. 5 bis 20 Sekunden), deshalb ein
   // eigener Hinweis zwischen der ersten und zweiten Meldung.
   let messages = cvzState.brand_reference_url
@@ -1891,6 +1905,18 @@ function cvzHideInitialLoading() {
 // um ad_context (null ohne Anzeigen). Mit Anzeigen geht KEINE funnel_stage mit:
 // der Server leitet sie ab bzw. nimmt ad_context.stage_override.
 function cvzBuildBriefBody(userId, page_project_id, competitorUrls) {
+  if (cvzIsArticle()) {
+    return {
+      user_id: userId, page_project_id,
+      keyword: cvzState.keyword,
+      target_audience: cvzState.target_audience,
+      existing_content: cvzBuildExistingContent() || null,
+      brand_reference_url: cvzState.brand_reference_url || null,
+      brand_color: cvzState.brand_color || null,
+      customer_reasons: cvzState.no_customer_reasons ? 'Keine Informationen vorhanden' : (cvzState.customer_reasons || null),
+      type_brief: window.CVZArticleForm.buildTypeBrief(cvzState.page_type, cvzState)
+    };
+  }
   if (cvzState.page_type === 'pillar') {
     const body = {
       user_id: userId, page_project_id,
@@ -1943,7 +1969,7 @@ async function cvzLaunch() {
   const userId = cvzUserId();
   // Pillar Pages haben keinen Wettbewerber-Schritt: der Agent nimmt die
   // organischen Top-Treffer der Suche selbst.
-  const competitorUrls = cvzState.page_type === 'pillar' ? [] : [
+  const competitorUrls = cvzIsScaffold() ? [] : [
     ...cvzState.competitorSuggestions.filter(s => s.selected).map(s => s.url),
     ...cvzState.manualCompetitors
   ].slice(0, CVZ_MAX_COMPETITORS);
@@ -1964,7 +1990,7 @@ async function cvzLaunch() {
       const err = await briefRes.json();
       throw new Error(err.error + (err.missing_fields ? ` (${err.missing_fields.join(', ')})` : ''));
     }
-    cvzShowLoading(cvzState.page_type === 'pillar' ? 'Thema wird recherchiert …' : 'Hier wird die nächsten Minuten malocht. Hol dir in der Zeit gerne einen Kaffee …');
+    cvzShowLoading(cvzIsScaffold() ? 'Thema wird recherchiert …' : 'Hier wird die nächsten Minuten malocht. Hol dir in der Zeit gerne einen Kaffee …');
     const sessionRes = await fetch(`${API_BASE}/api/page-agent/start-session`, {
       method: 'POST', headers,
       body: JSON.stringify({ user_id: userId, page_project_id })
@@ -2030,7 +2056,7 @@ async function cvzLaunch() {
 // Liefert true, wenn der Chat geöffnet wurde.
 async function cvzRecoverKickoff(pageProjectId) {
   try {
-    cvzShowLoading(cvzState.page_type === 'pillar'
+    cvzShowLoading(cvzIsScaffold()
       ? 'Die Recherche wurde unterbrochen und startet neu …'
       : 'Die Analyse wurde unterbrochen und startet neu …');
     const res = await fetch(`${API_BASE}/api/page-agent/start-session`, {
@@ -2069,7 +2095,7 @@ async function cvzTryResume() {
     const data = await res.json();
     cvzState.session_id = data.session_id;
     cvzState.page_project_id = data.page_project_id;
-    cvzState.page_type = data.page_type === 'pillar' ? 'pillar' : 'landingpage';
+    cvzState.page_type = data.page_type === 'pillar' || (window.CVZArticleForm && window.CVZArticleForm.isArticle(data.page_type)) ? data.page_type : 'landingpage';
     // NEU: Session ohne eine einzige Antwort des Assistenten bedeutet, dass
     // die Analyse abgebrochen ist (Server-Neustart, Deploy) oder noch läuft.
     // Statt eines leeren Chats wird sie neu gestartet bzw. weiter abgewartet.
@@ -2104,7 +2130,7 @@ async function cvzTryResume() {
     if (data.structure_html_document) {
       cvzUpdatePreviewPanel(data.structure_html_document, data.structure_version);
     }
-    if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(data, { keyword: cvzState.keyword, isPillar: cvzState.page_type === 'pillar' });
+    if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(data, { keyword: cvzState.keyword, isPillar: cvzIsScaffold() });
     // Einmal am Schluss scrollen statt bei jeder Nachricht: der ANFANG der
     // letzten Antwort steht oben, nicht deren Ende.
     cvzScrollChatTo(lastBubble, 'top');
@@ -2123,7 +2149,7 @@ function cvzOpenChat(sessionData) {
   cvzUpdateMessageCount(0, 20);
   cvzApplyPageTypeUi();
   cvzApplyPillarData(sessionData);
-  if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(sessionData, { keyword: cvzState.keyword, isPillar: cvzState.page_type === 'pillar' });
+  if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(sessionData, { keyword: cvzState.keyword, isPillar: cvzIsScaffold() });
   // Nur die Antwort des Assistenten wird gerendert - der Kickoff-Prompt
   // entsteht serverseitig und taucht hier ohnehin nicht auf. Bei Pillar
   // kommt das Gerüst schon mit dem Kickoff, dann wird auch die Vorschau
@@ -2268,7 +2294,7 @@ function cvzUpdatePreviewPanel(htmlDocument, version) {
   // PDF-Export: Landingpage-Button erst klickbar, sobald eine Struktur
   // existiert - genau wie der HTML-Download-Button direkt darüber.
   // Pillar: PDF-Export ist noch nicht für diesen Typ gebaut (siehe cvzApplyPageTypeUi).
-  document.getElementById('cvz-export-landingpage-pdf').disabled = cvzState.page_type === 'pillar';
+  document.getElementById('cvz-export-landingpage-pdf').disabled = cvzIsScaffold();
 }
 function cvzDownloadCurrentStructure() {
   if (!cvzLatestStructureHtml) return;
@@ -2382,7 +2408,7 @@ async function cvzSendMessage(presetMessage) {
     cvzAppendMessage('assistant', finalData.message, finalData.structure_html_document, finalData.structure_version);
     cvzUpdateQuota(finalData.sessions_remaining, finalData.sessions_limit);
     cvzApplyPillarData(finalData);
-    if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(finalData, { keyword: cvzState.keyword, isPillar: cvzState.page_type === 'pillar' });
+    if (window.CVZLandingpageExport) window.CVZLandingpageExport.apply(finalData, { keyword: cvzState.keyword, isPillar: cvzIsScaffold() });
   } catch (err) {
     stopTicker();
     loadingBubble.remove();
@@ -2483,10 +2509,10 @@ const CVZ_CLUSTER_INTENT_LABELS = { informational: 'Information', commercial: 'V
 // Titel, Download und PDF-Button je Seitentyp. Für die Landingpage bleibt
 // alles beim Alten.
 function cvzApplyPageTypeUi() {
-  const isPillar = cvzState.page_type === 'pillar';
+  const isPillar = cvzIsScaffold();
   const info = cvzPageTypeInfo();
   const title = document.getElementById('cvz-toolbar-title') || document.querySelector('.cvz-toolbar-title');
-  if (title) title.textContent = isPillar ? 'Pillar-Page-Assistent' : 'Landingpage-Assistent';
+  if (title) title.textContent = cvzState.page_type === 'pillar' ? 'Pillar-Page-Assistent' : isPillar ? (info && info.label ? info.label + '-Assistent' : 'Seiten-Assistent') : 'Landingpage-Assistent';
   const prevTitle = document.querySelector('#cvz-preview-panel .cvz-preview-header .title');
   if (prevTitle) prevTitle.textContent = (info && info.preview_title) ? info.preview_title.replace(/-Vorschau$/, '') + ' Vorschau' : 'Vorschau';
   const pdf = document.getElementById('cvz-export-landingpage-pdf');
