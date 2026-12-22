@@ -8116,7 +8116,6 @@
 
     var valueSel = el('select', { name: 'kundenwert' }, PROFILE_VALUE_OPTIONS.map(function (o) { return el('option', { value: o.value }, [o.label]); }));
     valueSel.value = base.kundenwert || '';
-    var branchSel = window.CVZ_CS_REQUIRED ? window.CVZ_CS_REQUIRED.branchSelect(el, base.branche) : null; // Branche: Zusatzfelder in den Pflichtinhalten
     var more = el('details', { class: 'cvz-pf-more' }, [el('summary', {}, ['Weitere Angaben ansehen und ändern'])]);
     more.appendChild(fieldTip('Dein Angebot in ein bis zwei Sätzen', descInput));
     more.appendChild(fieldTip('Kategorie', catInput));
@@ -8124,7 +8123,6 @@
     more.appendChild(fieldNodes.ersetzt);
     more.appendChild(fieldNodes.konkurrenten);
     more.appendChild(fieldTip('Was ist ein Kunde pro Jahr ungefähr wert?', valueSel, 'Bestimmt, welche Formate sich lohnen. Bei kleinem Kundenwert schlägt die Strategie keine Webinare, Workshops oder persönlichen Gespräche vor, weil sie sich nicht rechnen. Eine grobe Einordnung, keine Prognose.'));
-    if (branchSel) more.appendChild(fieldTip('In welcher Branche arbeitest du?', branchSel, 'Optional. Bei Bildung, Fintech, HR-Tech, Industrie oder Immobilien kommen ein bis zwei branchenspezifische Pflichtinhalte dazu.'));
     more.addEventListener('toggle', function () { growAllLater(growAreas); }); // Höhe der Felder erst berechnen, wenn sie sichtbar sind
     wrap.appendChild(more);
 
@@ -8132,7 +8130,7 @@
     wrap.appendChild(errorLine);
 
     function collect() {
-      var out = { beschreibung: descInput.value, kategorie: catInput.value, kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen, antworten: answerBox ? answerBox.values() : [] };
+      var out = { beschreibung: descInput.value, kategorie: catInput.value, kundenwert: valueSel.value || null, branche: base.branche || null, produktseite: base.produktseite || null, annahmen: annahmen, antworten: answerBox ? answerBox.values() : [] };
       FIELD_DEFS.forEach(function (def) { out[def.key] = String(inputs[def.key].value || '').split(/\r?\n/); });
       return out;
     }
@@ -8149,7 +8147,7 @@
       if (typed.url && typed.url !== (ctx.productUrl || '')) return { error: 'Du hast eine Produktseite eingetragen. Klicke auf "Aus dieser Seite ableiten", damit das Profil daraus entsteht, oder leere das Feld.' };
       var desc = descInput.value.replace(/\s+/g, ' ').trim();
       if (desc.length < 10) return { error: 'Bitte beschreibe dein Angebot in ein bis zwei Sätzen.' };
-      var profile = { beschreibung: desc.slice(0, PROFILE_LIMITS.desc), kategorie: catInput.value.trim().slice(0, PROFILE_LIMITS.category), kundenwert: valueSel.value || null, branche: (branchSel && branchSel.value) || null, produktseite: base.produktseite || null, annahmen: annahmen, antworten: answerBox ? answerBox.values() : [] };
+      var profile = { beschreibung: desc.slice(0, PROFILE_LIMITS.desc), kategorie: catInput.value.trim().slice(0, PROFILE_LIMITS.category), kundenwert: valueSel.value || null, branche: base.branche || null, produktseite: base.produktseite || null, annahmen: annahmen, antworten: answerBox ? answerBox.values() : [] };
       for (var i = 0; i < FIELD_DEFS.length; i++) {
         var def = FIELD_DEFS[i];
         var parsed = parseProfileLines(inputs[def.key].value, def.max);

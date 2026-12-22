@@ -2,14 +2,13 @@
   'use strict';
   if (window.CVZ_CS_REQUIRED) return; // Init-Guard: Skript nur einmal laden
   // Einbindung: im Embed der Content-Strategie nach dem Hauptskript (contentStrategyAgent.app.js). Benötigt keine eigenen Webflow-Elemente.
-  // Pflichtinhalte je Seite mit Status, Plan-Block mit Lücken und Zuordnungen, Eingabe von URL und Kernfeldern für eigene Seiten im Content-Flow,
-  // Feld Branche im Produktprofil. Das Hauptskript übergibt el (Baustein für Elemente) und die Berichtsdaten. Texte gehen nur als Textknoten
+  // Pflichtinhalte je Seite mit Status, Plan-Block mit Lücken und Zuordnungen, Eingabe von URL und Kernfeldern für eigene Seiten im Content-Flow.
+  // Das Hauptskript übergibt el (Baustein für Elemente) und die Berichtsdaten. Texte gehen nur als Textknoten
   // in die Seite, nie als HTML. Rechnet nichts nach: Lücken, Zuordnungen und Sichtbarkeit entscheidet der Server beim Laden. Die Kernfelder
   // kommen mit dem Bericht, hier stehen keine Regeln. Fehlt dieses Skript, fällt in der Strategie nichts aus.
 
   var PHASE_LABELS = { comparison: 'Vergleich', decision: 'Entscheidung' };
   var STATUS_LABELS = { gefunden: 'Gefunden', nicht_gefunden: 'Nicht gefunden', nicht_geprueft: 'Nicht geprüft' };
-  var BRANCHEN = [['bildung', 'Bildung'], ['fintech', 'Fintech'], ['hr_tech', 'HR-Tech'], ['manufacturing', 'Industrie und Fertigung'], ['proptech', 'Immobilien (PropTech)']];
   var MAX_KEYS = 6;
 
   function coreOf(result) { return result && result.required_content_core && typeof result.required_content_core === 'object' ? result.required_content_core : null; }
@@ -92,12 +91,5 @@
     return wrap;
   }
 
-  // Auswahl der Branche im Produktprofil. Leer heißt: keine Zusatzfelder.
-  function branchSelect(el, value) {
-    var sel = el('select', { class: 'cvz-flow-input' }, [el('option', { value: '' }, ['Keine Auswahl'])]);
-    BRANCHEN.forEach(function (b) { var o = el('option', { value: b[0] }, [b[1]]); if (value === b[0]) o.setAttribute('selected', 'selected'); sel.appendChild(o); });
-    return sel;
-  }
-
-  window.CVZ_CS_REQUIRED = { items: items, core: core, nodeFields: nodeFields, branchSelect: branchSelect };
+  window.CVZ_CS_REQUIRED = { items: items, core: core, nodeFields: nodeFields };
 })();
