@@ -77,6 +77,16 @@
 
   var REQ_MARK = '<span class="cvz-req" role="img" aria-label="Pflichtfeld">*</span>';
 
+  /** Überschriftzeile mit Fragezeichen und optionalem Pflichtstern, für die Formulare in app.js. */
+  function labelRow(text, tip, required) {
+    return '<div class="cvz-art-labelrow"><label class="cvz-label">' + esc(text) + (required ? REQ_MARK : '') + '</label>' +
+      renderTip(tip, text) + '</div>';
+  }
+
+  function legend() {
+    return '<p class="cvz-hint cvz-art-legend">' + REQ_MARK + ' Pflichtfeld. Alle anderen Felder sind optional.</p>';
+  }
+
   function renderLabel(field, forId) {
     return '<div class="cvz-art-labelrow"><label class="cvz-label"' + (forId ? ' for="' + forId + '"' : '') + '>' +
       esc(field.label) + (field.required ? REQ_MARK : '') + '</label>' + renderTip(tipText(field.help), field.label) + '</div>';
@@ -256,7 +266,7 @@
       '<input class="cvz-input" id="cvz-in-audience" placeholder="z.B. Vertriebsleiter im Mittelstand" value="' + esc(state.target_audience) + '">' +
       '<p class="cvz-hint"><a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:var(--cvz-teal);">Unsicher bei deiner Zielgruppe? → Kostenloser ICP- &amp; Persona-Assistent</a></p>' +
       fieldsByType[type].map(function (f) { return renderField(f, values); }).join('') +
-      '<p class="cvz-hint cvz-art-legend">' + REQ_MARK + ' Pflichtfeld. Alle anderen Felder sind optional.</p>';
+      legend();
   }
 
   /** Liest die Felder des Typs aus dem Formular in state.article. Keyword und Zielgruppe liest app.js. */
@@ -355,6 +365,9 @@
     isArticle: isArticle,
     isReady: isReady,
     setFields: setFields,
+    labelRow: labelRow,
+    legend: legend,
+    initTips: initTips,
     renderTopic: renderTopic,
     readTopic: readTopic,
     validate: validate,

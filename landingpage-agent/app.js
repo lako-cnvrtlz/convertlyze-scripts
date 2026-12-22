@@ -267,6 +267,7 @@ function cvzCurrentStepKey() {
   return cvzStepKeys()[cvzState.step];
 }
 function cvzRenderSteps() {
+  if (window.CVZArticleForm) window.CVZArticleForm.initTips();
   const el = document.getElementById('cvz-steps');
   el.innerHTML = cvzStepKeys().map(k => CVZ_STEP_LABELS[k]).map((label, i) => {
     const cls = i === cvzState.step ? 'active' : (i < cvzState.step ? 'done' : '');
@@ -294,7 +295,7 @@ function cvzShowError(msg) {
 //
 // FREITEXT: Bei einer Option mit allows_custom_label (aktuell 'sonstiges')
 // blendet das Formular ein Textfeld ein. Der eingetragene Wert geht als
-// business_type_custom mit, NICHT als business_type – dort ist nur ein Key
+// business_type_custom mit, NICHT als business_type. Dort ist nur ein Key
 // aus der Liste gültig. Der Agent bekommt die Kategorie trotzdem und muss
 // nicht nachfragen.
 let cvzBusinessTypeGroups = [];
@@ -323,7 +324,7 @@ const CVZ_AD_OPTIONS_FALLBACK = {
 let cvzAdOptions = CVZ_AD_OPTIONS_FALLBACK;
 // Fallback, falls /form-options nicht erreichbar ist. Bewusst nur die
 // Funnel-Stages: ohne sie wäre Schritt 1 komplett unbedienbar. Für
-// business_type gibt es KEINEN Fallback – eine geratene Liste ist genau
+// business_type gibt es KEINEN Fallback. Eine geratene Liste ist genau
 // der Fehler, der hier abgestellt werden soll. Dann lieber ein sichtbarer
 // Hinweis als ein Dropdown, das beim Launch scheitert.
 // Phasen nach dem Messy-Middle-Modell, dieselben vier wie im Strategie-Tool
@@ -371,7 +372,7 @@ function cvzRenderBusinessTypeField() {
   const total = cvzBusinessTypeGroups.reduce((n, g) => n + (g.types || []).length, 0);
   if (total === 0) {
     return `
-      <label class="cvz-label">Produktkategorie</label>
+      ${window.CVZArticleForm.labelRow('Produktkategorie', '', true)}
       <p class="cvz-error" style="margin-top:6px;">
         Die Auswahlliste konnte nicht geladen werden. Bitte die Seite neu laden.
         Falls das Problem bleibt, melde dich bei uns.
@@ -386,11 +387,11 @@ function cvzRenderBusinessTypeField() {
     const options = (g.types || []).map(t => `
       <option value="${cvzEsc(t.key)}" ${cvzState.business_type === t.key ? 'selected' : ''}>${cvzEsc(t.label)}</option>
     `).join('');
-    const groupLabel = g.hint ? `${g.label} — ${g.hint}` : g.label;
+    const groupLabel = g.hint ? `${g.label}: ${g.hint}` : g.label;
     return `<optgroup label="${cvzEsc(groupLabel)}">${options}</optgroup>`;
   }).join('');
   return `
-    <label class="cvz-label">Produktkategorie</label>
+    ${window.CVZArticleForm.labelRow('Produktkategorie', `Bestimmt Argumentationsframework, Pflicht-Nutzenebenen und Vertrauenssignale der Struktur. Gefragt ist das Geschäftsmodell, nicht die Branche. Die steckt bereits im Thema oben.`, true)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-business-type" onchange="cvzToggleBusinessTypeCustom(this.value)">
         <option value="" ${!cvzState.business_type ? 'selected' : ''}>Bitte wählen …</option>
@@ -402,7 +403,6 @@ function cvzRenderBusinessTypeField() {
       placeholder="z.B. Tierärztliche Praxis, Ausbildungsanbieter"
       aria-label="Eigene Produktkategorie"
       value="${cvzEsc(cvzState.business_type_custom)}">
-    <p class="cvz-hint">Bestimmt Argumentationsframework, Pflicht-Nutzenebenen und Vertrauenssignale der Struktur. Gefragt ist das Geschäftsmodell, nicht die Branche – die steckt bereits im Thema oben.</p>
   `;
 }
 function cvzToggleBusinessTypeCustom(value) {
@@ -421,12 +421,13 @@ function cvzRenderStep0() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Worum geht es?</h1>
     <p class="cvz-subtitle">Da eure Landingpage noch nicht existiert: Gib das Thema/Ziel-Keyword ein, nicht eine URL.</p>
-    <label class="cvz-label">Thema / Ziel-Keyword</label>
+    ${window.CVZArticleForm.labelRow('Thema / Ziel-Keyword', '', true)}
     <input class="cvz-input" id="cvz-in-keyword" placeholder="z.B. landingpage analyse" value="${cvzEsc(cvzState.keyword)}">
     ${cvzRenderBusinessTypeField()}
-    <label class="cvz-label">Hauptzielgruppe (Persona)</label>
+    ${window.CVZArticleForm.labelRow('Hauptzielgruppe (Persona)', '', true)}
     <input class="cvz-input" id="cvz-in-audience" placeholder="z.B. Marketing-Leiter in KMUs" value="${cvzEsc(cvzState.target_audience)}">
     <p class="cvz-hint"><a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:var(--cvz-teal);">Unsicher bei deiner Zielgruppe? → Kostenloser ICP- & Persona-Assistent</a></p>
+    ${window.CVZArticleForm.legend()}
   `;
 }
 // ==================== SCHRITT 1: ZIEL ====================
@@ -517,23 +518,22 @@ function cvzRenderStep1() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Was soll auf der Seite passieren?</h1>
     <p class="cvz-subtitle">Conversion-Ziel, Herkunft der Besucher und Phase in der Customer Journey.</p>
-    <label class="cvz-label">Conversion-Ziel</label>
+    ${window.CVZArticleForm.labelRow('Conversion-Ziel', '', true)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-goal" onchange="cvzState.conversion_goal = this.value; cvzUpdateStageGoalWarning()">
         <option value="" disabled ${!cvzState.conversion_goal ? 'selected' : ''}>Conversion-Ziel auswählen …</option>
         ${optgroups}
       </select>
     </div>
-    <label class="cvz-label">Woher kommen die meisten Besucher?</label>
+    ${window.CVZArticleForm.labelRow('Woher kommen die meisten Besucher?', `Bei Anzeigen fragen wir im nächsten Schritt nach der Anzeige selbst. Die Seite greift dann ihre Worte, ihr Angebot und ihr Bild auf, damit Besucher nach dem Klick sofort sehen, dass sie richtig sind (Message Match).`, false)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-traffic-source" onchange="cvzOnTrafficSourceChange(this.value)">
         <option value="organic" ${!ads ? 'selected' : ''}>Google-Suche, Empfehlung oder direkter Aufruf</option>
         <option value="ads" ${ads ? 'selected' : ''}>Über Anzeigen (Google Ads, LinkedIn, Meta …)</option>
       </select>
     </div>
-    <p class="cvz-hint">Bei Anzeigen fragen wir im nächsten Schritt nach der Anzeige selbst. Die Seite greift dann ihre Worte, ihr Angebot und ihr Bild auf, damit Besucher nach dem Klick sofort sehen, dass sie richtig sind (Message Match).</p>
     <div id="cvz-phase-block" ${ads ? 'hidden' : ''}>
-      <label class="cvz-label">In welcher Phase sind die Besucher dieser Seite?</label>
+      ${window.CVZArticleForm.labelRow('In welcher Phase sind die Besucher dieser Seite?', '', true)}
       <div class="cvz-select-wrap">
         <select class="cvz-input" id="cvz-in-funnel-stage" onchange="cvzOnFunnelStageChange(this.value)">
           <option value="" disabled ${!cvzState.funnel_stage ? 'selected' : ''}>Phase auswählen …</option>
@@ -544,6 +544,7 @@ function cvzRenderStep1() {
     </div>
     <p class="cvz-hint" id="cvz-ads-phase-note" ${ads ? '' : 'hidden'}>Die Phase musst du hier nicht wählen: Wir leiten sie aus Plattform, Zielgruppe und Anzeigentext ab. Im nächsten Schritt kannst du sie bei Bedarf selbst festlegen.</p>
     <div class="cvz-competitor-notice" id="cvz-stage-goal-warning" hidden></div>
+    ${window.CVZArticleForm.legend()}
   `;
   cvzUpdateStageGoalWarning();
 }
@@ -567,16 +568,16 @@ function cvzRenderAdCard(ad, i) {
         ${canRemove ? `<button type="button" class="cvz-btn-secondary" onclick="cvzRemoveAd(${i})">Entfernen</button>` : ''}
       </div>
       ${i === 0 ? '<p class="cvz-hint" style="margin-top:4px;">Der Hero der Seite folgt dieser Anzeige. Weitere Anzeigen bekommen eigene Headline-Varianten.</p>' : ''}
-      <label class="cvz-label">Screenshot der Anzeige (optional)</label>
+      ${window.CVZArticleForm.labelRow('Screenshot der Anzeige', '', false)}
       <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="cvz-in-ad-shot-${i}" onchange="cvzUploadAdScreenshot(event, ${i})">
       <p class="cvz-hint" id="cvz-ad-shot-status-${i}">Wir lesen Texte und Bildmotiv aus und tragen sie unten ein. Prüfe das Ergebnis kurz.</p>
-      <label class="cvz-label">Headline der Anzeige</label>
+      ${window.CVZArticleForm.labelRow('Headline der Anzeige', '', i === 0)}
       <input class="cvz-input" id="cvz-in-ad-headline-${i}" maxlength="300" placeholder="z.B. Rechenzentrum auslagern, ohne die Kontrolle abzugeben" value="${cvzEsc(ad.headline)}">
-      <label class="cvz-label">Anzeigentext (optional)</label>
+      <label class="cvz-label">Anzeigentext</label>
       <textarea class="cvz-input" id="cvz-in-ad-text-${i}" maxlength="1500" rows="3" placeholder="Beschreibung oder Intro-Text der Anzeige">${cvzEsc(ad.text)}</textarea>
-      <label class="cvz-label">Button-Text (optional)</label>
+      <label class="cvz-label">Button-Text</label>
       <input class="cvz-input" id="cvz-in-ad-cta-${i}" maxlength="80" placeholder="z.B. Leitfaden herunterladen" value="${cvzEsc(ad.cta)}">
-      <label class="cvz-label">Was zeigt das Bild? (optional)</label>
+      <label class="cvz-label">Was zeigt das Bild?</label>
       <input class="cvz-input" id="cvz-in-ad-visual-${i}" maxlength="600" placeholder="z.B. IT-Leiterin vor Serverracks, Farbe Dunkelblau" value="${cvzEsc(ad.visual)}">
     </div>
   `;
@@ -595,31 +596,30 @@ function cvzRenderStepAds() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Welche Anzeige führt auf die Seite?</h1>
     <p class="cvz-subtitle">Je genauer die Anzeige, desto besser setzt die Seite sie fort.</p>
-    <label class="cvz-label">Plattform</label>
+    ${window.CVZArticleForm.labelRow('Plattform', '', true)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-ad-platform">
         <option value="" disabled ${!cvzState.ad_platform ? 'selected' : ''}>Plattform auswählen …</option>
         ${platformOptions}
       </select>
     </div>
-    <label class="cvz-label">Wen erreicht die Anzeige?</label>
+    ${window.CVZArticleForm.labelRow('Wen erreicht die Anzeige?', `Das ist die wichtigste Angabe für die Länge der Seite: Wer euch noch nicht kennt, braucht mehr Erklärung als jemand, der schon auf eurer Website war.`, true)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-ad-temperature">
         <option value="" disabled ${!cvzState.ad_temperature ? 'selected' : ''}>Zielgruppe auswählen …</option>
         ${temperatureOptions}
       </select>
     </div>
-    <p class="cvz-hint">Das ist die wichtigste Angabe für die Länge der Seite: Wer euch noch nicht kennt, braucht mehr Erklärung als jemand, der schon auf eurer Website war.</p>
     <div id="cvz-ad-cards">${cvzState.ads.map((ad, i) => cvzRenderAdCard(ad, i)).join('')}</div>
     ${canAdd ? `<button type="button" class="cvz-btn-secondary" style="margin-top:12px;" onclick="cvzAddAd()">Weitere Anzeige hinzufügen (A/B-Variante)</button>` : `<p class="cvz-hint">Höchstens ${cvzMaxAds()} Anzeigen pro Seite.</p>`}
-    <label class="cvz-label">Phase in der Customer Journey</label>
+    ${window.CVZArticleForm.labelRow('Phase in der Customer Journey', `Der Assistent nennt dir im Chat, welche Phase er abgeleitet hat und warum. Wähle selbst nur, wenn du es besser weißt, zum Beispiel weil die Anzeige an eine Liste von Bestandskunden geht.`, false)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-ad-stage">
         <option value="" ${!cvzState.ad_stage_override ? 'selected' : ''}>Automatisch aus der Anzeige ableiten (empfohlen)</option>
         ${stageOptions}
       </select>
     </div>
-    <p class="cvz-hint">Der Assistent nennt dir im Chat, welche Phase er abgeleitet hat und warum. Wähle selbst nur, wenn du es besser weißt, zum Beispiel weil die Anzeige an eine Liste von Bestandskunden geht.</p>
+    ${window.CVZArticleForm.legend()}
   `;
 }
 // Liest alle Felder des Anzeigen-Schritts in den State. Muss vor jedem
@@ -706,37 +706,33 @@ function cvzRenderStep2() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Was macht euch aus?</h1>
     <p class="cvz-subtitle">USPs und Features einzeln eintragen, Enter drücken zum Hinzufügen.</p>
-    <label class="cvz-label">USPs</label>
+    ${window.CVZArticleForm.labelRow('USPs', '', true)}
     <input class="cvz-input" id="cvz-in-usp" placeholder="USP eingeben, Enter drücken" onkeydown="cvzAddChipOnEnter(event,'usps','cvz-usp-chips')">
     <div class="cvz-chip-row" id="cvz-usp-chips">${cvzRenderChips(cvzState.usps, 'usps')}</div>
-    <label class="cvz-label">Features</label>
+    ${window.CVZArticleForm.labelRow('Features', '', true)}
     <input class="cvz-input" id="cvz-in-feature" placeholder="Feature eingeben, Enter drücken" onkeydown="cvzAddChipOnEnter(event,'features','cvz-feature-chips')">
     <div class="cvz-chip-row" id="cvz-feature-chips">${cvzRenderChips(cvzState.features, 'features')}</div>
-    <label class="cvz-label">Häufigste Kauf-/Wechselgründe von Kunden (optional)</label>
+    ${window.CVZArticleForm.labelRow('Häufigste Kauf-/Wechselgründe von Kunden', `Das ist die Kundenperspektive, nicht eure eigene. Oft aussagekräftiger als USPs/Features fürs Storytelling.`, false)}
     <textarea class="cvz-input" id="cvz-in-customer-reasons" placeholder="Was hast du von Kunden im Verkaufsgespräch oder Support am häufigsten als Grund gehört?" ${cvzState.no_customer_reasons ? 'disabled' : ''}>${cvzEsc(cvzState.customer_reasons)}</textarea>
     <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.85rem; color:var(--cvz-text-muted); cursor:pointer; font-weight:400;">
       <input type="checkbox" id="cvz-in-no-customer-reasons" ${cvzState.no_customer_reasons ? 'checked' : ''} onchange="cvzToggleNoCustomerReasons(this.checked)">
       Keine Informationen vorhanden
     </label>
-    <p class="cvz-hint">Das ist die Kundenperspektive, nicht eure eigene - oft aussagekräftiger als USPs/Features fürs Storytelling.</p>
     ${cvzRenderProofBlock()}
-    <label class="cvz-label">Eigene Inhalte als Quelle (optional)</label>
+    ${window.CVZArticleForm.labelRow('Eigene Inhalte als Quelle', `Eure eigenen Seiten mit Fakten zum Angebot: Produktseite, Case Study mit Kennzahlen, Referenzprojekt, Referenzliste, Webinar. Zahlen und Aussagen daraus darf der Assistent auf die Landingpage übernehmen. Wettbewerber gehören nicht hierher, die tragt ihr im Wettbewerber-Schritt ein. Bis zu 3 Links werden tatsächlich abgerufen.`, false)}
     <input class="cvz-input" id="cvz-in-refurl" placeholder="URL eurer Seite eingeben, Enter drücken (Seite oder YouTube-Video)" onkeydown="cvzAddRefUrlOnEnter(event)">
     <div class="cvz-chip-row" id="cvz-refurl-chips">${cvzRenderRefUrlChips()}</div>
-    <p class="cvz-hint">Eure eigenen Seiten mit Fakten zum Angebot: Produktseite, Case Study mit Kennzahlen, Referenzprojekt, Referenzliste, Webinar. Zahlen und Aussagen daraus darf der Assistent auf die Landingpage übernehmen. Wettbewerber gehören nicht hierher, die tragt ihr im Wettbewerber-Schritt ein. Bis zu 3 Links werden tatsächlich abgerufen.</p>
-    <label class="cvz-label">PDF hochladen (optional)</label>
+    ${window.CVZArticleForm.labelRow('PDF hochladen', `Zum Beispiel Case Study, Referenzliste, Zertifikat oder Projektbericht. Belege daraus nutzt der Assistent, ohne dass du sie abtippen musst.`, false)}
     <input type="file" accept="application/pdf" id="cvz-in-pdf" onchange="cvzUploadPdf(event)">
-    <p class="cvz-hint">Zum Beispiel Case Study, Referenzliste, Zertifikat oder Projektbericht. Belege daraus nutzt der Assistent, ohne dass du sie abtippen musst.</p>
     <div id="cvz-pdf-status" style="margin-top:8px;"></div>
     <div class="cvz-chip-row" id="cvz-pdf-chips">${cvzRenderPdfChips()}</div>
-    <label class="cvz-label">Eure Markenfarbe (optional)</label>
+    ${window.CVZArticleForm.labelRow('Eure Markenfarbe', `Nur ausfüllen, wenn die Akzentfarbe von eurer Website abweichen soll. Eine Farbe hier hat Vorrang vor der Farbe, die von der Website übernommen wird.`, false)}
     <input class="cvz-input" id="cvz-in-brand-color" placeholder="#4f46e5" value="${cvzEsc(cvzState.brand_color)}" oninput="cvzSyncBrandColorFromText(this.value)">
-    <p class="cvz-hint">Nur ausfüllen, wenn die Akzentfarbe von eurer Website abweichen soll. Eine Farbe hier hat Vorrang vor der Farbe, die von der Website übernommen wird.</p>
-    <label class="cvz-label">Eure Website für den Marken-Look (optional)</label>
+    ${window.CVZArticleForm.labelRow('Eure Website für den Marken-Look', `Die Vorschau übernimmt Farben, Schrift, Button-Form und Logo eurer Startseite. Sie ist an eure Marke angelehnt, keine exakte Kopie. Einige Seiten blockieren das automatische Auslesen, dann bleibt das Standard-Design.`, false)}
     <input class="cvz-input" id="cvz-in-brand-url" placeholder="https://eure-website.de" value="${cvzEsc(cvzState.brand_reference_url)}">
-    <p class="cvz-hint">Die Vorschau übernimmt Farben, Schrift, Button-Form und Logo eurer Startseite. Sie ist an eure Marke angelehnt, keine exakte Kopie. Einige Seiten blockieren das automatische Auslesen, dann bleibt das Standard-Design.</p>
-    <label class="cvz-label">Sonstiger Kontext (optional)</label>
+    <label class="cvz-label">Sonstiger Kontext</label>
     <textarea class="cvz-input" id="cvz-in-existing" placeholder="Weitere Hinweise für den Assistenten, die nicht in ein Feld oben passen">${cvzEsc(cvzState.existing_content)}</textarea>
+    ${window.CVZArticleForm.legend()}
   `;
 }
 // ==================== BELEGE (Kundenlogos, Kundenzitat, Kennzahlen) ====================
@@ -761,14 +757,13 @@ function cvzRenderProofBlock() {
       <summary>Belege (optional, spart Platzhalter auf der Seite)</summary>
       <p class="cvz-hint" style="margin:10px 0 0;">Kundenlogos, ein Kundenzitat und belegbare Zahlen sind die Inhalte, die auf fertigen Seiten am häufigsten fehlen. Was du hier einträgst, muss später nicht als Platzhalter nachgereicht werden. Trag nur ein, was stimmt.</p>
 
-      <label class="cvz-label">Kunden für Logos</label>
+      ${window.CVZArticleForm.labelRow('Kunden für Logos', `Ohne Zustimmung kommen die Namen nicht auf die Seite. Der Assistent setzt dann einen Platzhalter mit dem Hinweis, die Freigabe einzuholen.`, false)}
       <input class="cvz-input" id="cvz-in-proof-name" maxlength="80" placeholder="Kundenname eingeben, Enter drücken" onkeydown="cvzAddProofNameOnEnter(event)">
       <div class="cvz-chip-row" id="cvz-proof-name-chips">${cvzRenderProofNameChips()}</div>
       <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.85rem; color:var(--cvz-text-muted); cursor:pointer; font-weight:400;">
         <input type="checkbox" id="cvz-in-proof-names-approved" ${cvzState.proof_names_approved ? 'checked' : ''}>
         Die Kunden haben der Nennung bzw. ihrem Logo zugestimmt
       </label>
-      <p class="cvz-hint">Ohne Zustimmung kommen die Namen nicht auf die Seite. Der Assistent setzt dann einen Platzhalter mit dem Hinweis, die Freigabe einzuholen.</p>
 
       <label class="cvz-label">Kundenzitat</label>
       <textarea class="cvz-input" id="cvz-in-quote-text" maxlength="600" rows="3" placeholder="Das Zitat wörtlich, so wie es freigegeben ist">${cvzEsc(cvzState.quote_text)}</textarea>
@@ -780,12 +775,11 @@ function cvzRenderProofBlock() {
         Die Person hat dem Zitat mit Namen zugestimmt
       </label>
 
-      <label class="cvz-label">Belegbare Zahlen</label>
+      ${window.CVZArticleForm.labelRow('Belegbare Zahlen', `Ohne Quelle keine Zahl: Die Quelle erscheint nicht auf der Seite, sie belegt die Zahl für dich und den Assistenten. Besonders wertvoll für Entscheider: Einsparung, ROI, Amortisationszeit, Verfügbarkeit, Kundenanzahl.`, false)}
       <input class="cvz-input" id="cvz-in-metric-value" maxlength="120" placeholder="Kennzahl, z.B. 99,99 % Verfügbarkeit oder 30 % geringere Stromkosten">
       <input class="cvz-input" id="cvz-in-metric-source" maxlength="160" placeholder="Quelle, z.B. SLA 2026, Kundenprojekt X, Geschäftsbericht" onkeydown="if (event.key === 'Enter') { event.preventDefault(); cvzAddProofMetric(); }">
       <button type="button" class="cvz-btn-secondary" style="margin-top:8px;" onclick="cvzAddProofMetric()">Zahl hinzufügen</button>
       <div class="cvz-chip-row" id="cvz-proof-metric-chips">${cvzRenderProofMetricList()}</div>
-      <p class="cvz-hint">Ohne Quelle keine Zahl: Die Quelle erscheint nicht auf der Seite, sie belegt die Zahl für dich und den Assistenten. Besonders wertvoll für Entscheider: Einsparung, ROI, Amortisationszeit, Verfügbarkeit, Kundenanzahl.</p>
     </details>
   `;
 }
@@ -1141,12 +1135,11 @@ function cvzTotalCompetitorCount() {
 async function cvzRenderStep3() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Wettbewerber bestätigen</h1>
-    <p class="cvz-subtitle">Basierend auf eurem Thema — Vorschläge abwählen oder eigene ergänzen.</p>
+    <p class="cvz-subtitle">Basierend auf eurem Thema. Wähle Vorschläge ab oder ergänze eigene.</p>
     <div id="cvz-competitor-list"><p class="cvz-hint">Lade Vorschläge …</p></div>
     <div id="cvz-filtered-box"></div>
-    <label class="cvz-label">Weiteren Wettbewerber manuell hinzufügen</label>
+    ${window.CVZArticleForm.labelRow('Weiteren Wettbewerber manuell hinzufügen', `Nicht eure eigene Seite, sondern eine Seite, mit der ihr um dieselben Kunden konkurriert. Maximal ${CVZ_MAX_COMPETITORS} Wettbewerber insgesamt, eigene Einträge haben Vorrang vor Vorschlägen.`, false)}
     <input class="cvz-input" id="cvz-in-manual-competitor" placeholder="URL eines Wettbewerbers, z.B. https://wettbewerber.de" onkeydown="cvzAddManualCompetitorOnEnter(event)">
-    <p class="cvz-hint">Nicht eure eigene Seite — eine Seite, mit der ihr um dieselben Kunden konkurriert. Maximal ${CVZ_MAX_COMPETITORS} Wettbewerber insgesamt, eigene Einträge haben Vorrang vor Vorschlägen.</p>
   `;
   // Keyword nach dem letzten Laden geändert: alte Vorschläge verwerfen, eigene Einträge bleiben.
   if (cvzState.competitorSearchInfo && cvzState.competitorSearchInfo.keyword !== cvzState.keyword) {
@@ -1208,7 +1201,7 @@ function cvzRenderCompetitorList() {
   const counter = total === 0
     ? `<p class="cvz-selection-count">Noch kein Wettbewerber ausgewählt. Mindestens 1 ist nötig, höchstens ${CVZ_MAX_COMPETITORS}.</p>`
     : `<p class="cvz-selection-count ${atCap ? 'limit' : ''}">
-      ${total} ausgewählt (höchstens ${CVZ_MAX_COMPETITORS})${atCap ? ' – mehr geht nicht' : ' – du kannst weitere ergänzen oder abwählen'}
+      ${total} ausgewählt (höchstens ${CVZ_MAX_COMPETITORS})${atCap ? ', mehr geht nicht' : ', du kannst weitere ergänzen oder abwählen'}
     </p>`;
   const notice = cvzCompetitorNotice();
   const suggested = cvzState.competitorSuggestions.map((s, i) => {
@@ -1328,7 +1321,7 @@ function cvzRestoreFilteredCompetitor(i) {
 function cvzToggleCompetitor(i) {
   const s = cvzState.competitorSuggestions[i];
   if (!s.selected && cvzTotalCompetitorCount() >= CVZ_MAX_COMPETITORS) {
-    cvzShowError(`Maximal ${CVZ_MAX_COMPETITORS} Wettbewerber möglich - wähle zuerst einen anderen ab.`);
+    cvzShowError(`Maximal ${CVZ_MAX_COMPETITORS} Wettbewerber möglich. Wähle zuerst einen anderen ab.`);
     return;
   }
   cvzShowError(null);
@@ -1353,7 +1346,7 @@ function cvzAddManualCompetitorOnEnter(event) {
     return;
   }
   if (cvzState.manualCompetitors.length >= CVZ_MAX_COMPETITORS) {
-    cvzShowError(`Maximal ${CVZ_MAX_COMPETITORS} eigene Wettbewerber möglich - entferne zuerst einen.`);
+    cvzShowError(`Maximal ${CVZ_MAX_COMPETITORS} eigene Wettbewerber möglich. Entferne zuerst einen.`);
     return;
   }
   cvzShowError(null);
@@ -1462,13 +1455,13 @@ function cvzValidateLpStep(key) {
     if (cvzState.usps.length === 0) return 'Bitte mindestens eine USP eintragen.';
     if (cvzState.features.length === 0) return 'Bitte mindestens ein Feature eintragen.';
     if (cvzState.brand_color && !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(cvzState.brand_color)) {
-      return `"${cvzState.brand_color}" ist kein gültiger Hex-Farbcode (z.B. #4f46e5) - oder das Feld leer lassen.`;
+      return `"${cvzState.brand_color}" ist kein gültiger Hex-Farbcode (z.B. #4f46e5). Oder lass das Feld leer.`;
     }
     if (cvzState.brand_reference_url) {
       try {
         new URL(cvzState.brand_reference_url);
       } catch {
-        return `"${cvzState.brand_reference_url}" ist keine gültige URL (mit https:// beginnen) - oder das Feld leer lassen.`;
+        return `"${cvzState.brand_reference_url}" ist keine gültige URL (mit https:// beginnen). Oder lass das Feld leer.`;
       }
     }
     // Belege: getippte, aber nicht hinzugefügte Zahl übernehmen bzw. Quelle einfordern.
@@ -1479,7 +1472,7 @@ function cvzValidateLpStep(key) {
   if (key === 'competitors') {
     const total = cvzTotalCompetitorCount();
     if (total === 0) return 'Bitte mindestens einen Wettbewerber auswählen oder ergänzen.';
-    if (total > CVZ_MAX_COMPETITORS) return `Maximal ${CVZ_MAX_COMPETITORS} Wettbewerber möglich - bitte welche abwählen.`;
+    if (total > CVZ_MAX_COMPETITORS) return `Maximal ${CVZ_MAX_COMPETITORS} Wettbewerber möglich. Bitte wähle welche ab.`;
   }
   return null;
 }
@@ -1581,11 +1574,12 @@ function cvzRenderPillarTopic() {
     <h1 class="cvz-title">Welches Thema soll die Pillar Page abdecken?</h1>
     <p class="cvz-subtitle">Das Hauptthema, unter dem ihr gefunden und zitiert werden wollt.</p>
     <div id="cvz-strategy-box"></div>
-    <label class="cvz-label">Thema / Ziel-Keyword</label>
+    ${window.CVZArticleForm.labelRow('Thema / Ziel-Keyword', '', true)}
     <input class="cvz-input" id="cvz-in-keyword" placeholder="z.B. SAP S/4HANA Migration" value="${cvzEsc(cvzState.keyword)}">
-    <label class="cvz-label">Hauptzielgruppe (Persona)</label>
+    ${window.CVZArticleForm.labelRow('Hauptzielgruppe (Persona)', '', true)}
     <input class="cvz-input" id="cvz-in-audience" placeholder="z.B. IT-Leiter im Mittelstand mit SAP ECC" value="${cvzEsc(cvzState.target_audience)}">
     <p class="cvz-hint"><a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:var(--cvz-teal);">Unsicher bei deiner Zielgruppe? → Kostenloser ICP- & Persona-Assistent</a></p>
+    ${window.CVZArticleForm.legend()}
   `;
   cvzRenderStrategyBox();
 }
@@ -1611,10 +1605,9 @@ function cvzRenderPillarGoal() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Wohin soll die Seite führen?</h1>
     <p class="cvz-subtitle">Eine Pillar Page verkauft nicht, sie informiert. Am Ende kann ein dezenter Hinweis auf den nächsten Schritt stehen, ohne Formular.</p>
-    <label class="cvz-label">Nächster Schritt für den Leser (optional)</label>
+    ${window.CVZArticleForm.labelRow('Nächster Schritt für den Leser', `${fromStrategy ? 'Vorbelegt aus deiner Content-Strategie: die Seite, zu der diese Pillar Page weiterführen soll. Du kannst sie ändern oder löschen. ' : ''}Eine Adresse mit https:// wird als Link verwendet, alles andere als Beschreibung. Bleibt das Feld leer, bekommt die Seite keinen Abschluss-Hinweis.`, false)}
     <input class="cvz-input" id="cvz-in-target-value" placeholder="Seite oder Aktion, z.B. https://eure-seite.de/beratung oder Kostenloses Erstgespräch" value="${cvzEsc(cvzState.conversion_target_value)}">
-    <p class="cvz-hint">${fromStrategy ? 'Vorbelegt aus deiner Content-Strategie: die Seite, zu der diese Pillar Page weiterführen soll. Du kannst sie ändern oder löschen. ' : ''}Eine Adresse mit https:// wird als Link verwendet, alles andere als Beschreibung. Bleibt das Feld leer, bekommt die Seite keinen Abschluss-Hinweis.</p>
-    <label class="cvz-label">In welcher Phase ist der Leser? (optional)</label>
+    ${window.CVZArticleForm.labelRow('In welcher Phase ist der Leser?', `Bestimmt Tiefe und Tonfall: Wer das Thema erst kennenlernt, braucht Grundlagen, wer bewertet, braucht Nutzen und Kriterien, wer vergleicht, eine faire Gegenüberstellung.`, false)}
     <div class="cvz-select-wrap">
       <select class="cvz-input" id="cvz-in-phase">
         <option value="" ${!phase ? 'selected' : ''}>Keine Angabe</option>
@@ -1623,39 +1616,34 @@ function cvzRenderPillarGoal() {
         <option value="${CVZ_PILLAR_PHASES.comparison}" ${cvzPillarPhaseKey(phase) === 'comparison' ? 'selected' : ''}>Vergleich: Leser stellt Optionen oder Anbieter gegenüber</option>
       </select>
     </div>
-    <p class="cvz-hint">Bestimmt Tiefe und Tonfall: Wer das Thema erst kennenlernt, braucht Grundlagen, wer bewertet, braucht Nutzen und Kriterien, wer vergleicht, eine faire Gegenüberstellung.</p>
-    <label class="cvz-label">Autor / Absender (optional)</label>
+    <label class="cvz-label">Autor / Absender</label>
     <input class="cvz-input" id="cvz-in-sender" placeholder="z.B. Name und Rolle des Experten, der die Seite verantwortet" value="${cvzEsc(cvzState.sender_name)}">
-    <label class="cvz-label">Bereits vorhandene Unterseiten (optional)</label>
+    ${window.CVZArticleForm.labelRow('Bereits vorhandene Unterseiten', `Nur Seiten, die es schon gibt. Die Pillar Page verlinkt genau diese. Gibt es noch keine, lass das Feld leer: Der Assistent recherchiert dann, welche Unterseiten und Beiträge sich lohnen, und zeigt sie dir als Empfehlung.`, false)}
     <textarea class="cvz-input" id="cvz-in-cluster" rows="5" placeholder="Eine Seite pro Zeile, Thema | Adresse:\nS/4HANA Kosten | https://eure-seite.de/kosten">${cvzEsc(cvzState.cluster_text)}</textarea>
-    <p class="cvz-hint">Nur Seiten, die es schon gibt. Die Pillar Page verlinkt genau diese. Gibt es noch keine, lass das Feld leer: Der Assistent recherchiert dann, welche Unterseiten und Beiträge sich lohnen, und zeigt sie dir als Empfehlung.</p>
   `;
 }
 function cvzRenderPillarContext() {
   document.getElementById('cvz-step-content').innerHTML = `
     <h1 class="cvz-title">Was soll der Assistent noch wissen?</h1>
     <p class="cvz-subtitle">Alles hier ist optional. Je mehr echtes Material, desto weniger Platzhalter.</p>
-    <label class="cvz-label">Häufige Fragen und Einwände von Kunden (optional)</label>
+    <label class="cvz-label">Häufige Fragen und Einwände von Kunden</label>
     <textarea class="cvz-input" id="cvz-in-customer-reasons" placeholder="Was fragen Kunden im Gespräch oder im Support zu diesem Thema immer wieder?" ${cvzState.no_customer_reasons ? 'disabled' : ''}>${cvzEsc(cvzState.customer_reasons)}</textarea>
     <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.85rem; color:var(--cvz-text-muted); cursor:pointer; font-weight:400;">
       <input type="checkbox" id="cvz-in-no-customer-reasons" ${cvzState.no_customer_reasons ? 'checked' : ''} onchange="cvzToggleNoCustomerReasons(this.checked)">
       Keine Informationen vorhanden
     </label>
-    <label class="cvz-label">Quellen für die Seite (optional)</label>
+    ${window.CVZArticleForm.labelRow('Quellen für die Seite', `Eigene und fremde Quellen sind möglich: eure Fachartikel und Projektberichte oder externe Studien, Normen und Fachbeiträge, auf die sich die Seite stützen soll. Sie erscheinen am Ende unter „Quellen“. Wettbewerber-Ratgeber müsst ihr nicht eintragen, die findet der Assistent selbst. Bis zu 3 Links werden tatsächlich abgerufen.`, false)}
     <input class="cvz-input" id="cvz-in-refurl" placeholder="URL eingeben, Enter drücken (Seite oder YouTube-Video)" onkeydown="cvzAddRefUrlOnEnter(event)">
     <div class="cvz-chip-row" id="cvz-refurl-chips">${cvzRenderRefUrlChips()}</div>
-    <p class="cvz-hint">Eigene und fremde Quellen sind möglich: eure Fachartikel und Projektberichte oder externe Studien, Normen und Fachbeiträge, auf die sich die Seite stützen soll. Sie erscheinen am Ende unter „Quellen“. Wettbewerber-Ratgeber müsst ihr nicht eintragen, die findet der Assistent selbst. Bis zu 3 Links werden tatsächlich abgerufen.</p>
-    <label class="cvz-label">PDF hochladen (optional)</label>
+    <label class="cvz-label">PDF hochladen</label>
     <input type="file" accept="application/pdf" id="cvz-in-pdf" onchange="cvzUploadPdf(event)">
     <div id="cvz-pdf-status" style="margin-top:8px;"></div>
     <div class="cvz-chip-row" id="cvz-pdf-chips">${cvzRenderPdfChips()}</div>
-    <label class="cvz-label">Eure Markenfarbe (optional)</label>
+    ${window.CVZArticleForm.labelRow('Eure Markenfarbe', `Nur ausfüllen, wenn die Akzentfarbe von eurer Website abweichen soll. Eine Farbe hier hat Vorrang.`, false)}
     <input class="cvz-input" id="cvz-in-brand-color" placeholder="#4f46e5" value="${cvzEsc(cvzState.brand_color)}" oninput="cvzSyncBrandColorFromText(this.value)">
-    <p class="cvz-hint">Nur ausfüllen, wenn die Akzentfarbe von eurer Website abweichen soll. Eine Farbe hier hat Vorrang.</p>
-    <label class="cvz-label">Eure Website für den Marken-Look (optional)</label>
+    ${window.CVZArticleForm.labelRow('Eure Website für den Marken-Look', `Die Vorschau übernimmt Farben, Schrift, Button-Form und Logo eurer Startseite. Sie ist an eure Marke angelehnt, keine exakte Kopie.`, false)}
     <input class="cvz-input" id="cvz-in-brand-url" placeholder="https://eure-website.de" value="${cvzEsc(cvzState.brand_reference_url)}">
-    <p class="cvz-hint">Die Vorschau übernimmt Farben, Schrift, Button-Form und Logo eurer Startseite. Sie ist an eure Marke angelehnt, keine exakte Kopie.</p>
-    <label class="cvz-label">Sonstiger Kontext (optional)</label>
+    <label class="cvz-label">Sonstiger Kontext</label>
     <textarea class="cvz-input" id="cvz-in-existing" placeholder="Weitere Hinweise für den Assistenten">${cvzEsc(cvzState.existing_content)}</textarea>
   `;
 }
@@ -1708,10 +1696,10 @@ function cvzValidateStep() {
   if (key === 'p_context') {
     cvzSyncStep2Fields();
     if (cvzState.brand_color && !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(cvzState.brand_color)) {
-      return `"${cvzState.brand_color}" ist kein gültiger Hex-Farbcode (z.B. #4f46e5) - oder das Feld leer lassen.`;
+      return `"${cvzState.brand_color}" ist kein gültiger Hex-Farbcode (z.B. #4f46e5). Oder lass das Feld leer.`;
     }
     if (cvzState.brand_reference_url) {
-      try { new URL(cvzState.brand_reference_url); } catch { return `"${cvzState.brand_reference_url}" ist keine gültige URL (mit https:// beginnen) - oder das Feld leer lassen.`; }
+      try { new URL(cvzState.brand_reference_url); } catch { return `"${cvzState.brand_reference_url}" ist keine gültige URL (mit https:// beginnen). Oder lass das Feld leer.`; }
     }
     return null;
   }
@@ -1739,7 +1727,7 @@ async function cvzPollTurnStatus(turnId) {
   const start = Date.now();
   while (true) {
     if (Date.now() - start > CVZ_POLL_MAX_MS) {
-      throw new Error('Zeitüberschreitung - die Antwort hat zu lange gedauert. Bitte erneut versuchen.');
+      throw new Error('Zeitüberschreitung: Die Antwort hat zu lange gedauert. Bitte erneut versuchen.');
     }
     const res = await fetch(`${API_BASE}/api/page-agent/chat/status/${turnId}`, {
       method: 'GET',
@@ -1798,7 +1786,7 @@ const CVZ_PILLAR_KICKOFF_MESSAGES = [
   { at: 120, text: 'Das Gerüst der Pillar Page wird aufgebaut' },
   { at: 180, text: 'Fragen an den Experten werden formuliert' },
   { at: 250, text: 'Letzte Handgriffe am Gerüst' },
-  { at: 420, text: 'Läuft noch - bei umfangreichen Themen kann das etwas länger dauern' }
+  { at: 420, text: 'Läuft noch, bei umfangreichen Themen kann das etwas länger dauern' }
 ];
 const CVZ_STRUCTURE_MESSAGES = [
   { at: 8,   text: 'Denkt nach' },
@@ -1806,7 +1794,7 @@ const CVZ_STRUCTURE_MESSAGES = [
   { at: 45,  text: 'Bei einer kompletten Seite dauert das schon mal 2 bis 3 Minuten' },
   { at: 90,  text: 'Feilt an Überschriften und Trust-Signalen' },
   { at: 140, text: 'Fast fertig, letzte Handgriffe' },
-  { at: 200, text: 'Läuft noch - bei umfangreichen Strukturen kann das etwas länger dauern' }
+  { at: 200, text: 'Läuft noch, bei umfangreichen Strukturen kann das etwas länger dauern' }
 ];
 // Wählt die Nachricht, deren "at"-Schwelle zuletzt unterschritten wurde -
 // also die "aktuellste" für die verstrichene Zeit. Vor der ersten Schwelle
@@ -3033,7 +3021,7 @@ async function cvzRenderStrategyBox() {
     : '';
   box2.innerHTML = `
     <div class="cvz-strategy-card">
-      <label class="cvz-label" style="margin-top:0;">Aus deiner Content-Strategie übernehmen (optional)</label>
+      <label class="cvz-label" style="margin-top:0;">Aus deiner Content-Strategie übernehmen</label>
       <div class="cvz-select-wrap">
         <select class="cvz-input" id="cvz-in-strategy-session" onchange="cvzOnStrategySessionChange(this.value)" ${cvzStrategyBusy ? 'disabled' : ''}>
           <option value="" ${!st ? 'selected' : ''}>Keine Strategie verwenden</option>
