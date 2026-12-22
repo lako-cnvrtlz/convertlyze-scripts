@@ -76,8 +76,8 @@
   }
 
   function renderLabel(field, forId) {
-    return '<label class="cvz-label"' + (forId ? ' for="' + forId + '"' : '') + '>' +
-      esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>' + renderTip(tipText(field.help), field.label);
+    return '<div class="cvz-art-labelrow"><label class="cvz-label"' + (forId ? ' for="' + forId + '"' : '') + '>' +
+      esc(field.label) + (field.required ? ' (Pflicht)' : ' (optional)') + '</label>' + renderTip(tipText(field.help), field.label) + '</div>';
   }
 
   var tipReady = false;

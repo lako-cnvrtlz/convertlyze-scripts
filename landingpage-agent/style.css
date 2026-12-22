@@ -767,6 +767,9 @@
 /* Optionsliste der Vergleichsseite */
 .cvz-app .cvz-art-option { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--cvz-border); }
 @media (min-width: 720px) { .cvz-app .cvz-art-option { grid-template-columns: 1.2fr 0.9fr 1.6fr auto; align-items: center; } }
+.cvz-app .cvz-art-labelrow { display: flex; align-items: center; margin: 18px 0 6px; }
+.cvz-app .cvz-art-labelrow label.cvz-label { margin: 0; }
+.cvz-app .cvz-art-labelrow .cvz-art-tip { flex: none; }
 .cvz-app .cvz-art-tip { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0 0 0 6px; padding: 0; vertical-align: middle; border: 1px solid var(--cvz-border); border-radius: 50%; background: var(--cvz-bg-elevated); color: var(--cvz-text-muted); font: 700 11px/1 inherit; cursor: pointer; }
 .cvz-app .cvz-art-tip:hover, .cvz-app .cvz-art-tip:focus { color: var(--cvz-text); outline: 1px solid var(--cvz-teal); outline-offset: 1px; }
 @media (pointer: coarse) { .cvz-app .cvz-art-tip { position: relative; } .cvz-app .cvz-art-tip::before { content: ""; position: absolute; top: -12px; right: -12px; bottom: -12px; left: -12px; } }
