@@ -149,6 +149,8 @@
     panel.appendChild(el('div', { class: 'cvz-pl-field' }, [el('label', { for: prefix + 'typ', text: 'Seitentyp' }), typeSelect]));
     panel.appendChild(core);
     panel.appendChild(own);
+    var V = window.CVZ_PLANNER_LIVE;
+    if (V) panel.appendChild(V.section(stand, topic.id, page, el, function (kind) { ctx.onChange(kind); }));
     var H = window.CVZ_PLANNER_HANDOVER;
     builder = H ? H.section(stand, topic, page, missing) : null;
     if (builder) panel.appendChild(builder.element);

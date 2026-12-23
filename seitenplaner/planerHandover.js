@@ -145,6 +145,10 @@
         : 'Weitere Angaben fragt der Aufbau selbst ab. Es wird noch nichts gestartet oder verbraucht.';
     }
 
+    if (page.status_live) {
+      box.appendChild(node('p', 'cvz-pl-muted', 'Diese Seite ist live. Einen neuen Aufbau bietet der Planer dafür nicht an.'));
+      return { element: box, update: function () {} };
+    }
     if (page.bestand) {
       box.appendChild(node('p', 'cvz-pl-muted', 'Laut Strategie gibt es diese Seite schon. Optimiere sie besser im Chat deiner Strategie, statt eine neue aufzubauen.'));
       return { element: box, update: function () {} };

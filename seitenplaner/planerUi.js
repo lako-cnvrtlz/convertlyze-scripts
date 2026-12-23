@@ -84,9 +84,10 @@
       '.cvz-pl *{box-sizing:border-box;border-radius:0;}',
       '.cvz-pl h2,.cvz-pl h3,.cvz-pl h4{font-family:"Syne",sans-serif;margin:0 0 8px;}',
       '.cvz-pl label{display:block;margin:10px 0 4px;color:var(--cvz-pl-text);}',
-      '.cvz-pl input[type=text],.cvz-pl select,.cvz-pl textarea{width:100%;max-width:100%;background:var(--cvz-pl-bg);color:var(--cvz-pl-text);border:1px solid var(--cvz-pl-muted);padding:8px;font:inherit;}',
+      '.cvz-pl input[type=text],.cvz-pl input[type=url],.cvz-pl select,.cvz-pl textarea{width:100%;max-width:100%;background:var(--cvz-pl-bg);color:var(--cvz-pl-text);border:1px solid var(--cvz-pl-muted);padding:8px;font:inherit;}',
       '.cvz-pl input[type=checkbox]{margin-right:8px;}.cvz-pl input[type=file]{display:block;width:100%;max-width:100%;color:var(--cvz-pl-text);font:inherit;}.cvz-pl input[type=file]::file-selector-button{background:transparent;color:var(--cvz-pl-accent);border:1px solid var(--cvz-pl-accent);padding:8px 12px;margin-right:12px;font:inherit;cursor:pointer;}',
       '.cvz-pl input:focus,.cvz-pl select:focus,.cvz-pl textarea:focus,.cvz-pl button:focus,.cvz-pl a:focus{outline:2px solid var(--cvz-pl-accent);outline-offset:2px;}',
+      '.cvz-pl a[data-role=live-link]{color:var(--cvz-pl-accent);display:inline-block;padding:8px 0;}',
       '.cvz-pl button,.cvz-pl a.cvz-pl-btn{background:transparent;color:var(--cvz-pl-accent);border:1px solid var(--cvz-pl-accent);padding:8px 12px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 8px 4px 0;}',
       '.cvz-pl button.cvz-pl-primary{background:var(--cvz-pl-accent);color:var(--cvz-pl-bg);}',
       '.cvz-pl fieldset{border:1px solid var(--cvz-pl-muted);margin:12px 0;padding:8px 12px;}',
@@ -109,7 +110,7 @@
       '.cvz-pl-layout>ul,.cvz-pl-layout>div>ul{padding-left:0;}',
       '.cvz-pl-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:4px 0;}',
       '.cvz-pl-status{border:1px solid var(--cvz-pl-muted);padding:0 8px;color:var(--cvz-pl-muted);}',
-      '.cvz-pl-status[data-state=bereit]{border-color:var(--cvz-pl-accent);color:var(--cvz-pl-accent);}',
+      '.cvz-pl-status[data-state=bereit],.cvz-pl-status[data-state=live]{border-color:var(--cvz-pl-accent);color:var(--cvz-pl-accent);}',
       '.cvz-pl li[aria-current=true]>.cvz-pl-row{border-left:3px solid var(--cvz-pl-accent);padding-left:8px;}',
       '@media (min-width:900px){.cvz-pl-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;}.cvz-pl[data-briefing-open="0"] .cvz-pl-layout{grid-template-columns:1fr;}}',
       '@media (max-width:899px){.cvz-pl[data-briefing-open="1"] .cvz-pl-treebox{display:none;}}'
@@ -170,7 +171,7 @@
       for (var i = 0; i < topic.seiten.length; i++) if (topic.seiten[i].id === id) return topic.seiten[i];
       return null;
     }
-    function statusText(p) { return C.pageStatus(stand, p) === 'bereit' ? 'Bereit' : 'Entwurf'; }
+    function statusText(p) { return p.status_live ? '✓ Live' : (C.pageStatus(stand, p) === 'bereit' ? 'Bereit' : 'Entwurf'); }
     function summaryText(t) {
       var s = C.summary(t, stand);
       return plural(s.seiten, 'Seite', 'Seiten') + ', ' + s.bereit + ' bereit';
@@ -217,7 +218,7 @@
           var s = pEl.querySelector('[data-role="status"]');
           if (!p || !s) return;
           s.textContent = statusText(p);
-          s.setAttribute('data-state', C.pageStatus(stand, p));
+          s.setAttribute('data-state', p.status_live ? 'live' : C.pageStatus(stand, p));
         });
       });
     }
@@ -324,7 +325,7 @@
       return el('div', { class: 'cvz-pl-row' }, [
         open,
         el('span', { 'data-role': 'type-label', class: 'cvz-pl-muted', text: typeLabel(p.typ) }),
-        el('span', { 'data-role': 'status', class: 'cvz-pl-status', 'data-state': C.pageStatus(stand, p), text: statusText(p) })
+        el('span', { 'data-role': 'status', class: 'cvz-pl-status', 'data-state': p.status_live ? 'live' : C.pageStatus(stand, p), text: statusText(p) })
       ]);
     }
 
@@ -417,10 +418,10 @@
           briefing = B.render(host, {
             stand: stand, topicId: t.id, pageId: p.id,
             onChange: function (kind, fieldId) {
-              var strukturell = kind === 'type' || fieldId === 'phase';
+              var strukturell = kind === 'type' || kind === 'live' || fieldId === 'phase';
               if (strukturell) resetHist(t.id);
               persist();
-              if (strukturell) render(); else refreshStatuses();
+              if (strukturell && kind !== 'live') render(); else refreshStatuses();
             },
             onClose: function () { ui.selected = null; render(); }
           });
