@@ -6,7 +6,7 @@
  * Export und Import. Speichert jede Änderung im Browser (planerStore.js) und
  * zeigt den Speicherstand oder eine Fehlermeldung. Für Gäste zeigt
  * renderGuest() nur eine Beschreibung mit Registrieren und Anmelden.
- * Einbindung: nach planerBriefing.js, planerCompanies.js, planerCustomType.js, planerExample.js und planerStore.js.
+ * Einbindung: nach planerBriefing.js, planerCompanies.js, planerCustomType.js, planerTopicUi.js, planerExample.js und planerStore.js.
  * Benötigte Webflow-Elemente: ein leerer Container, den planerApp.js übergibt.
  * Ergebnis: window.CVZ_PLANNER_UI
  */
@@ -20,7 +20,8 @@
   var B = window.CVZ_PLANNER_BRIEFING;
   var U = window.CVZ_PLANNER_COMPANIES;
   var T = window.CVZ_PLANNER_CUSTOM_TYPE;
-  if (!C || !F || !S || !E || !B || !U || !T) return;
+  var TU = window.CVZ_PLANNER_TOPIC_UI;
+  if (!C || !F || !S || !E || !B || !U || !T || !TU) return;
   /* Links, Prüfliste und Rückgängig (Scheibe 2) sind Zusatz: fehlen die Skripte, bleibt der Baum voll nutzbar. */
   var H = window.CVZ_PLANNER_HISTORY;
   var LU = window.CVZ_PLANNER_LINKS_UI;
@@ -94,6 +95,11 @@
       '.cvz-pl-error{color:var(--cvz-pl-red);margin:6px 0;}',
       '.cvz-pl-box{border:1px solid var(--cvz-pl-muted);padding:12px;margin:12px 0;}',
       '.cvz-pl-topic{border:1px solid var(--cvz-pl-muted);margin:12px 0;padding:12px;}',
+      '.cvz-pl-topic h3{margin:0;}',
+      '.cvz-pl button.cvz-pl-title{border:0;color:var(--cvz-pl-text);padding:8px 0;margin:0;min-height:44px;font:inherit;text-align:left;}',
+      '.cvz-pl-mark{display:inline-block;width:1.2em;color:var(--cvz-pl-accent);}',
+      '.cvz-pl button.cvz-pl-link{border:0;padding:0 4px;margin:0 8px 0 0;min-height:44px;text-decoration:underline;}',
+      '.cvz-pl-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;border-top:1px solid var(--cvz-pl-muted);margin-top:12px;padding-top:4px;}',
       '.cvz-pl-help{border-left:3px solid var(--cvz-pl-accent);padding:4px 10px;margin:6px 0;color:var(--cvz-pl-muted);}',
       '.cvz-pl-help p{margin:4px 0;}',
       '.cvz-pl-picker{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px;}',
@@ -131,7 +137,7 @@
     var download = opts.download || browserDownload;
     var stand = C.newStand();
     var hist = extras ? H.neu() : null;
-    var ui = { ansicht: {}, diagramme: {}, linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, drafts: {}, importError: '', loadError: '', save: null };
+    var ui = { ansicht: {}, diagramme: {}, linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, drafts: {}, formOpen: {}, importError: '', loadError: '', save: null };
     var saveBox = el('div', { 'data-role': 'save-box', 'aria-live': 'polite' });
     var cloud = opts.cloud && CU ? opts.cloud : null;
     var cloudBox = el('div', { 'data-role': 'cloud-box', 'aria-live': 'polite' });
@@ -216,7 +222,13 @@
       });
     }
 
-    function ask(text, onYes) { ui.confirm = { text: text, onYes: onYes }; render(); }
+    /* Die Rückfrage steht oben. Der Fokus auf "Abbrechen" holt sie ins Bild, auch wenn weit unten geklickt wurde. */
+    function ask(text, onYes) {
+      ui.confirm = { text: text, onYes: onYes };
+      render();
+      var no = root.querySelector('[data-action="confirm-no"]');
+      if (no) no.focus();
+    }
 
     /* Verlauf für Rückgängig: ein Topic zurücksetzen oder (ohne Angabe) alle. */
     function resetHist(topicId) { if (hist) { if (topicId) H.zuruecksetzen(hist, topicId); else H.alleZuruecksetzen(hist); } }
@@ -306,47 +318,6 @@
       return o ? o.label : 'Unbekannter Typ';
     }
 
-    function pageForm(topic) {
-      var pre = 'cvz-pl-' + topic.id + '-';
-      var type = el('select', { id: pre + 'type', 'data-role': 'page-type' }, typeOptionsFor().map(function (t) { return el('option', { value: t.id, text: t.label }); }));
-      var title = el('input', { type: 'text', id: pre + 'title', 'data-role': 'page-title' });
-      var draft = ui.drafts[topic.id] || (ui.drafts[topic.id] = { typ: '', titel: '', eltern: '' });
-      type.appendChild(el('option', { value: T.NEW_VALUE, text: '+ Eigener Seitentyp' }));
-      var parentOpts = [el('option', { value: '', text: 'Direkt unter dem Topic' })];
-      topic.seiten.forEach(function (p) { parentOpts.push(el('option', { value: p.id, text: p.titel })); });
-      var parent = el('select', { id: pre + 'parent', 'data-role': 'page-parent' }, parentOpts);
-      /* Eingaben merken, weil das Öffnen der Maske neu zeichnet. */
-      if (draft.typ) type.value = draft.typ; else draft.typ = type.value;
-      title.value = draft.titel;
-      parent.value = draft.eltern;
-      title.addEventListener('input', function () { draft.titel = title.value; });
-      parent.addEventListener('change', function () { draft.eltern = parent.value; });
-      type.addEventListener('change', function () {
-        if (type.value !== T.NEW_VALUE) { draft.typ = type.value; return; }
-        T.open(ui, topic.id);
-        render();
-        root.querySelector('[data-role="custom-type-name"]').focus();
-      });
-      var add = button('Seite anlegen', 'add-page', function () {
-        var r = C.addPage(stand, topic.id, { typ: draft.typ, titel: title.value, eltern_id: parent.value || null });
-        if (!r.ok) { ui.pageErrors[topic.id] = MESSAGES[r.grund] || MESSAGES.titel; render(); return; }
-        delete ui.pageErrors[topic.id];
-        delete ui.drafts[topic.id];
-        resetHist(topic.id);
-        persist(); render();
-      }, { primary: true });
-      return el('div', { class: 'cvz-pl-box' }, [
-        el('h4', { text: 'Neue Seite' }),
-        field('Seitentyp', pre + 'type', type),
-        field('Titel der Seite', pre + 'title', title),
-        field('Unter welcher Pillar Page', pre + 'parent', parent),
-        ui.pageErrors[topic.id] ? el('p', { 'data-role': 'page-error', role: 'alert', class: 'cvz-pl-error', text: ui.pageErrors[topic.id] }) : null,
-        add,
-        T.form({ ui: ui, stand: function () { return stand; }, button: button, field: field, render: render, persist: persist,
-          done: function (id, typeId) { ui.drafts[id].typ = typeId; } }, topic.id)
-      ]);
-    }
-
     function pageRow(topic, p) {
       var open = el('button', { type: 'button', 'data-action': 'open-page' }, [el('span', { 'data-role': 'page-name', text: p.titel })]);
       open.addEventListener('click', function () { ui.selected = { topicId: topic.id, pageId: p.id }; render(); });
@@ -379,34 +350,33 @@
       }));
     }
 
-    function exportButton(text, action, topic, build, ext, mime) {
-      return button(text, action, function () { download('topic-' + slug(topic.name, 'topic') + '.' + ext, build(stand, topic.id), mime); });
+    function exportTopic(topic, build, ext, mime) {
+      return function () { download('topic-' + slug(topic.name, 'topic') + '.' + ext, build(stand, topic.id), mime); };
+    }
+
+    function askDeleteTopic(topic) {
+      var i = C.topicImpact(stand, topic.id);
+      ask('Das Topic "' + topic.name + '" löschen? Es verschwinden ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () {
+        C.deleteTopic(stand, topic.id);
+        resetHist(topic.id);
+        if (ui.selected && ui.selected.topicId === topic.id) ui.selected = null;
+        persist();
+      });
+    }
+
+    function topicCtx() {
+      return {
+        ui: ui, stand: function () { return stand; }, root: root, button: button, field: field, render: render, persist: persist,
+        typeOptions: typeOptionsFor, resetHist: resetHist,
+        errorText: function (grund) { return MESSAGES[grund] || MESSAGES.titel; }
+      };
     }
 
     function topicBox(topic) {
       var expanded = !topic.eingeklappt;
-      var toggle = el('button', { type: 'button', 'data-action': 'toggle-topic', 'aria-expanded': expanded ? 'true' : 'false' }, [expanded ? 'Einklappen' : 'Ausklappen']);
-      toggle.addEventListener('click', function () { topic.eingeklappt = expanded; persist(); render(); });
       var box = el('div', { class: 'cvz-pl-topic', 'data-topic': topic.id }, [
-        el('div', { class: 'cvz-pl-row' }, [
-          el('h3', { 'data-role': 'topic-name-text', text: topic.name }),
-          el('span', { 'data-role': 'summary', class: 'cvz-pl-muted', text: summaryText(topic) }),
-          toggle
-        ]),
-        topic.zielgruppe ? el('p', { class: 'cvz-pl-muted', text: topic.zielgruppe }) : null,
-        el('div', {}, [
-          exportButton('Als Markdown exportieren', 'export-md', topic, C.exportMarkdown, 'md', 'text/markdown'),
-          exportButton('Als CSV exportieren', 'export-csv', topic, C.exportCsv, 'csv', 'text/csv'),
-          button('Topic löschen', 'delete-topic', function () {
-            var i = C.topicImpact(stand, topic.id);
-            ask('Das Topic "' + topic.name + '" löschen? Es verschwinden ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () {
-              C.deleteTopic(stand, topic.id);
-              resetHist(topic.id);
-              if (ui.selected && ui.selected.topicId === topic.id) ui.selected = null;
-              persist();
-            });
-          })
-        ])
+        TU.header(topicCtx(), topic, summaryText(topic)),
+        expanded && topic.zielgruppe ? el('p', { class: 'cvz-pl-muted', text: topic.zielgruppe }) : null
       ]);
       if (expanded) {
         // Das Diagramm zuerst bauen: Bei einem Fehler steht danach "Baum" im Umschalter und der Baum im Bereich.
@@ -414,10 +384,15 @@
         var dg = !!dgPanel && DU.aktiv(linksCtx(), topic);
         box.appendChild(el('div', { 'data-role': 'topic-body' }, [
           extras && DU ? DU.umschalter(linksCtx(), topic) : null,
-          pageForm(topic),
           extras ? LU.topicTools(linksCtx(), topic, { ohneUndo: dg }) : null,
           dgPanel || tree(topic, null),
-          extras ? LU.checks(linksCtx(), topic) : null
+          TU.pageForm(topicCtx(), topic),
+          extras ? LU.checks(linksCtx(), topic) : null,
+          TU.footer(topicCtx(), {
+            onMarkdown: exportTopic(topic, C.exportMarkdown, 'md', 'text/markdown'),
+            onCsv: exportTopic(topic, C.exportCsv, 'csv', 'text/csv'),
+            onDelete: function () { askDeleteTopic(topic); }
+          })
         ]));
       }
       return box;
