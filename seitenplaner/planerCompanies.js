@@ -113,7 +113,7 @@
   /* Hält die Auswahl und zeichnet die Teile der Oberfläche, die zum Unternehmen gehören. */
   function controller(env) {
     var view = loadView(env.storage, env.memberId);
-    var adding = false, error = '';
+    var adding = false, error = '', managing = false;
 
     /* Die gemerkte Auswahl kann auf Gelöschtes zeigen, dann gilt das erste Unternehmen und "Alle Themen". */
     function active() {
@@ -131,7 +131,7 @@
 
     function choose(companyId, topicId) {
       view = { unternehmen: companyId, topic: topicId };
-      adding = false; error = '';
+      adding = false; error = ''; managing = false;
       env.ui.selected = null; env.ui.confirm = null; env.ui.linkForm = null; env.ui.topicForm = false;
       saveView(env.storage, env.memberId, view);
       env.render();
@@ -170,8 +170,19 @@
       return el('div', {}, [picker(ctx), adding ? newForm(ctx) : null]);
     }
 
-    /* Name und Domain des gewählten Unternehmens ändern. */
-    function box() {
+    /* Alles, was die ganze Domain oder alle Domains betrifft, liegt zugeklappt hinter diesem Knopf. */
+    function toggle() {
+      var b = env.button('Domain verwalten', 'toggle-manage', function () {
+        managing = !managing;
+        env.render();
+        env.root.querySelector('[data-action="toggle-manage"]').focus();
+      });
+      b.setAttribute('aria-expanded', managing ? 'true' : 'false');
+      return b;
+    }
+
+    /* Name und Domain ändern, dazu die übergebenen Elemente (Sicherung) und das Löschen. */
+    function box(extra) {
       var company = active();
       var name = el('input', { type: 'text', id: 'cvz-pl-company-name', 'data-role': 'company-name' });
       var domain = el('input', { type: 'text', id: 'cvz-pl-company-domain', 'data-role': 'company-domain' });
@@ -185,7 +196,13 @@
       }
       name.addEventListener('input', function () { company.name = name.value; changed(); });
       domain.addEventListener('input', function () { company.domain = domain.value; changed(); });
-      return el('div', { class: 'cvz-pl-box' }, [el('h3', { text: 'Unternehmen' }), env.field('Name des Unternehmens', 'cvz-pl-company-name', name), env.field('Domain', 'cvz-pl-company-domain', domain)]);
+      var panel = el('div', { 'data-role': 'manage' }, [el('div', { class: 'cvz-pl-box' }, [
+        el('h3', { text: 'Domain verwalten' }),
+        env.field('Name des Unternehmens', 'cvz-pl-company-name', name),
+        env.field('Domain', 'cvz-pl-company-domain', domain)
+      ].concat(extra || [], [env.button('Unternehmen löschen', 'delete-company', askDelete)]))]);
+      panel.hidden = !managing;
+      return panel;
     }
 
     function askDelete() {
@@ -203,7 +220,7 @@
       });
     }
 
-    return { active: active, topics: topics, showNew: showNew, showAll: showAll, bar: bar, box: box, askDelete: askDelete };
+    return { active: active, topics: topics, showNew: showNew, showAll: showAll, bar: bar, toggle: toggle, box: box };
   }
 
   window.CVZ_PLANNER_COMPANIES = {
