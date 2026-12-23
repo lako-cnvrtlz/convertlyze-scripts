@@ -5936,7 +5936,7 @@
     var q = geoSerpQuery(geo, result);
     var basis = geo.portals_basis || null;
     var box = el('div', {}, [el('h5', {}, ['Meistverlinkte Domains' + (geo.own_domain_already_cited ? ' (deine Domain ist dabei)' : '')])]);
-    var list = geo.top_portals || []; // Ohne brauchbare Gesamtzahl des Anbieters wird keine Grundlage behauptet ("von 0").
+    var list = basis && basis.answers === 0 ? [] : geo.top_portals || []; // Grundlage 0: nichts gemessen, also keine Liste.
     var total = basis && list.every(function (p) { return p.mention_count <= basis.answers; }) ? basis.answers : null;
     if (total !== null) {
       box.appendChild(el('p', { class: 'cvz-cs-vis-query' }, [
