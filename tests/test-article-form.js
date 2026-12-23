@@ -96,5 +96,18 @@ check('AK-27i: Meldung zum anderen Weg nennt ein Beispiel', /Anderer Weg/.test(F
 const rows = F.renderTopic('vergleich', { keyword: '', target_audience: '', article: {} });
 check('AK-27i: Platzhalter im Namensfeld passt zur Art', /placeholder="Name deiner Lösung/.test(rows) && /placeholder="Name des Wettbewerbers/.test(rows));
 check('AK-27g: Neue Texte ohne Gedankenstrich', !/[\u2013\u2014]/.test(th + vh2 + msg));
+// AK-27i: Meldungen ohne veraltete Begriffe
+const st2 = { keyword: 'k', target_audience: 'z', article: { thesis: 'x' } };
+const m1 = F.validate('ratgeber', st2) || '';
+st2.article.asset = { kind: 'kundenfall', text: '' };
+const m2 = F.validate('ratgeber', st2) || '';
+st2.article.asset = { kind: '', text: '' };
+const m3 = F.validate('ratgeber', st2) || '';
+check('AK-27i Meldung ohne Text nennt den Nachweis aus der Praxis', /Nachweis aus der Praxis/.test(m2) && !/Asset/.test(m2), m2);
+check('AK-27i Meldung ohne Art nennt den Nachweis aus der Praxis', /Nachweis aus der Praxis/.test(m3) && !/Asset/.test(m3), m3);
+check('AK-27i Meldungen enthalten keine Gedankenstriche', !/[\u2013\u2014]/.test(m1 + m2 + m3));
+check('AK-27i Beschriftung der Art-Auswahl ohne Asset', !/Art des Assets/.test(fs.readFileSync(path.join(__dirname, '..', 'landingpage-agent', 'article-form.js'), 'utf8')));
+check('AK-27i Schlüssel werden zu Feldnamen', F.fieldLabels('ratgeber', ['keyword', 'thesis', 'asset', 'erfunden']).join('|') === 'Thema / Ziel-Keyword|These|Asset|erfunden', F.fieldLabels('ratgeber', ['keyword', 'thesis', 'asset', 'erfunden']).join('|'));
+
 if (failed) { console.log(failed + ' Prüfung(en) fehlgeschlagen.'); process.exit(1); }
 console.log('Alle Prüfungen bestanden.');

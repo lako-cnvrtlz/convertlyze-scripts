@@ -243,7 +243,7 @@
           return '<option value="' + esc(k.key) + '"' + (asset.kind === k.key ? ' selected' : '') + '>' + esc(k.label) + '</option>';
         })).join('');
       return label +
-        '<select class="cvz-input" id="' + id + '-kind" aria-label="Art des Assets">' + options + '</select>' +
+        '<select class="cvz-input" id="' + id + '-kind" aria-label="Art des Nachweises">' + options + '</select>' +
         '<textarea class="cvz-input" id="' + id + '-text" rows="3">' + esc(asset.text) + '</textarea>';
     }
     var value = typeof values[field.key] === 'string' ? values[field.key] : '';
@@ -313,6 +313,17 @@
     return null;
   }
 
+  var BASE_LABELS = { keyword: 'Thema / Ziel-Keyword', target_audience: 'Hauptzielgruppe (Persona)' };
+
+  /** Schlüssel aus einer Server-Antwort als Feldnamen wie im Formular. Unbekannte Schlüssel bleiben stehen. */
+  function fieldLabels(type, keys) {
+    return keys.map(function (k) {
+      if (BASE_LABELS[k]) return BASE_LABELS[k];
+      var hit = (fieldsByType[type] || []).filter(function (f) { return f.key === k; })[0];
+      return hit ? hit.label : k;
+    });
+  }
+
   /** Fehlermeldung oder null. Das Backend prüft dieselben Pflichtfelder noch einmal. */
   function validate(type, state) {
     var values = ensureState(state);
@@ -324,8 +335,8 @@
         var problem = optionProblem(f, v);
         if (problem) return problem;
       } else if (f.kind === 'asset') {
-        if (!v || !v.kind) return 'Bitte wähle die Art deines Assets aus.';
-        if (!v.text) return 'Bitte beschreibe dein Asset. Ohne eigenen Fall oder eigene Zahl klingt die Seite wie jede andere.';
+        if (!v || !v.kind) return 'Bitte wähle aus, welche Art von Nachweis aus der Praxis du angibst.';
+        if (!v.text) return 'Bitte beschreibe deinen Nachweis aus der Praxis. Ohne eigenen Fall oder eigene Zahl klingt die Seite wie jede andere.';
       } else if (!v) {
         return 'Bitte fülle das Feld "' + f.label + '" aus.';
       }
@@ -365,6 +376,7 @@
     isArticle: isArticle,
     isReady: isReady,
     setFields: setFields,
+    fieldLabels: fieldLabels,
     labelRow: labelRow,
     legend: legend,
     initTips: initTips,
