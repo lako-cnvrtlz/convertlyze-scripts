@@ -17,7 +17,9 @@
   if (!C) return;
   window._cvlyPlannerStoreInit = true;
 
-  var KEY_PREFIX = 'cvz_planner_v1_';
+  var KEY_PREFIX = 'cvz_planner_v2_';
+  /* Eintrag im alten Format. Er wird nur noch gelesen und bleibt als Sicherung liegen. */
+  var OLD_PREFIX = 'cvz_planner_v1_';
 
   function keyFor(memberId) {
     if (typeof memberId !== 'string' || memberId.trim() === '') return null;
@@ -59,6 +61,7 @@
     var raw;
     try {
       raw = storage.getItem(key);
+      if (raw === null || raw === undefined) raw = storage.getItem(OLD_PREFIX + memberId.trim());
     } catch (e) {
       return { ok: false, grund: 'gesperrt' };
     }
@@ -68,9 +71,20 @@
     return { ok: false, grund: r.grund === 'version' ? 'version' : 'beschaedigt' };
   }
 
+  function clearBackup(storage, memberId) {
+    if (!keyFor(memberId) || !storage) return { ok: false };
+    try {
+      storage.removeItem(OLD_PREFIX + memberId.trim());
+    } catch (e) {
+      return { ok: false };
+    }
+    return { ok: true };
+  }
+
   function clear(storage, memberId) {
     var key = keyFor(memberId);
     if (!key || !storage) return { ok: false };
+    clearBackup(storage, memberId);
     try {
       storage.removeItem(key);
     } catch (e) {
@@ -84,6 +98,7 @@
     browserStorage: browserStorage,
     save: save,
     load: load,
-    clear: clear
+    clear: clear,
+    clearBackup: clearBackup
   };
 })();

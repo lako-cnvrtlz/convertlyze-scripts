@@ -20,7 +20,9 @@
   window._cvlyPlannerCoreInit = true;
 
   var LIMITS = { pagesPerTopic: 60, linksPerTopic: 150, standBytes: 1048576 };
-  var STAND_VERSION = 1;
+  var STAND_VERSION = 2;
+  /* Feste Kennung für das erste Unternehmen: So ergibt die Umwandlung eines alten Standes überall dasselbe. */
+  var FIRST_COMPANY = 'u1';
 
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function isStr(v) { return typeof v === 'string'; }
@@ -90,14 +92,47 @@
   }
 
   function newStand() {
-    return { version: STAND_VERSION, unternehmen: { name: '', domain: '' }, eigene_typen: [], topics: [] };
+    return { version: STAND_VERSION, unternehmen: [{ id: FIRST_COMPANY, name: '', domain: '' }], eigene_typen: [], topics: [] };
+  }
+
+  /* Format 1 hatte genau ein Unternehmen. Alle Topics kommen darunter, sonst bleibt alles wie es ist.
+     Was nicht wie Format 1 aussieht, kommt unverändert zurück und fällt danach bei der Prüfung auf. */
+  function upgrade(data) {
+    if (!isObj(data) || data.version !== 1 || !isObj(data.unternehmen) || Array.isArray(data.unternehmen)) return data;
+    var out = {}, k;
+    for (k in data) if (has(data, k)) out[k] = data[k];
+    out.version = STAND_VERSION;
+    out.unternehmen = [{
+      id: FIRST_COMPANY,
+      name: isStr(data.unternehmen.name) ? data.unternehmen.name : '',
+      domain: isStr(data.unternehmen.domain) ? data.unternehmen.domain : ''
+    }];
+    if (Array.isArray(data.topics)) {
+      out.topics = data.topics.map(function (t) {
+        if (!isObj(t)) return t;
+        var copy = {}, j;
+        for (j in t) if (has(t, j)) copy[j] = t[j];
+        copy.unternehmen_id = FIRST_COMPANY;
+        return copy;
+      });
+    }
+    return out;
+  }
+
+  function companyFor(stand, id) {
+    if (!id) return stand.unternehmen[0].id;
+    for (var i = 0; i < stand.unternehmen.length; i++) if (stand.unternehmen[i].id === id) return id;
+    return null;
   }
 
   function addTopic(stand, input) {
     var name = input && isStr(input.name) ? input.name.trim() : '';
     if (!name) return fail('name');
+    var company = companyFor(stand, input.unternehmen_id);
+    if (!company) return fail('unternehmen');
     var topic = {
       id: uid('t'),
+      unternehmen_id: company,
       name: name,
       zielgruppe: input && isStr(input.zielgruppe) ? input.zielgruppe.trim() : '',
       eingeklappt: false,
@@ -254,14 +289,17 @@
   }
 
   /* Beispiel oder fremdes Topic als zusätzliches Topic anhängen, mit neuen Kennungen. */
-  function appendTopic(stand, source) {
+  function appendTopic(stand, source, companyId) {
     if (!isObj(source) || !Array.isArray(source.seiten) || !Array.isArray(source.links)) return fail('format');
     if (source.seiten.length > LIMITS.pagesPerTopic) return fail('limit_seiten');
     if (source.links.length > LIMITS.linksPerTopic) return fail('limit_links');
+    var company = companyFor(stand, companyId);
+    if (!company) return fail('unternehmen');
     var map = {};
     source.seiten.forEach(function (p) { map[p.id] = uid('p'); });
     var topic = {
       id: uid('t'),
+      unternehmen_id: company,
       name: source.name,
       zielgruppe: source.zielgruppe || '',
       eingeklappt: false,
@@ -337,14 +375,28 @@
     return true;
   }
 
+  function validCompanies(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    var ids = {};
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!isObj(c) || !isStr(c.id) || !c.id || ids[c.id] || !isStr(c.name) || !isStr(c.domain)) return null;
+      ids[c.id] = true;
+    }
+    return ids;
+  }
+
   function importJson(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { return fail('kein_json'); }
+    data = upgrade(data);
     if (!isObj(data) || data.version !== STAND_VERSION) return fail('version');
-    if (!isObj(data.unternehmen) || !validCustomTypes(data.eigene_typen) || !Array.isArray(data.topics)) return fail('format');
+    var companies = validCompanies(data.unternehmen);
+    if (!companies || !validCustomTypes(data.eigene_typen) || !Array.isArray(data.topics)) return fail('format');
     var seen = {}, topicIds = {};
     for (var i = 0; i < data.topics.length; i++) {
       if (!validTopic(data.topics[i], data, seen)) return fail('format');
+      if (!has(companies, data.topics[i].unternehmen_id)) return fail('format');
       if (topicIds[data.topics[i].id]) return fail('format');
       topicIds[data.topics[i].id] = true;
     }
@@ -434,6 +486,8 @@
   window.CVZ_PLANNER_CORE = {
     LIMITS: LIMITS,
     newStand: newStand,
+    upgrade: upgrade,
+    uid: uid,
     addTopic: addTopic,
     addPage: addPage,
     setField: setField,

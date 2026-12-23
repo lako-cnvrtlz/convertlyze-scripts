@@ -5,7 +5,7 @@
  * oder die Gästeansicht. Meldet dem Backend einmal je Öffnen, dass der Planer geöffnet wurde
  * (nur Messung, ohne Inhalte, Fehler bleiben still).
  * Einbindung: als letztes Skript, nach planerFields, planerCore, planerStore, planerTexts,
- * planerExample, planerBriefing, planerCloud, planerCloudUi, planerImport, planerImportUi und planerUi (je per jsDelivr mit Commit-Hash).
+ * planerExample, planerBriefing, planerCompanies, planerCloud, planerCloudUi, planerImport, planerImportUi und planerUi (je per jsDelivr mit Commit-Hash).
  * Benötigte Webflow-Elemente: ein leerer Container mit der ID cvz-planner-root.
  * Das Token-Holen folgt der Variante aus portal-button.js (bis es ein gemeinsames Modul gibt).
  */

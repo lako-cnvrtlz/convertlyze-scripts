@@ -70,7 +70,7 @@
   }
 
   /* Baut aus Stand und Bericht einen neuen Stand mit zusätzlichem Topic. Der übergebene Stand bleibt unverändert. */
-  function build(stand, report) {
+  function build(stand, report, companyId) {
     if (!isObj(report) || !Array.isArray(report.seiten)) return fail('format');
     if (report.seiten.length === 0) return fail('keine_seiten');
     var links = Array.isArray(report.links) ? report.links : [];
@@ -85,7 +85,7 @@
 
     var copy;
     try { copy = JSON.parse(JSON.stringify(stand)); } catch (e) { return fail('format'); }
-    var added = C.addTopic(copy, { name: topicName(report) });
+    var added = C.addTopic(copy, { name: topicName(report), unternehmen_id: companyId });
     if (!added.ok) return fail('format');
     var topic = added.topic;
     var ids = {};
@@ -181,7 +181,7 @@
           set({ phase: 'fehler', error: key });
           return;
         }
-        var built = build(attached.getStand(), r.body);
+        var built = build(attached.getStand(), r.body, attached.getCompanyId ? attached.getCompanyId() : '');
         if (!built.ok) { set({ phase: 'fehler', error: built.grund }); return; }
         attached.applyStand(built.stand);
         set({ phase: 'fertig', result: { name: built.name, seiten: built.seiten, links: built.links, ausgelassen: built.ausgelassen } });

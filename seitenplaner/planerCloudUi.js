@@ -59,8 +59,9 @@
   }
 
   function nameOf(stand) {
-    var n = stand && stand.unternehmen && typeof stand.unternehmen.name === 'string' ? stand.unternehmen.name.trim() : '';
-    return n || TEXTS.ohneName;
+    var list = stand && Array.isArray(stand.unternehmen) ? stand.unternehmen : [];
+    var names = list.map(function (c) { return String(c.name || c.domain || '').trim(); }).filter(Boolean);
+    return names.join(' und ') || TEXTS.ohneName;
   }
 
   function pricingLink() { return el('a', { href: PRICING_HREF, text: TEXTS.preise }); }
