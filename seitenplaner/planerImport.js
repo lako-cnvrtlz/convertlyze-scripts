@@ -99,6 +99,7 @@
       if (!r.ok) return fail(r.grund === 'limit_seiten' ? 'limit' : 'format');
       ids[p.ref] = r.page.id;
       r.page.bericht_ref = p.ref;
+      if (p.bestand === true) r.page.bestand = true;
       var phase = isStr(p.phase) && has(PHASE_MAP, p.phase) ? PHASE_MAP[p.phase] : '';
       if (phase) C.setField(copy, topic.id, r.page.id, 'phase', phase);
       return { ok: true };
