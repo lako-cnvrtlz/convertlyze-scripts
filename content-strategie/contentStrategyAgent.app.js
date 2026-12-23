@@ -647,7 +647,7 @@
         '.cvz-cs-table.cvz-cs-table-cards thead{display:none;}',
         '.cvz-cs-table.cvz-cs-table-cards tr{display:block;border:1px solid var(--cvz-border);border-radius:0;margin-bottom:10px;padding:10px;}',
         '.cvz-cs-table.cvz-cs-table-cards td{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere;padding:4px 0;border-bottom:none;font-size:13px;}',
-        '.cvz-cs-table.cvz-cs-table-cards td::before{content:attr(data-label);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-muted);flex-shrink:0;padding-top:1px;}',
+        '.cvz-cs-table.cvz-cs-table-cards td::before{content:attr(data-label);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-muted);flex-shrink:0;padding-top:1px;}', '.cvz-cs-portal-table.cvz-cs-table-cards td{flex-direction:row;flex-wrap:wrap;gap:6px;padding:2px 0;}.cvz-cs-portal-table.cvz-cs-table-cards td:first-child{font-weight:600;}.cvz-cs-portal-table.cvz-cs-table-cards td:first-child::before,.cvz-cs-portal-table.cvz-cs-table-cards td:empty{display:none;}',
       '}',
 
       /* ---- Ist-Zustand ---- */
@@ -5936,33 +5936,33 @@
     var q = geoSerpQuery(geo, result);
     var basis = geo.portals_basis || null;
     var box = el('div', {}, [el('h5', {}, ['Meistverlinkte Domains' + (geo.own_domain_already_cited ? ' (deine Domain ist dabei)' : '')])]);
-    if (basis) {
+    var list = geo.top_portals || []; // Ohne brauchbare Gesamtzahl des Anbieters wird keine Grundlage behauptet ("von 0").
+    var total = basis && list.every(function (p) { return p.mention_count <= basis.answers; }) ? basis.answers : null;
+    if (total !== null) {
       box.appendChild(el('p', { class: 'cvz-cs-vis-query' }, [
-        'Grundlage: ' + basis.answers.toLocaleString('de-DE') + ' KI-Antworten von Google (AI Overviews, Deutschland), bei denen ' + (q ? geoQuoted(q) : 'der Begriff') + ' in der Frage des Nutzers steht' +
-          (basis.ai_search_volume ? ', zusammen ca. ' + basis.ai_search_volume.toLocaleString('de-DE') + ' Suchanfragen pro Monat' : '') + '.' +
-          (basis.answers > 0 && basis.answers < 20 ? ' Kleine Stichprobe, vorsichtig lesen.' : ''),
+        'Grundlage: ' + total.toLocaleString('de-DE') + ' KI-Antworten von Google (AI Overviews, Deutschland), bei denen ' + (q ? geoQuoted(q) : 'der Begriff') + ' in der Frage des Nutzers steht' +
+          (basis.ai_search_volume ? ', zusammen ca. ' + basis.ai_search_volume.toLocaleString('de-DE') + ' Suchanfragen pro Monat' : '') + '.' + (total > 0 && total < 20 ? ' Kleine Stichprobe, vorsichtig lesen.' : ''),
         tip('Der Datenanbieter wertet laufend Googles KI-Antworten aus. Gezählt wird, in wie vielen dieser Antworten eine Domain als Quelle verlinkt ist. Das sind nicht eure eigenen Testfragen, die stehen weiter unten.', 'Wie entstehen die Zahlen?'),
       ]));
-    } else if (geo.top_portals && geo.top_portals.length > 0) {
-      box.appendChild(el('p', { class: 'cvz-cs-gsc-hint' }, ['Älterer Bericht: Diese Liste zählt alle KI-Antworten, in denen die Wörter irgendwo vorkommen, auch zu fremden Themen (zum Beispiel Aktien). Deshalb stehen dort oft Finanzportale und allgemeine Plattformen. Für die Strategie nur eingeschränkt aussagekräftig. Ein neuer Lauf zählt nur Antworten auf passende Fragen.']));
+    } else if (list.length > 0) {
+      box.appendChild(el('p', { class: 'cvz-cs-gsc-hint' }, [basis
+        ? 'Die Gesamtzahl der ausgewerteten Antworten wurde nicht geliefert. Die Zahlen zeigen nur, wie oft eine Domain verlinkt war.'
+        : 'Älterer Bericht: Diese Liste zählt alle KI-Antworten, in denen die Wörter irgendwo vorkommen, auch zu fremden Themen (zum Beispiel Aktien). Deshalb stehen dort oft Finanzportale und allgemeine Plattformen. Für die Strategie nur eingeschränkt aussagekräftig. Ein neuer Lauf zählt nur Antworten auf passende Fragen.']));
     }
-    if (geo.top_portals && geo.top_portals.length > 0) {
-      var table = el('table', { class: 'cvz-cs-table cvz-cs-table-cards cvz-cs-portal-table' });
-      table.appendChild(el('thead', {}, [el('tr', {}, [el('th', {}, ['Domain']), el('th', {}, [basis ? 'Als Quelle verlinkt' : 'Erwähnungen']), el('th', {}, ['Suchanfragen hinter diesen Antworten']), el('th', {}, ['Einordnung'])])]));
-      var tbody = el('tbody');
-      geo.top_portals.forEach(function (p) {
-        var general = geoIsGeneralPlatform(p);
-        var kind = [];
+    if (list.length > 0) {
+      var hasVolume = list.some(function (p) { return typeof p.ai_search_volume === 'number'; }), hasKind = list.some(function (p) { return p.note || geoIsGeneralPlatform(p); });
+      var heads = ['Domain', basis ? 'Als Quelle verlinkt' : 'Erwähnungen'].concat(hasVolume ? ['Suchanfragen hinter diesen Antworten'] : [], hasKind ? ['Einordnung'] : []);
+      var table = el('table', { class: 'cvz-cs-table cvz-cs-table-cards cvz-cs-portal-table' }), tbody = el('tbody');
+      table.appendChild(el('thead', {}, [el('tr', {}, heads.map(function (h) { return el('th', {}, [h]); }))]));
+      list.forEach(function (p) {
+        var general = geoIsGeneralPlatform(p), kind = [];
         if (general) kind.push(el('span', { class: 'cvz-cs-badge' }, ['Allgemeine Plattform']));
-        if (p.note) kind.push((kind.length ? ' ' : '') + p.note);
-        tbody.appendChild(el('tr', { class: general ? 'cvz-cs-portal-general' : '' }, [
-          el('td', { 'data-label': 'Domain' }, [p.domain]),
-          el('td', { 'data-label': basis ? 'Als Quelle verlinkt' : 'Erwähnungen' }, [basis ? 'in ' + p.mention_count + ' von ' + basis.answers + ' Antworten' : String(p.mention_count) + '×']),
-          el('td', { 'data-label': 'Suchanfragen hinter diesen Antworten' }, [typeof p.ai_search_volume === 'number' ? 'ca. ' + p.ai_search_volume.toLocaleString('de-DE') + ' pro Monat' : 'nicht ermittelt']),
-          el('td', { 'data-label': 'Einordnung' }, kind.length ? kind : ['']),
-        ]));
-      });
-      table.appendChild(tbody);
+        if (p.note) kind.push((kind.length ? ' ' : '') + p.note); var count = !basis ? String(p.mention_count) + '×' : 'in ' + p.mention_count + (total !== null ? ' von ' + total + ' Antworten' : (p.mention_count === 1 ? ' Antwort' : ' Antworten'));
+        var cells = [el('td', { 'data-label': 'Domain' }, [p.domain]), el('td', { 'data-label': heads[1] }, [count])];
+        if (hasVolume) cells.push(el('td', { 'data-label': 'Suchanfragen hinter diesen Antworten' }, [typeof p.ai_search_volume === 'number' ? 'ca. ' + p.ai_search_volume.toLocaleString('de-DE') + ' pro Monat' : 'nicht ermittelt']));
+        if (hasKind) cells.push(el('td', { 'data-label': 'Einordnung' }, kind.length ? kind : ['']));
+        tbody.appendChild(el('tr', { class: general ? 'cvz-cs-portal-general' : '' }, cells));
+      }); table.appendChild(tbody);
       box.appendChild(el('div', { class: 'cvz-cs-table-wrap' }, [table]));
       if (geo.top_portals.some(geoIsGeneralPlatform)) box.appendChild(el('p', { class: 'cvz-cs-hint' }, ['Allgemeine Plattformen wie YouTube oder Wikipedia werden zu fast jedem Thema verlinkt. Sie sind keine Themen-Wettbewerber, zeigen aber, welches Format gefragt ist (zum Beispiel Video).']));
     } else {
