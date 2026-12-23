@@ -146,7 +146,7 @@
         timer = setTimeout(function () { reject(new Error('Zeitüberschreitung')); }, d.timeoutMs || TIMEOUT_MS);
       });
       const result = await Promise.race([load(params.strategy), timeout]);
-      const patch = buildPatch(result, params, d.mapPillar || cvzMapStrategyPillar);
+      const patch = buildPatch(result, params, d.mapPillar || function (r, i) { return cvzMapStrategyPillar(r, i); });
       Object.keys(patch).forEach(function (key) {
         if (patch[key]) state[key] = patch[key];
       });
