@@ -5,7 +5,7 @@
  * oder die Gästeansicht. Meldet dem Backend einmal je Öffnen, dass der Planer geöffnet wurde
  * (nur Messung, ohne Inhalte, Fehler bleiben still).
  * Einbindung: als letztes Skript, nach planerFields, planerCore, planerStore, planerTexts,
- * planerExample, planerBriefing, planerCompanies, planerCloud, planerCloudUi, planerImport, planerImportUi und planerUi (je per jsDelivr mit Commit-Hash).
+ * planerExample, planerBriefing, planerCompanies, planerCloud, planerCloudUi, planerImport, planerImportUi, planerStrategy und planerUi (je per jsDelivr mit Commit-Hash).
  * Benötigte Webflow-Elemente: ein leerer Container mit der ID cvz-planner-root.
  * Das Token-Holen folgt der Variante aus portal-button.js (bis es ein gemeinsames Modul gibt).
  */
@@ -82,7 +82,13 @@
     var cloud = window.CVZ_PLANNER_CLOUD ? window.CVZ_PLANNER_CLOUD.create({ apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl, storage: storage, memberId: memberId }) : null;
     /* Die Übernahme aus der Content-Strategie ist Zusatz: fehlt das Skript, bleibt der Planer ohne sie nutzbar. */
     var importer = window.CVZ_PLANNER_IMPORT ? window.CVZ_PLANNER_IMPORT.create({ apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl }) : null;
-    ui.mount(root, { memberId: memberId, storage: storage, cloud: cloud, importer: importer });
+    /* Meldungen zum Start aus der Strategie. Die Zeile ist leer, wenn der Planer direkt geöffnet wird. */
+    var notice = document.createElement('p');
+    notice.setAttribute('role', 'status');
+    notice.className = 'cvz-pl-muted';
+    var api = ui.mount(root, { memberId: memberId, storage: storage, cloud: cloud, importer: importer, notice: notice });
+    /* Läuft nebenher: Bei zwei verschiedenen Ständen wartet der Start auf die Wahl. */
+    if (window.CVZ_PLANNER_STRATEGY) window.CVZ_PLANNER_STRATEGY.run({ api: api, cloud: cloud, apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl, notice: notice });
     await reportOpened(ms, fetchImpl);
     return { state: 'member' };
   }
