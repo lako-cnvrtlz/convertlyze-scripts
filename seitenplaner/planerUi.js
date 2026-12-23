@@ -321,7 +321,16 @@
     function pageRow(topic, p) {
       var open = el('button', { type: 'button', 'data-action': 'open-page' }, [el('span', { 'data-role': 'page-name', text: p.titel })]);
       open.addEventListener('click', function () { ui.selected = { topicId: topic.id, pageId: p.id }; render(); });
-      var del = button('Löschen', 'delete-page', function () {
+      return el('div', { class: 'cvz-pl-row' }, [
+        open,
+        el('span', { 'data-role': 'type-label', class: 'cvz-pl-muted', text: typeLabel(p.typ) }),
+        el('span', { 'data-role': 'status', class: 'cvz-pl-status', 'data-state': C.pageStatus(stand, p), text: statusText(p) })
+      ]);
+    }
+
+    /* Steht am Ende des Briefings, damit der Baum ruhig bleibt. */
+    function deletePageLink(topic, p) {
+      var del = button('Seite löschen', 'delete-page', function () {
         var i = C.pageImpact(stand, topic.id, p.id);
         ask('Die Seite "' + p.titel + '" löschen? Es verschwinden ' + plural(i.links, 'Link', 'Links') + '. ' + plural(i.unterseiten, 'Unterseite', 'Unterseiten') + ' bleiben erhalten und stehen danach direkt unter dem Topic.', function () {
           C.deletePage(stand, topic.id, p.id);
@@ -329,13 +338,9 @@
           if (ui.selected && ui.selected.pageId === p.id) ui.selected = null;
           persist();
         });
-      }, { aria: 'Seite ' + p.titel + ' löschen' });
-      return el('div', { class: 'cvz-pl-row' }, [
-        open,
-        el('span', { 'data-role': 'type-label', class: 'cvz-pl-muted', text: typeLabel(p.typ) }),
-        el('span', { 'data-role': 'status', class: 'cvz-pl-status', 'data-state': C.pageStatus(stand, p), text: statusText(p) }),
-        del
-      ]);
+      });
+      del.className = 'cvz-pl-link';
+      return el('div', { class: 'cvz-pl-actions' }, [del]);
     }
 
     function tree(topic, parentId) {
@@ -420,6 +425,7 @@
             onClose: function () { ui.selected = null; render(); }
           });
           if (extras) host.appendChild(LU.pagePanel(linksCtx(), t, p));
+          host.appendChild(deletePageLink(t, p));
         } else ui.selected = null;
       }
       root.appendChild(el('div', { class: 'cvz-pl', 'data-planner': '1', 'data-briefing-open': open ? '1' : '0' }, [
