@@ -1415,7 +1415,7 @@ function cvzToggleNoCustomerReasons(checked) {
 }
 function cvzBuildExistingContent() {
   const parts = [];
-  if (cvzState.page_type === 'pillar' && cvzState.strategy_context) parts.push(cvzState.strategy_context);
+  const hints = window.CVZPrefill ? window.CVZPrefill.context(cvzState) : (cvzState.page_type === 'pillar' && cvzState.strategy_context); if (hints) parts.push(hints);
   if (cvzState.existing_content) parts.push(cvzState.existing_content);
   if (cvzState.reference_urls.length > 0) {
     const refLabel = cvzIsScaffold()
@@ -3151,7 +3151,7 @@ cvzResolveIdentity().then(identityOk => {
   }
   // Auswahllisten VOR dem ersten Render laden - cvzRenderStep0 und
   // cvzRenderStep1 lesen sie synchron aus cvzBusinessTypeGroups/cvzFunnelStages.
-  cvzLoadFormOptions().then(() => cvzTryResume()).then(resumed => {
+  cvzLoadFormOptions().then(() => window.CVZPrefill && window.CVZPrefill.apply()).then(() => cvzTryResume()).then(resumed => {
     cvzHideInitialLoading();
     if (!resumed) {
       // cvzShowInitialLoading() hatte cvz-form-card ausgeblendet - jetzt,

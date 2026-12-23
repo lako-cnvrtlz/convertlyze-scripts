@@ -4040,7 +4040,7 @@
     // Executive Summary und Ausgangslage oben in einem Abschnitt, beide eingeklappt (Lako 03.12.2026). Warnungen zum Produktprofil bleiben sichtbar.
     var sec_summary = renderReportSection(secNo.summary, 'Zusammenfassung', [el('details', { class: 'cvz-cs-expand cvz-cs-summary-fold' }, [el('summary', {}, ['Executive Summary']), el('div', { class: 'cvz-cs-executive-summary' }, [renderProse(result.executive_summary)]), renderTrafficBlock(result)]), el('details', { class: 'cvz-cs-expand cvz-cs-summary-fold' }, [el('summary', {}, ['Ausgangslage']), renderTrackerSourceNote(session), renderProse(result.ausgangslage), renderProfileBox(result)]), renderProfileWarnings(result)]);
     var sec_roadmap = renderReportSection(secNo.roadmap, 'Maßnahmen', [renderRoadmapSection(result.roadmap, result)]);
-    var sec_cluster = renderReportSection(secNo.cluster, 'Content-Plan: Seiten, Content-Flow und was ihr bauen müsst', buildContentPlanChildren(sessionId, result, session));
+    var sec_cluster = renderReportSection(secNo.cluster, 'Content-Plan: Seiten, Content-Flow und was ihr bauen müsst', [window.CVZ_CS_BUILD ? window.CVZ_CS_BUILD.summary(buildDeps()) : null].concat(buildContentPlanChildren(sessionId, result, session)).filter(Boolean));
     var sec_touchpoints = secNo.touchpoints ? renderReportSection(secNo.touchpoints, 'Touchpoint-Plan: wie Interessenten zu den Zwischenschritten kommen', [renderTouchpointSection(sessionId, result, session)]) : null;
     var sec_geo = renderReportSection(secNo.geo, 'Sichtbarkeit: Google und KI-Antworten', renderVisibilityOverview(result, session)); // GEÄNDERT: SEO und GEO zusammen, Ist-Zustand integriert
     var sec_validation = renderReportSection(secNo.validation, 'Themen-Check', [renderTopicValidationSection(result.topic_validation, result.seed_topic)]);
@@ -5298,7 +5298,7 @@
     }
     var convLinks = renderPageLinks(-1); // NEU: Links der Conversion-Seite
     if (convLinks) conversionCardChildren.push(convLinks);
-    conversionCardChildren.push(buildLandingpageButton(result.conversion_page.topic));
+    conversionCardChildren.push(buildAction(sessionId, -1, result.conversion_page));
     children.push(el('div', { class: 'cvz-cs-conversion-card' }, conversionCardChildren));
     var path = renderConversionPath(result);
     if (path) children.push(path);
@@ -5531,8 +5531,7 @@
       statusSaved,
     ]);
     var footer = el('div', { class: 'cvz-cs-page-card-footer' }, [statusRow]);
-    if (page.page_type === 'conversion_landingpage') footer.appendChild(buildLandingpageButton(page.topic));
-    if (page.page_type === 'pillar_page') footer.appendChild(buildPillarButton(page)); // NEU
+    footer.appendChild(buildAction(sessionId, index, page));
     card.appendChild(footer);
     return outer;
   }
@@ -5597,15 +5596,10 @@
     return box;
   }
 
-  // NEU: Button zum Pillar-Aufbau, wie "Jetzt mit dem Landingpage-Tool bauen" bei der Conversion-Seite
-  function buildPillarButton(page) {
-    var href = CONFIG.pillarAssistantUrl + '?new=1&page_type=pillar&topic=' + encodeURIComponent(page.topic || '') + (page.keyword ? '&keyword=' + encodeURIComponent(page.keyword) : '');
-    return el('a', { class: 'cvz-cs-build-btn', href: href }, ['Jetzt mit dem Pillar-Page-Tool bauen']);
-  }
-
-  function buildLandingpageButton(topic) {
-    var href = CONFIG.landingpageAssistantUrl + '?new=1&topic=' + encodeURIComponent(topic);
-    return el('a', { class: 'cvz-cs-build-btn', href: href }, ['Jetzt mit dem Landingpage-Tool bauen']);
+  // Knöpfe und Verfügbarkeit kommen aus content-strategy-aufbau.js.
+  function buildDeps(extra) { return Object.assign({ el: el, apiFetch: apiFetch, userId: state.userId, config: CONFIG }, extra); }
+  function buildAction(sessionId, index, page) {
+    return window.CVZ_CS_BUILD ? window.CVZ_CS_BUILD.action(buildDeps({ sessionId: sessionId, index: index, page: page, ask: function () { return renderAskLink('Mit dem Agenten optimieren', 'Wie optimiere ich die bestehende Seite zu „' + page.topic + '“? Nenne mir die wichtigsten Änderungen.'); } })) : el('span', {});
   }
 
   // NEU: Ergebnis je Prompt, aus dem Tracker-Snapshot oder der Frischmessung (gleiches Format).
