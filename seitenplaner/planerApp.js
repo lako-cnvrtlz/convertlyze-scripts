@@ -5,7 +5,7 @@
  * oder die Gästeansicht. Meldet dem Backend einmal je Öffnen, dass der Planer geöffnet wurde
  * (nur Messung, ohne Inhalte, Fehler bleiben still).
  * Einbindung: als letztes Skript, nach planerFields, planerCore, planerStore, planerTexts,
- * planerExample, planerBriefing, planerCompanies, planerCloud, planerCloudUi, planerImport, planerImportUi, planerStrategy und planerUi (je per jsDelivr mit Commit-Hash).
+ * planerExample, planerHandover, planerLive, planerBriefing, planerCompanies, planerCloud, planerCloudUi, planerImport, planerImportUi, planerStrategy und planerUi (je per jsDelivr mit Commit-Hash).
  * Benötigte Webflow-Elemente: ein leerer Container mit der ID cvz-planner-root.
  * Das Token-Holen folgt der Variante aus portal-button.js (bis es ein gemeinsames Modul gibt).
  */
@@ -86,6 +86,8 @@
     var notice = document.createElement('p');
     notice.setAttribute('role', 'status');
     notice.className = 'cvz-pl-muted';
+    /* Weg in den Aufbau: fehlt das Skript, bleibt der Planer ohne den Knopf nutzbar. */
+    if (window.CVZ_PLANNER_HANDOVER) window.CVZ_PLANNER_HANDOVER.init({ apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl, memberId: memberId });
     var api = ui.mount(root, { memberId: memberId, storage: storage, cloud: cloud, importer: importer, notice: notice });
     /* Läuft nebenher: Bei zwei verschiedenen Ständen wartet der Start auf die Wahl. */
     if (window.CVZ_PLANNER_STRATEGY) window.CVZ_PLANNER_STRATEGY.run({ api: api, cloud: cloud, apiBase: API_BASE, getToken: function () { return getMemberToken(ms); }, fetchImpl: fetchImpl, notice: notice });

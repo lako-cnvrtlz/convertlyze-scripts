@@ -30,7 +30,7 @@
     var bekannt = {};
     topic.seiten.forEach(function (p) { bekannt[p.id] = true; });
     topic.seiten.forEach(function (p) {
-      var k = { id: p.id, name: p.titel, art: art(p), typ: typName(stand, p.typ), phase: p.phase || '' };
+      var k = { id: p.id, name: p.titel, art: art(p), typ: (p.status_live ? '✓ Live · ' : '') + typName(stand, p.typ), phase: p.phase || '' };
       if (typeof p.x === 'number' && isFinite(p.x) && typeof p.y === 'number' && isFinite(p.y)) { k.x = p.x; k.y = p.y; }
       knoten.push(k);
       var eltern = p.eltern_id && bekannt[p.eltern_id] ? p.eltern_id : topic.id;

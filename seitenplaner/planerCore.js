@@ -192,6 +192,33 @@
     return { ok: true };
   }
 
+  /* Nur http und https, ohne Leerzeichen. Leer heißt: keine Adresse. */
+  function isWebAddress(v) { return isStr(v) && /^https?:\/\/[^\s\/?#]+[^\s]*$/i.test(v) && v.length <= 500; }
+
+  /* Setzt "Live" und die Adresse einer Seite. Fehlende Angaben bleiben unverändert. */
+  function setLive(stand, topicId, pageId, input) {
+    var topic = findTopic(stand, topicId);
+    if (!topic) return fail('topic');
+    var page = findPage(topic, pageId);
+    if (!page) return fail('seite');
+    var before = { status_live: page.status_live, adresse: page.adresse };
+    if (input.adresse !== undefined) {
+      var adresse = isStr(input.adresse) ? input.adresse.trim() : '';
+      if (adresse && !isWebAddress(adresse)) return fail('adresse');
+      if (adresse) page.adresse = adresse; else delete page.adresse;
+    }
+    if (input.live !== undefined) {
+      if (input.live) page.status_live = true; else delete page.status_live;
+    }
+    if (standBytes(stand) > LIMITS.standBytes) {
+      ['status_live', 'adresse'].forEach(function (k) {
+        if (before[k] === undefined) delete page[k]; else page[k] = before[k];
+      });
+      return fail('limit_groesse');
+    }
+    return { ok: true };
+  }
+
   function pageStatus(stand, page) {
     var b = page.briefing || {};
     if (blank(b.zielrolle) || !page.phase) return 'entwurf';
@@ -350,6 +377,8 @@
       if (has(p, 'x') !== has(p, 'y')) return false;
       if (has(p, 'x') && !(typeof p.x === 'number' && isFinite(p.x) && typeof p.y === 'number' && isFinite(p.y))) return false;
       if (!isObj(p.briefing)) return false;
+      if (has(p, 'status_live') && typeof p.status_live !== 'boolean') return false;
+      if (has(p, 'adresse') && !isWebAddress(p.adresse)) return false;
       for (var k in p.briefing) if (has(p.briefing, k) && !isStr(p.briefing[k])) return false;
       ids[p.id] = true; seen[p.id] = true;
     }
@@ -442,7 +471,8 @@
       var hashes = '######'.slice(0, Math.min(n.depth + 2, 6));
       lines.push(hashes + ' ' + p.titel);
       lines.push('- **Typ:** ' + (info ? info.label : 'unbekannt'));
-      lines.push('- **Status:** ' + (pageStatus(stand, p) === 'bereit' ? 'bereit' : 'Entwurf'));
+      lines.push('- **Status:** ' + (p.status_live ? 'Live' : (pageStatus(stand, p) === 'bereit' ? 'bereit' : 'Entwurf')));
+      if (p.adresse) lines.push('- **Adresse:** ' + p.adresse);
       lines.push('- **Journey-Phase:** ' + (phaseLabel(p.phase) || 'offen'));
       F.coreFields.forEach(function (c) {
         if (c.id === 'phase') return;
@@ -477,7 +507,7 @@
       rows.push([
         p.titel, info ? info.label : 'unbekannt', phaseLabel(p.phase),
         p.eltern_id ? (titles[p.eltern_id] || '') : '',
-        pageStatus(stand, p) === 'bereit' ? 'Bereit' : 'Entwurf', inc, out
+        p.status_live ? 'Live' : (pageStatus(stand, p) === 'bereit' ? 'Bereit' : 'Entwurf'), inc, out
       ]);
     });
     return '﻿' + rows.map(function (r) { return r.map(csvCell).join(';'); }).join('\n') + '\n';
@@ -491,6 +521,7 @@
     addTopic: addTopic,
     addPage: addPage,
     setField: setField,
+    setLive: setLive,
     pageStatus: pageStatus,
     summary: summary,
     setPageType: setPageType,

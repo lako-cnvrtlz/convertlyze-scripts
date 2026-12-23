@@ -8,6 +8,7 @@
  * fehlt. Der Status wird immer berechnet und lässt sich nicht von Hand setzen.
  * Enthält außerdem den kleinen Baustein el(), den planerUi.js mitnutzt.
  * Einbindung: nach planerCore.js und planerTexts.js, vor planerUi.js.
+ * Fehlt planerHandover.js, gibt es keinen Weg in den Aufbau, alles andere läuft weiter.
  * Benötigte Webflow-Elemente: keine (wird von planerUi.js in einen Container gezeichnet).
  * Ergebnis: window.CVZ_PLANNER_BRIEFING
  */
@@ -67,6 +68,7 @@
     var panel = el('section', { 'data-role': 'briefing', 'aria-label': 'Briefing' });
     var statusLine = el('p', { 'data-role': 'briefing-status', 'aria-live': 'polite' });
     var errorLine = el('p', { 'data-role': 'field-error', role: 'alert', class: 'cvz-pl-error' });
+    var builder = null;
 
     function missing() {
       var m = [], b = page.briefing;
@@ -84,6 +86,7 @@
     function refresh() {
       var ready = C.pageStatus(stand, page) === 'bereit';
       statusLine.textContent = ready ? 'Status: Bereit. Alle Pflichtangaben sind ausgefüllt.' : 'Status: Entwurf. Es fehlt noch: ' + missing().join(', ') + '.';
+      if (builder) builder.update();
     }
 
     function set(fieldId, value) {
@@ -146,6 +149,11 @@
     panel.appendChild(el('div', { class: 'cvz-pl-field' }, [el('label', { for: prefix + 'typ', text: 'Seitentyp' }), typeSelect]));
     panel.appendChild(core);
     panel.appendChild(own);
+    var V = window.CVZ_PLANNER_LIVE;
+    if (V) panel.appendChild(V.section(stand, topic.id, page, el, function (kind) { ctx.onChange(kind); }));
+    var H = window.CVZ_PLANNER_HANDOVER;
+    builder = H ? H.section(stand, topic, page, missing) : null;
+    if (builder) panel.appendChild(builder.element);
 
     /* Hilfetext beim Anklicken: Leitfrage, gutes und schwaches Beispiel. */
     panel.addEventListener('focus', function (e) {
