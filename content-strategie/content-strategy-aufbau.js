@@ -13,6 +13,7 @@
   if (window.CVZ_CS_BUILD) return;
 
   const PRICE_URL = '/preise';
+  const PLANNER_URL = '/member/seitenplaner';
   const TYPES = {
     conversion_landingpage: { key: 'landingpage', label: 'Landingpage' },
     pillar_page: { key: 'pillar', label: 'Pillar Page' },
@@ -89,13 +90,16 @@
     slots = [];
     data = null;
     const node = ctx.el('p', { class: 'cvz-cs-hint', role: 'status' });
-    return register(ctx, node, function () {
+    const box = ctx.el('div', {});
+    if (ctx.sessionId) box.appendChild(link(ctx, (ctx.config.plannerUrl || PLANNER_URL) + '?strategy=' + encodeURIComponent(ctx.sessionId), 'Im Planer ausarbeiten'));
+    box.appendChild(register(ctx, node, function () {
       const q = data.quota;
       if (!q) { node.textContent = 'Verfügbarkeit konnte nicht geladen werden'; return; }
       let text = 'Seiten im Plan: ' + q.sessions_remaining + ' von ' + q.sessions_limit + ' übrig';
       if (q.ppu_aufbau_credits_available > 0) text += ', plus ' + q.ppu_aufbau_credits_available + ' gekaufte';
       node.textContent = text;
-    });
+    }));
+    return box;
   }
 
   // Nach Aufbau oder Kauf in einem anderen Tab soll die Zahl stimmen.

@@ -142,7 +142,7 @@
     var cloud = opts.cloud && CU ? opts.cloud : null;
     var cloudBox = el('div', { 'data-role': 'cloud-box', 'aria-live': 'polite' });
     var imp = opts.importer && IU ? opts.importer : null, impBox = el('div', { 'data-role': 'import-box', 'aria-live': 'polite' });
-    var briefing = null;
+    var briefing = null, notice = opts.notice || null;
     var companies = U.controller({
       root: root, storage: storage, memberId: memberId, ui: ui,
       stand: function () { return stand; },
@@ -431,7 +431,7 @@
       root.appendChild(el('div', { class: 'cvz-pl', 'data-planner': '1', 'data-briefing-open': open ? '1' : '0' }, [
         el('h2', { text: 'Seitenplaner' }),
         ui.loadError ? el('p', { 'data-role': 'load-error', role: 'alert', class: 'cvz-pl-error', text: ui.loadError }) : null,
-        saveBox, cloudBox, impBox,
+        saveBox, cloudBox, impBox, notice,
         companies.bar(), toolbar(), confirmBox(), topicForm(),
         el('div', { class: 'cvz-pl-layout' }, [treeBox, host])
       ]));
@@ -441,6 +441,15 @@
 
     var api = {
       getStand: function () { return stand; },
+      /* Zeigt genau dieses Topic aufgeklappt, auf Wunsch aus einem neuen Stand. */
+      openTopic: function (id, next) {
+        if (next) { stand = next; resetHist(); }
+        var t = findTopic(id);
+        if (!t) return;
+        t.eingeklappt = false;
+        persist();
+        companies.show(t.unternehmen_id, t.id);
+      },
       importText: function (text) {
         ui.importError = '';
         var r = C.importJson(text);

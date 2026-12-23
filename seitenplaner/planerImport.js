@@ -69,8 +69,9 @@
     return r.ok ? r.type.id : null;
   }
 
-  /* Baut aus Stand und Bericht einen neuen Stand mit zusätzlichem Topic. Der übergebene Stand bleibt unverändert. */
-  function build(stand, report, companyId) {
+  /* Baut aus Stand und Bericht einen neuen Stand mit zusätzlichem Topic. Der übergebene Stand bleibt unverändert.
+     Topic und Seiten merken sich Strategie und Berichtsnummer, damit kein zweites Topic entsteht. */
+  function build(stand, report, companyId, strategyId) {
     if (!isObj(report) || !Array.isArray(report.seiten)) return fail('format');
     if (report.seiten.length === 0) return fail('keine_seiten');
     var links = Array.isArray(report.links) ? report.links : [];
@@ -88,6 +89,7 @@
     var added = C.addTopic(copy, { name: topicName(report), unternehmen_id: companyId });
     if (!added.ok) return fail('format');
     var topic = added.topic;
+    if (strategyId) topic.strategie_id = strategyId;
     var ids = {};
 
     function place(p, elternId) {
@@ -96,6 +98,7 @@
       var r = C.addPage(copy, topic.id, { typ: typ, titel: p.titel, eltern_id: elternId });
       if (!r.ok) return fail(r.grund === 'limit_seiten' ? 'limit' : 'format');
       ids[p.ref] = r.page.id;
+      r.page.bericht_ref = p.ref;
       var phase = isStr(p.phase) && has(PHASE_MAP, p.phase) ? PHASE_MAP[p.phase] : '';
       if (phase) C.setField(copy, topic.id, r.page.id, 'phase', phase);
       return { ok: true };
@@ -133,7 +136,7 @@
     var check = C.importJson(JSON.stringify(copy));
     if (!check.ok) return fail(check.grund === 'limit_groesse' ? 'zu_gross' : (check.grund === 'limit_seiten' || check.grund === 'limit_links') ? 'limit' : 'format');
     var reported = report.ausgelassen && typeof report.ausgelassen.links === 'number' ? report.ausgelassen.links : 0;
-    return { ok: true, stand: copy, name: topic.name, seiten: report.seiten.length, links: linkCount, ausgelassen: reported + skipped };
+    return { ok: true, stand: copy, topicId: topic.id, name: topic.name, seiten: report.seiten.length, links: linkCount, ausgelassen: reported + skipped };
   }
 
   function create(opts) {
@@ -181,7 +184,7 @@
           set({ phase: 'fehler', error: key });
           return;
         }
-        var built = build(attached.getStand(), r.body, attached.getCompanyId ? attached.getCompanyId() : '');
+        var built = build(attached.getStand(), r.body, attached.getCompanyId ? attached.getCompanyId() : '', id);
         if (!built.ok) { set({ phase: 'fehler', error: built.grund }); return; }
         attached.applyStand(built.stand);
         set({ phase: 'fertig', result: { name: built.name, seiten: built.seiten, links: built.links, ausgelassen: built.ausgelassen } });

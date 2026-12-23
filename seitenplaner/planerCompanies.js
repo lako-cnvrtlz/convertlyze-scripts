@@ -220,7 +220,7 @@
       });
     }
 
-    return { active: active, topics: topics, showNew: showNew, showAll: showAll, bar: bar, toggle: toggle, box: box };
+    return { active: active, show: choose, topics: topics, showNew: showNew, showAll: showAll, bar: bar, toggle: toggle, box: box };
   }
 
   window.CVZ_PLANNER_COMPANIES = {

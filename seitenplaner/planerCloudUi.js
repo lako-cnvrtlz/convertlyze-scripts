@@ -20,9 +20,9 @@
   var el = B.el;
 
   var TEXTS = {
-    frei: 'Dein Stand wird in diesem Browser gespeichert. Das Speichern im Konto, zum Beispiel für den Wechsel zwischen Geräten und im Team, gibt es ab dem Starter-Plan.',
+    frei: 'Dein Stand wird in diesem Browser gespeichert. Das Speichern im Konto, zum Beispiel für den Wechsel zwischen Geräten und im Team, gibt es ab dem Starter-Plan oder sobald dein Team eine Content-Strategie hat.',
     preise: 'Zu den Preisen',
-    beendet: 'Dein Plan ist beendet. Der Stand im Konto bleibt lesbar und exportierbar, wird aber nicht mehr überschrieben. Änderungen werden nur in diesem Browser gespeichert.',
+    beendet: 'Ohne Plan und ohne fertige Content-Strategie bleibt der Stand im Konto lesbar und exportierbar, wird aber nicht mehr überschrieben. Änderungen werden nur in diesem Browser gespeichert.',
     uebernahme: 'Im Konto liegt noch kein Stand, in diesem Browser aber schon. Soll dein Stand ins Konto übernommen werden? Ohne Zustimmung bleibt er nur in diesem Browser.',
     ja: 'Ja, ins Konto übernehmen',
     nein: 'Nein, nur in diesem Browser lassen',
