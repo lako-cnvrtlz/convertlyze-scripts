@@ -51,8 +51,15 @@
 
     function isEmpty(s) {
       if (!s || !Array.isArray(s.topics)) return true;
-      var name = s.unternehmen && s.unternehmen.name, domain = s.unternehmen && s.unternehmen.domain;
-      return s.topics.length === 0 && (!s.eigene_typen || s.eigene_typen.length === 0) && !name && !domain;
+      var list = Array.isArray(s.unternehmen) ? s.unternehmen : [];
+      var named = list.length > 1 || list.some(function (c) { return !!(c.name || c.domain); });
+      return s.topics.length === 0 && (!s.eigene_typen || s.eigene_typen.length === 0) && !named;
+    }
+    /* Ein Konto-Stand kann noch im alten Format sein. */
+    function upgraded(entry) {
+      var core = window.CVZ_PLANNER_CORE;
+      if (entry && core) entry.stand = core.upgrade(entry.stand);
+      return entry;
     }
     function same(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
 
@@ -78,7 +85,7 @@
       try { r = await call('GET'); } catch (e) { r = null; }
       if (r && r.noToken) { st.phase = 'aus'; emit(); return; }
       if (!r || !r.ok || !r.data) { st.phase = 'offline'; st.error = 'offline'; emit(); return; }
-      var plan = r.data.plan, acc = r.data.stand;
+      var plan = r.data.plan, acc = upgraded(r.data.stand);
       if (plan === 'frei') { st.phase = 'frei'; emit(); return; }
       if (plan === 'beendet') { setAccount(acc); st.phase = 'beendet'; emit(); return; }
       var local = attached ? attached.getStand() : null;
@@ -106,7 +113,7 @@
     }
 
     async function loadAccountForEnded() {
-      try { var r = await call('GET'); if (r && r.ok && r.data) setAccount(r.data.stand); } catch (e) { /* der Export fehlt dann, der Hinweis bleibt */ }
+      try { var r = await call('GET'); if (r && r.ok && r.data) setAccount(upgraded(r.data.stand)); } catch (e) { /* der Export fehlt dann, der Hinweis bleibt */ }
     }
 
     async function flush() {
@@ -118,7 +125,7 @@
         var r = await call('PUT', { stand: attached.getStand(), basis_version: st.version });
         if (r.noToken) { st.error = null; }
         else if (r.ok && r.data) { st.version = r.data.version; st.savedAt = r.data.updated_at; st.error = null; writeMeta(st.version); }
-        else if (r.status === 409 && r.data) { st.phase = 'konflikt'; st.version = r.data.version; setAccount({ stand: r.data.stand, updated_at: r.data.updated_at }); st.error = null; }
+        else if (r.status === 409 && r.data) { st.phase = 'konflikt'; st.version = r.data.version; setAccount(upgraded({ stand: r.data.stand, updated_at: r.data.updated_at })); st.error = null; }
         else if (r.status === 403 && r.data && r.data.code === 'plan_beendet') { st.phase = 'beendet'; st.error = null; await loadAccountForEnded(); }
         else if (r.status === 403) { st.phase = 'frei'; st.error = null; }
         else if (r.status === 413) st.error = 'zu_gross';

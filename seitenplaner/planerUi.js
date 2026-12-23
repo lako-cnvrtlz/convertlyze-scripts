@@ -1,12 +1,12 @@
 /*
  * Seitenplaner: Oberfläche
  *
- * Zweck: Zeichnet den Planer in einen Container: Unternehmen, Topics (ein- und
+ * Zweck: Zeichnet den Planer in einen Container: Auswahl von Domain und Thema, Unternehmen, Topics (ein- und
  * ausklappbar), Baum der Seiten, Briefing, eigene Seitentypen, Beispiel,
  * Export und Import. Speichert jede Änderung im Browser (planerStore.js) und
  * zeigt den Speicherstand oder eine Fehlermeldung. Für Gäste zeigt
  * renderGuest() nur eine Beschreibung mit Registrieren und Anmelden.
- * Einbindung: nach planerBriefing.js, planerExample.js und planerStore.js.
+ * Einbindung: nach planerBriefing.js, planerCompanies.js, planerExample.js und planerStore.js.
  * Benötigte Webflow-Elemente: ein leerer Container, den planerApp.js übergibt.
  * Ergebnis: window.CVZ_PLANNER_UI
  */
@@ -18,7 +18,8 @@
   var S = window.CVZ_PLANNER_STORE;
   var E = window.CVZ_PLANNER_EXAMPLE;
   var B = window.CVZ_PLANNER_BRIEFING;
-  if (!C || !F || !S || !E || !B) return;
+  var U = window.CVZ_PLANNER_COMPANIES;
+  if (!C || !F || !S || !E || !B || !U) return;
   /* Links, Prüfliste und Rückgängig (Scheibe 2) sind Zusatz: fehlen die Skripte, bleibt der Baum voll nutzbar. */
   var H = window.CVZ_PLANNER_HISTORY;
   var LU = window.CVZ_PLANNER_LINKS_UI;
@@ -45,6 +46,7 @@
     format: 'Die Datei hat nicht das Format des Planers.',
     import_limit_seiten: 'Die Datei hat mehr als 60 Seiten in einem Topic. Das ist die Grenze.',
     import_limit_links: 'Die Datei hat mehr als 150 Links in einem Topic. Das ist die Grenze.',
+    company_domain: 'Bitte gib die Domain an.',
     limit_groesse: 'Der Stand ist größer als 1 MB. Das ist die Grenze.',
     speicher_voll: 'Der Speicher dieses Browsers ist voll. Dein Stand ist nur noch in diesem Fenster vorhanden. Exportiere ihn jetzt als JSON-Datei.',
     gesperrt: 'Dieser Browser erlaubt kein Speichern. Dein Stand ist nur in diesem Fenster vorhanden. Exportiere ihn jetzt als JSON-Datei.',
@@ -95,6 +97,9 @@
       '.cvz-pl-topic{border:1px solid var(--cvz-pl-muted);margin:12px 0;padding:12px;}',
       '.cvz-pl-help{border-left:3px solid var(--cvz-pl-accent);padding:4px 10px;margin:6px 0;color:var(--cvz-pl-muted);}',
       '.cvz-pl-help p{margin:4px 0;}',
+      '.cvz-pl-picker{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px;}',
+      '.cvz-pl .cvz-pl-picker select{flex:1;min-width:160px;max-width:280px;width:auto;font-family:"Geist",sans-serif;font-size:14px;padding:10px 12px;}',
+      '@media (max-width:480px){.cvz-pl .cvz-pl-picker select{flex-basis:100%;max-width:100%;}}',
       '.cvz-pl ul{list-style:none;margin:0;padding-left:20px;}',
       '.cvz-pl-layout>ul,.cvz-pl-layout>div>ul{padding-left:0;}',
       '.cvz-pl-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:4px 0;}',
@@ -133,6 +138,19 @@
     var cloudBox = el('div', { 'data-role': 'cloud-box', 'aria-live': 'polite' });
     var imp = opts.importer && IU ? opts.importer : null, impBox = el('div', { 'data-role': 'import-box', 'aria-live': 'polite' });
     var briefing = null;
+    var companies = U.controller({
+      root: root, storage: storage, memberId: memberId, ui: ui,
+      stand: function () { return stand; },
+      button: button, field: field, ask: ask, render: render, persist: persist, plural: plural,
+      onDeleted: function (last) {
+        ui.selected = null; resetHist();
+        if (!last) { persist(); return; }
+        /* Der Eintrag im Browser wird entfernt, nicht durch einen leeren Stand ersetzt. Das Konto muss die Löschung trotzdem erfahren. */
+        S.clear(storage, memberId);
+        ui.save = null;
+        if (cloud) cloud.changed();
+      }
+    });
 
     var loaded = S.load(storage, memberId);
     if (loaded.ok && loaded.stand) stand = loaded.stand;
@@ -217,16 +235,6 @@
       return el('div', {}, [el('label', { for: id, text: labelText }), control]);
     }
 
-    function companyBox() {
-      var name = el('input', { type: 'text', id: 'cvz-pl-company-name', 'data-role': 'company-name' });
-      var domain = el('input', { type: 'text', id: 'cvz-pl-company-domain', 'data-role': 'company-domain' });
-      name.value = stand.unternehmen.name || '';
-      domain.value = stand.unternehmen.domain || '';
-      name.addEventListener('input', function () { stand.unternehmen.name = name.value; persist(); });
-      domain.addEventListener('input', function () { stand.unternehmen.domain = domain.value; persist(); });
-      return el('div', { class: 'cvz-pl-box' }, [el('h3', { text: 'Unternehmen' }), field('Name des Unternehmens', 'cvz-pl-company-name', name), field('Domain', 'cvz-pl-company-domain', domain)]);
-    }
-
     function toolbar() {
       var file = el('input', { type: 'file', id: 'cvz-pl-import-file', 'data-role': 'import-file', accept: '.json,application/json' });
       file.addEventListener('change', function () {
@@ -240,22 +248,13 @@
         button('Topic anlegen', 'add-topic', function () { ui.topicForm = true; ui.topicError = ''; render(); }, { primary: true }),
         button('Eigenen Seitentyp anlegen', 'add-custom-type', function () { ui.custom = ui.custom || { name: '', label: '', required: false, fields: [] }; render(); }),
         button('Beispiel laden', 'load-example', function () {
-          var r = C.appendTopic(stand, E.topic);
-          if (r.ok) { persist(); render(); }
+          var r = C.appendTopic(stand, E.topic, companies.active().id);
+          if (r.ok) { companies.showNew(r.topic.id); persist(); render(); }
         }),
         button('Alles als JSON exportieren', 'export-json', function () {
-          download('seitenplaner-' + slug(stand.unternehmen.name, 'stand') + '-' + today() + '.json', C.exportJson(stand), 'application/json');
+          download('seitenplaner-' + slug(companies.active().name || companies.active().domain, 'stand') + '-' + today() + '.json', C.exportJson(stand), 'application/json');
         }),
-        button('Unternehmen löschen', 'delete-company', function () {
-          var i = C.standImpact(stand);
-          ask('Das Unternehmen mit allen Topics löschen? Es verschwinden ' + plural(i.topics, 'Topic', 'Topics') + ', ' + plural(i.seiten, 'Seite', 'Seiten') + ' und ' + plural(i.links, 'Link', 'Links') + '.', function () {
-            /* Der Eintrag im Browser wird entfernt, nicht durch einen leeren Stand ersetzt. Erst die nächste Eingabe legt wieder einen an. */
-            stand = C.newStand(); ui.selected = null; resetHist();
-            S.clear(storage, memberId);
-            ui.save = null;
-            render();
-          });
-        }),
+        button('Unternehmen löschen', 'delete-company', companies.askDelete),
         field('JSON-Datei importieren', 'cvz-pl-import-file', file),
         ui.importError ? el('p', { 'data-role': 'import-error', role: 'alert', class: 'cvz-pl-error', text: ui.importError }) : null
       ]);
@@ -276,9 +275,10 @@
       var name = el('input', { type: 'text', id: 'cvz-pl-topic-name', 'data-role': 'topic-name' });
       var aud = el('input', { type: 'text', id: 'cvz-pl-topic-audience', 'data-role': 'topic-audience' });
       var save = button('Topic speichern', 'topic-save', function () {
-        var r = C.addTopic(stand, { name: name.value, zielgruppe: aud.value });
+        var r = C.addTopic(stand, { name: name.value, zielgruppe: aud.value, unternehmen_id: companies.active().id });
         if (!r.ok) { ui.topicError = MESSAGES.topic_name; render(); return; }
         ui.topicForm = false; ui.topicError = '';
+        companies.showNew(r.topic.id);
         persist(); render();
       }, { primary: true });
       var cancel = button('Abbrechen', 'topic-cancel', function () { ui.topicForm = false; ui.topicError = ''; render(); });
@@ -441,7 +441,7 @@
       root.textContent = '';
       ensureStyle();
       var host = el('div', { 'data-role': 'briefing-host' });
-      var treeBox = el('div', { class: 'cvz-pl-treebox' }, stand.topics.map(topicBox));
+      var treeBox = el('div', { class: 'cvz-pl-treebox' }, companies.topics().map(topicBox));
       var open = false;
       if (ui.selected) {
         var t = findTopic(ui.selected.topicId);
@@ -465,7 +465,7 @@
         el('h2', { text: 'Seitenplaner' }),
         ui.loadError ? el('p', { 'data-role': 'load-error', role: 'alert', class: 'cvz-pl-error', text: ui.loadError }) : null,
         saveBox, cloudBox, impBox,
-        companyBox(), toolbar(), confirmBox(), topicForm(), customForm(),
+        companies.bar(), companies.box(), toolbar(), confirmBox(), topicForm(), customForm(),
         el('div', { class: 'cvz-pl-layout' }, [treeBox, host])
       ]));
       fillSaveBox();
@@ -490,7 +490,7 @@
     };
 
     render();
-    if (imp) { imp.attach({ getStand: function () { return stand; }, applyStand: function (s) { stand = s; ui.selected = null; resetHist(); persist(); render(); } }); imp.subscribe(fillImport); }
+    if (imp) { imp.attach({ getStand: function () { return stand; }, getCompanyId: function () { return companies.active().id; }, applyStand: function (s) { stand = s; ui.selected = null; companies.showAll(); resetHist(); persist(); render(); } }); imp.subscribe(fillImport); }
     if (cloud) { cloud.attach({ getStand: function () { return stand; }, applyStand: applyStand }); cloud.subscribe(fillCloud); cloud.start(); }
     return api;
   }
