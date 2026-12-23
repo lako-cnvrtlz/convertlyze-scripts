@@ -235,7 +235,15 @@
         '<div id="cvz-art-options-host">' + renderOptions(field, values) + '</div>';
     }
     var id = 'cvz-art-' + esc(field.key);
-    var label = renderLabel(field, id + (field.kind === 'asset' ? '-text' : ''));
+    var label = renderLabel(field.form_required ? { label: field.label, required: true, help: field.help } : field, id + (field.kind === 'asset' ? '-text' : ''));
+    if (field.kind === 'select') {
+      var current = typeof values[field.key] === 'string' ? values[field.key] : '';
+      var choices = ['<option value=""' + (current ? '' : ' selected') + ' disabled>Bitte auswählen …</option>']
+        .concat((field.choices || []).map(function (c) {
+          return '<option value="' + esc(c.key) + '"' + (current === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+        })).join('');
+      return label + '<select class="cvz-input" id="' + id + '">' + choices + '</select>';
+    }
     if (field.kind === 'asset') {
       var asset = values[field.key] && typeof values[field.key] === 'object' ? values[field.key] : { kind: '', text: '' };
       var options = ['<option value=""' + (asset.kind ? '' : ' selected') + ' disabled>Art auswählen …</option>']
@@ -329,7 +337,7 @@
     var values = ensureState(state);
     for (var i = 0; i < fieldsByType[type].length; i++) {
       var f = fieldsByType[type][i];
-      if (!f.required) continue;
+      if (!f.required && !f.form_required) continue;
       var v = values[f.key];
       if (f.kind === 'options') {
         var problem = optionProblem(f, v);
@@ -337,6 +345,8 @@
       } else if (f.kind === 'asset') {
         if (!v || !v.kind) return 'Bitte wähle aus, welche Art von Nachweis aus der Praxis du angibst.';
         if (!v.text) return 'Bitte beschreibe deinen Nachweis aus der Praxis. Ohne eigenen Fall oder eigene Zahl klingt die Seite wie jede andere.';
+      } else if (f.kind === 'select') {
+        if (!v) return 'Bitte wähle bei "' + f.label + '" etwas aus.';
       } else if (!v) {
         return 'Bitte fülle das Feld "' + f.label + '" aus.';
       }
