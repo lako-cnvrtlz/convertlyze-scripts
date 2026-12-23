@@ -1,12 +1,12 @@
 /*
  * Seitenplaner: Oberfläche
  *
- * Zweck: Zeichnet den Planer in einen Container: Auswahl von Domain und Thema, Unternehmen, Topics (ein- und
+ * Zweck: Zeichnet den Planer in einen Container: Auswahl von Domain und Thema, Verwaltung der Domain, Topics (ein- und
  * ausklappbar), Baum der Seiten, Briefing, eigene Seitentypen, Beispiel,
  * Export und Import. Speichert jede Änderung im Browser (planerStore.js) und
  * zeigt den Speicherstand oder eine Fehlermeldung. Für Gäste zeigt
  * renderGuest() nur eine Beschreibung mit Registrieren und Anmelden.
- * Einbindung: nach planerBriefing.js, planerCompanies.js, planerExample.js und planerStore.js.
+ * Einbindung: nach planerBriefing.js, planerCompanies.js, planerCustomType.js, planerExample.js und planerStore.js.
  * Benötigte Webflow-Elemente: ein leerer Container, den planerApp.js übergibt.
  * Ergebnis: window.CVZ_PLANNER_UI
  */
@@ -19,7 +19,8 @@
   var E = window.CVZ_PLANNER_EXAMPLE;
   var B = window.CVZ_PLANNER_BRIEFING;
   var U = window.CVZ_PLANNER_COMPANIES;
-  if (!C || !F || !S || !E || !B || !U) return;
+  var T = window.CVZ_PLANNER_CUSTOM_TYPE;
+  if (!C || !F || !S || !E || !B || !U || !T) return;
   /* Links, Prüfliste und Rückgängig (Scheibe 2) sind Zusatz: fehlen die Skripte, bleibt der Baum voll nutzbar. */
   var H = window.CVZ_PLANNER_HISTORY;
   var LU = window.CVZ_PLANNER_LINKS_UI;
@@ -39,8 +40,6 @@
     typ: 'Wähle einen Seitentyp.',
     eltern: 'Die übergeordnete Seite muss im selben Topic liegen.',
     limit_seiten: 'Ein Topic kann höchstens 60 Seiten haben. Das ist die Grenze.',
-    custom_name: 'Bitte gib dem Seitentyp einen Namen.',
-    custom_feld: 'Bitte gib dem Feld eine Bezeichnung.',
     kein_json: 'Die Datei ist keine gültige JSON-Datei.',
     version: 'Die Datei stammt aus einer anderen Version des Planers und kann nicht gelesen werden.',
     format: 'Die Datei hat nicht das Format des Planers.',
@@ -48,10 +47,10 @@
     import_limit_links: 'Die Datei hat mehr als 150 Links in einem Topic. Das ist die Grenze.',
     company_domain: 'Bitte gib die Domain an.',
     limit_groesse: 'Der Stand ist größer als 1 MB. Das ist die Grenze.',
-    speicher_voll: 'Der Speicher dieses Browsers ist voll. Dein Stand ist nur noch in diesem Fenster vorhanden. Exportiere ihn jetzt als JSON-Datei.',
-    gesperrt: 'Dieser Browser erlaubt kein Speichern. Dein Stand ist nur in diesem Fenster vorhanden. Exportiere ihn jetzt als JSON-Datei.',
-    keine_kennung: 'Dein Konto wurde nicht erkannt, deshalb wird nichts gespeichert. Exportiere deinen Stand jetzt als JSON-Datei.',
-    save_limit: 'Der Stand ist größer als 1 MB und wird nicht gespeichert. Exportiere ihn jetzt als JSON-Datei und entferne Inhalte.',
+    speicher_voll: 'Der Speicher dieses Browsers ist voll. Dein Stand ist nur noch in diesem Fenster vorhanden. Exportiere ihn jetzt unter „Domain verwalten“ mit „Sicherung erstellen“.',
+    gesperrt: 'Dieser Browser erlaubt kein Speichern. Dein Stand ist nur in diesem Fenster vorhanden. Exportiere ihn jetzt unter „Domain verwalten“ mit „Sicherung erstellen“.',
+    keine_kennung: 'Dein Konto wurde nicht erkannt, deshalb wird nichts gespeichert. Exportiere deinen Stand jetzt unter „Domain verwalten“ mit „Sicherung erstellen“.',
+    save_limit: 'Der Stand ist größer als 1 MB und wird nicht gespeichert. Exportiere ihn jetzt unter „Domain verwalten“ mit „Sicherung erstellen“ und entferne Inhalte.',
     beschaedigt: 'Die gespeicherten Daten sind beschädigt und wurden nicht geladen. Sie bleiben im Browser, bis du etwas änderst. Danach werden sie überschrieben.',
     version_alt: 'Die gespeicherten Daten stammen aus einer anderen Version des Planers und wurden nicht geladen. Sobald du etwas änderst, werden sie überschrieben.'
   };
@@ -132,7 +131,7 @@
     var download = opts.download || browserDownload;
     var stand = C.newStand();
     var hist = extras ? H.neu() : null;
-    var ui = { ansicht: {}, diagramme: {}, linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, customError: '', importError: '', loadError: '', save: null };
+    var ui = { ansicht: {}, diagramme: {}, linkForm: null, panelError: null, selected: null, confirm: null, topicForm: false, topicError: '', pageErrors: {}, custom: null, drafts: {}, importError: '', loadError: '', save: null };
     var saveBox = el('div', { 'data-role': 'save-box', 'aria-live': 'polite' });
     var cloud = opts.cloud && CU ? opts.cloud : null;
     var cloudBox = el('div', { 'data-role': 'cloud-box', 'aria-live': 'polite' });
@@ -244,19 +243,24 @@
         reader.onload = function () { api.importText(String(reader.result)); };
         reader.readAsText(f);
       });
-      return el('div', { class: 'cvz-pl-box' }, [
-        button('Topic anlegen', 'add-topic', function () { ui.topicForm = true; ui.topicError = ''; render(); }, { primary: true }),
-        button('Eigenen Seitentyp anlegen', 'add-custom-type', function () { ui.custom = ui.custom || { name: '', label: '', required: false, fields: [] }; render(); }),
-        button('Beispiel laden', 'load-example', function () {
-          var r = C.appendTopic(stand, E.topic, companies.active().id);
-          if (r.ok) { companies.showNew(r.topic.id); persist(); render(); }
-        }),
-        button('Alles als JSON exportieren', 'export-json', function () {
-          download('seitenplaner-' + slug(companies.active().name || companies.active().domain, 'stand') + '-' + today() + '.json', C.exportJson(stand), 'application/json');
-        }),
-        button('Unternehmen löschen', 'delete-company', companies.askDelete),
-        field('JSON-Datei importieren', 'cvz-pl-import-file', file),
-        ui.importError ? el('p', { 'data-role': 'import-error', role: 'alert', class: 'cvz-pl-error', text: ui.importError }) : null
+      var leer = !U.topicsOf(stand, companies.active().id).length;
+      return el('div', {}, [
+        el('div', { class: 'cvz-pl-box', 'data-role': 'toolbar' }, [
+          button('Topic anlegen', 'add-topic', function () { ui.topicForm = true; ui.topicError = ''; render(); }, { primary: true }),
+          leer ? button('Beispiel laden', 'load-example', function () {
+            var r = C.appendTopic(stand, E.topic, companies.active().id);
+            if (r.ok) { companies.showNew(r.topic.id); persist(); render(); }
+          }) : null,
+          companies.toggle()
+        ]),
+        companies.box([
+          button('Sicherung erstellen', 'export-json', function () {
+            download('seitenplaner-sicherung-' + today() + '.json', C.exportJson(stand), 'application/json');
+          }),
+          el('p', { class: 'cvz-pl-muted', text: 'Die Sicherung enthält alle Domains. Beim Einspielen wird der ganze Stand ersetzt.' }),
+          field('Sicherung einspielen', 'cvz-pl-import-file', file),
+          ui.importError ? el('p', { 'data-role': 'import-error', role: 'alert', class: 'cvz-pl-error', text: ui.importError }) : null
+        ])
       ]);
     }
 
@@ -291,41 +295,6 @@
       ]);
     }
 
-    function customForm() {
-      var d = ui.custom;
-      if (!d) return null;
-      var name = el('input', { type: 'text', id: 'cvz-pl-ct-name', 'data-role': 'custom-type-name' });
-      var lab = el('input', { type: 'text', id: 'cvz-pl-ct-label', 'data-role': 'custom-field-label' });
-      var req = el('input', { type: 'checkbox', id: 'cvz-pl-ct-req', 'data-role': 'custom-field-required' });
-      name.value = d.name; lab.value = d.label; req.checked = d.required;
-      name.addEventListener('input', function () { d.name = name.value; });
-      lab.addEventListener('input', function () { d.label = lab.value; });
-      req.addEventListener('change', function () { d.required = req.checked; });
-      var list = el('ul', {}, d.fields.map(function (f) { return el('li', { text: f.label + (f.required ? ' (Pflicht)' : '') }); }));
-      return el('div', { class: 'cvz-pl-box', 'data-role': 'custom-type-form' }, [
-        el('h3', { text: 'Eigener Seitentyp' }),
-        el('p', { class: 'cvz-pl-muted', text: 'Eine leere Maske: Du legst Name und Felder fest. These und Asset sind immer dabei und Pflicht.' }),
-        field('Name des Seitentyps', 'cvz-pl-ct-name', name),
-        list,
-        field('Bezeichnung eines Feldes', 'cvz-pl-ct-label', lab),
-        el('label', { for: 'cvz-pl-ct-req' }, [req, 'Pflicht für den Status Bereit']),
-        button('Feld hinzufügen', 'custom-field-add', function () {
-          if (!d.label.trim()) { ui.customError = MESSAGES.custom_feld; render(); return; }
-          d.fields.push({ label: d.label.trim(), required: d.required });
-          d.label = ''; d.required = false; ui.customError = '';
-          render();
-        }),
-        ui.customError ? el('p', { 'data-role': 'custom-type-error', role: 'alert', class: 'cvz-pl-error', text: ui.customError }) : null,
-        button('Seitentyp anlegen', 'custom-type-save', function () {
-          var r = C.addCustomType(stand, { name: d.name, fields: d.fields });
-          if (!r.ok) { ui.customError = r.grund === 'name' ? MESSAGES.custom_name : MESSAGES.custom_feld; render(); return; }
-          ui.custom = null; ui.customError = '';
-          persist(); render();
-        }, { primary: true }),
-        button('Abbrechen', 'custom-type-cancel', function () { ui.custom = null; ui.customError = ''; render(); })
-      ]);
-    }
-
     function typeOptionsFor() {
       var list = F.types.map(function (t) { return { id: t.id, label: t.label }; });
       stand.eigene_typen.forEach(function (t) { list.push({ id: t.id, label: t.name }); });
@@ -341,13 +310,28 @@
       var pre = 'cvz-pl-' + topic.id + '-';
       var type = el('select', { id: pre + 'type', 'data-role': 'page-type' }, typeOptionsFor().map(function (t) { return el('option', { value: t.id, text: t.label }); }));
       var title = el('input', { type: 'text', id: pre + 'title', 'data-role': 'page-title' });
+      var draft = ui.drafts[topic.id] || (ui.drafts[topic.id] = { typ: '', titel: '', eltern: '' });
+      type.appendChild(el('option', { value: T.NEW_VALUE, text: '+ Eigener Seitentyp' }));
       var parentOpts = [el('option', { value: '', text: 'Direkt unter dem Topic' })];
       topic.seiten.forEach(function (p) { parentOpts.push(el('option', { value: p.id, text: p.titel })); });
       var parent = el('select', { id: pre + 'parent', 'data-role': 'page-parent' }, parentOpts);
+      /* Eingaben merken, weil das Öffnen der Maske neu zeichnet. */
+      if (draft.typ) type.value = draft.typ; else draft.typ = type.value;
+      title.value = draft.titel;
+      parent.value = draft.eltern;
+      title.addEventListener('input', function () { draft.titel = title.value; });
+      parent.addEventListener('change', function () { draft.eltern = parent.value; });
+      type.addEventListener('change', function () {
+        if (type.value !== T.NEW_VALUE) { draft.typ = type.value; return; }
+        T.open(ui, topic.id);
+        render();
+        root.querySelector('[data-role="custom-type-name"]').focus();
+      });
       var add = button('Seite anlegen', 'add-page', function () {
-        var r = C.addPage(stand, topic.id, { typ: type.value, titel: title.value, eltern_id: parent.value || null });
+        var r = C.addPage(stand, topic.id, { typ: draft.typ, titel: title.value, eltern_id: parent.value || null });
         if (!r.ok) { ui.pageErrors[topic.id] = MESSAGES[r.grund] || MESSAGES.titel; render(); return; }
         delete ui.pageErrors[topic.id];
+        delete ui.drafts[topic.id];
         resetHist(topic.id);
         persist(); render();
       }, { primary: true });
@@ -357,7 +341,9 @@
         field('Titel der Seite', pre + 'title', title),
         field('Unter welcher Pillar Page', pre + 'parent', parent),
         ui.pageErrors[topic.id] ? el('p', { 'data-role': 'page-error', role: 'alert', class: 'cvz-pl-error', text: ui.pageErrors[topic.id] }) : null,
-        add
+        add,
+        T.form({ ui: ui, stand: function () { return stand; }, button: button, field: field, render: render, persist: persist,
+          done: function (id, typeId) { ui.drafts[id].typ = typeId; } }, topic.id)
       ]);
     }
 
@@ -465,7 +451,7 @@
         el('h2', { text: 'Seitenplaner' }),
         ui.loadError ? el('p', { 'data-role': 'load-error', role: 'alert', class: 'cvz-pl-error', text: ui.loadError }) : null,
         saveBox, cloudBox, impBox,
-        companies.bar(), companies.box(), toolbar(), confirmBox(), topicForm(), customForm(),
+        companies.bar(), toolbar(), confirmBox(), topicForm(),
         el('div', { class: 'cvz-pl-layout' }, [treeBox, host])
       ]));
       fillSaveBox();
