@@ -17879,6 +17879,25 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
+  // Bearbeiten und Löschen eigener Einträge (own-entry-edit.js)
+  function ownEntryActions(topicId, detail, ch) {
+    var path = '/topics/' + topicId + '/content-changes/' + ch.id;
+    function refresh(change) {
+      state.contentChangesCache[topicId] = (state.contentChangesCache[topicId] || [])
+        .map(function (c) { return c.id !== ch.id ? c : change; }).filter(Boolean);
+      delete state.dashboardDataCache[topicId];
+      render();
+      loadTopicDetail(topicId).then(function (fresh) { if (fresh) { state.topicDetailCache[topicId] = fresh; render(); } }).catch(console.warn);
+    }
+    return window.CvzOwnEntryEdit.actions({
+      entry: ch, confirm: showCvzConfirm, alert: showCvzAlert, onSaved: refresh, onRemoved: function () { refresh(null); },
+      types: CONTENT_CHANGE_TYPE_ORDER.map(function (t) { return [t, CONTENT_CHANGE_TYPE_LABELS[t] || t]; }),
+      keywords: (detail.search_queries || []).filter(function (q) { return q.source !== 'gsc_near_miss'; }).map(function (q) { return { id: q.id, label: q.keyword }; }),
+      prompts: (detail.prompts || []).map(function (p) { return { id: p.id, label: p.prompt_text }; }),
+      save: function (body) { return apiFetch(path, { method: 'PATCH', body: body }); }, remove: function () { return apiFetch(path, { method: 'DELETE' }); },
+    });
+  }
+
   function renderOwnMeasures(topicId, detail) {
     var allRows = changeRowsForTable(topicId, detail);
     if (!allRows.length) return null;
@@ -17969,6 +17988,7 @@
         rs.textContent = 'Grund: ' + ch.status_reason;
         tText.appendChild(rs);
       }
+      if (window.CvzOwnEntryEdit && !r.isPlan && !r.isLegacy) tText.appendChild(ownEntryActions(topicId, detail, ch));
 
       var tSt = td('cvz-changes-cell-status');
       if (statusAvailable && !r.isPlan && !r.isLegacy) {
