@@ -4039,15 +4039,15 @@
     var sec_goal = secNo.goal ? renderReportSection(secNo.goal, 'Ziel der Strategie', [renderGoalOverview(result, session)]) : null;
     // Executive Summary und Ausgangslage oben in einem Abschnitt, beide eingeklappt (Lako 03.12.2026). Warnungen zum Produktprofil bleiben sichtbar.
     var sec_summary = renderReportSection(secNo.summary, 'Zusammenfassung', [el('details', { class: 'cvz-cs-expand cvz-cs-summary-fold' }, [el('summary', {}, ['Executive Summary']), el('div', { class: 'cvz-cs-executive-summary' }, [renderProse(result.executive_summary)]), renderTrafficBlock(result)]), el('details', { class: 'cvz-cs-expand cvz-cs-summary-fold' }, [el('summary', {}, ['Ausgangslage']), renderTrackerSourceNote(session), renderProse(result.ausgangslage), renderProfileBox(result)]), renderProfileWarnings(result)]);
-    var sec_roadmap = renderReportSection(secNo.roadmap, 'Maßnahmen', [renderRoadmapSection(result.roadmap, result)]);
-    var sec_cluster = renderReportSection(secNo.cluster, 'Content-Plan: Seiten, Content-Flow und was ihr bauen müsst', [window.CVZ_CS_BUILD ? window.CVZ_CS_BUILD.summary(buildDeps({ sessionId: sessionId })) : null].concat(buildContentPlanChildren(sessionId, result, session)).filter(Boolean));
+    var plan = window.CVZ_CS_PLAN && window.CVZ_CS_PLAN.active(result), sec_roadmap = plan ? null : renderReportSection(secNo.roadmap, 'Maßnahmen', [renderRoadmapSection(result.roadmap, result)]); // SPEC-076: mit Plan ein Abschnitt
+    var planKids = [window.CVZ_CS_BUILD ? window.CVZ_CS_BUILD.summary(buildDeps({ sessionId: sessionId })) : null].concat(buildContentPlanChildren(sessionId, result, session)).filter(Boolean), sec_cluster = renderReportSection(secNo.cluster, plan ? 'Dein Plan' : 'Content-Plan: Seiten, Content-Flow und was ihr bauen müsst', plan ? window.CVZ_CS_PLAN.enhance(planKids, { el: el, result: result, openPageCard: openPageCard }) : planKids);
     var sec_touchpoints = secNo.touchpoints ? renderReportSection(secNo.touchpoints, 'Touchpoint-Plan: wie Interessenten zu den Zwischenschritten kommen', [renderTouchpointSection(sessionId, result, session)]) : null;
     var sec_geo = renderReportSection(secNo.geo, 'Sichtbarkeit: Google und KI-Antworten', renderVisibilityOverview(result, session)); // GEÄNDERT: SEO und GEO zusammen, Ist-Zustand integriert
     var sec_validation = renderReportSection(secNo.validation, 'Themen-Check', [renderTopicValidationSection(result.topic_validation, result.seed_topic)]);
     wrap.appendChild(el('p', { class: 'cvz-cs-group-label' }, ['Überblick']));
     if (sec_goal) wrap.appendChild(sec_goal);
     wrap.appendChild(sec_summary);
-    wrap.appendChild(sec_roadmap);
+    if (sec_roadmap) wrap.appendChild(sec_roadmap);
     wrap.appendChild(el('p', { class: 'cvz-cs-group-label' }, ['Plan']));
     wrap.appendChild(sec_cluster);
     if (sec_touchpoints) wrap.appendChild(sec_touchpoints);
@@ -4100,8 +4100,8 @@
     REPORT_NAV_BASE.forEach(function (item) {
       if (item.optional && item.key === 'touchpoints' && !hasTouchpointSection(result, session)) return;
       if (item.optional && item.key === 'goal' && !computeGoalOverview(result, [])) return;
-      n++;
-      out.push({ key: item.key, n: n, label: item.label });
+      var plan = window.CVZ_CS_PLAN && window.CVZ_CS_PLAN.active(result); if (plan && item.key === 'roadmap') return;
+      out.push({ key: item.key, n: ++n, label: plan && item.key === 'cluster' ? 'Dein Plan' : item.label });
     });
     return out;
   }
@@ -6038,7 +6038,7 @@
     var root = state.root || document;
     var target = ref === -1 ? root.querySelector('.cvz-cs-conversion-card') : root.querySelector('details.cvz-cs-page-acc[data-ref="' + ref + '"]');
     if (!target) return;
-    if (target.tagName === 'DETAILS') target.open = true;
+    if (target.tagName === 'DETAILS') target.open = true; if (window.CVZ_CS_PLAN) window.CVZ_CS_PLAN.reveal(target);
     var phaseGroup = target.closest ? target.closest('.cvz-cs-phase-group') : null;
     if (phaseGroup) phaseGroup.style.display = '';
     target.style.display = '';
