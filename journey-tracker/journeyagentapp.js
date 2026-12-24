@@ -17741,9 +17741,6 @@
   // ─── AKTIONSPLAN ──────────────────────────────────────────────────────────
   // Strukturierte Aktions-Karten: Situation / Was rankt & wird zitiert / Empfehlung.
   // Priorisiert nach Impact; near-miss Keywords mit URL, Position und SERP-Kontext.
-  // NEU (16.09.2026): Aktionsplan-Tab liest jetzt detail.action_plan statt
-  // detail.opportunities + detail.content_ideas. Claude generiert die Items
-  // phasengerecht mit typisierten Evidence-Bloecken.
   // =========================================================================
   // NEU (15.11.2026): Stati und Kommentare für Maßnahmen (Maßnahmenplan und eigene Einträge).
   // Backend: action_item_status.py, POST /topics/{id}/action-items/status, .../comments,
@@ -17941,6 +17938,13 @@
       wrap.appendChild(box);
     }
     return wrap;
+  }
+
+  // Seite zur Maßnahme (action-page.js). Ohne das Skript bleibt die Maßnahme wie bisher.
+  function appendActionPage(parent, item, detail, readOnly) {
+    if (window.CvzActionPage) window.CvzActionPage.append(parent, {
+      topicId: state.activeTopicId, ref: planItemRef(item, item._origIdx), index: item._origIdx, item: item,
+      domain: (detail.topic || {}).own_domain, activity: actionActivity(state.activeTopicId), readOnly: readOnly, apiFetch: apiFetch });
   }
 
   async function submitActionComment(topicId, ref) {
@@ -18266,7 +18270,7 @@
 
     var ap = detail.action_plan || {};
     var items = ap.items || [];
-    // NEU (17.09.2026): erledigte Items: Array mit 0-basierten Original-Indizes
+    // Erledigte Maßnahmen als 0-basierte Original-Indizes
     var completedIndices = ap.completed_item_indices || [];
 
     // ----- Empty / waiting state -----
@@ -18378,8 +18382,7 @@
       var itemsWithIdx = items.map(function(item, idx) {
         return Object.assign({}, item, { _origIdx: idx });
       });
-      // GEÄNDERT (21.10.2026): Erledigte stehen nicht mehr ausgegraut zwischen den
-      // offenen, sondern im eigenen Abschnitt darunter (renderDoneActionItems).
+      // Erledigte stehen im eigenen Abschnitt darunter (renderDoneActionItems).
       var doneItems = itemsWithIdx.filter(function (it) { return completedIndices.indexOf(it._origIdx) !== -1; });
       itemsWithIdx = itemsWithIdx.filter(function (it) { return completedIndices.indexOf(it._origIdx) === -1; });
       // NEU (15.11.2026): Status je Maßnahme. Verworfene stehen in einem eigenen Abschnitt darunter.
@@ -18431,7 +18434,6 @@
         phList.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
 
         phItems.forEach(function (item, cardIdx) {
-          // NEU (17.09.2026): Erledigt-Status prüfen
           var origIdx    = item._origIdx;
           var isCompleted = completedIndices.indexOf(origIdx) !== -1;
 
@@ -18466,12 +18468,10 @@
           catSp.textContent = catLabel;
           hdr.appendChild(catSp);
 
-          // NEU (17.09.2026): Erledigt-Toggle: rechts im Header
           var spacer = document.createElement('span');
           spacer.style.cssText = 'flex:1;';
           hdr.appendChild(spacer);
 
-          // GEÄNDERT (15.11.2026): Status-Auswahl statt "Als erledigt markieren"
           var coNote = item.carried_over ? { text: 'Aus dem letzten Plan', title: 'Diese Maßnahme war in Arbeit oder zurückgestellt und bleibt deshalb im neuen Plan.' } : null;
           if (coNote) { var coBadge = document.createElement('span'); coBadge.className = 'cvz-am-badge'; coBadge.textContent = coNote.text; coBadge.title = coNote.title; hdr.appendChild(coBadge); }
           var stOpts = {
@@ -18496,9 +18496,7 @@
             body.appendChild(titleEl);
           }
 
-          // NEU (02.10.2026): Worauf die Maßnahme beruht (Handlungsfeld,
-          // Content-Lücke). Diese Befunde standen früher als eigene Listen im
-          // Situation- und Journey-Tab, jetzt nur noch hier.
+          // Worauf die Maßnahme beruht (Handlungsfeld, Content-Lücke)
           if (item.sources && item.sources.length) {
             var srcWrap = document.createElement('div');
             srcWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:-6px;';
@@ -18636,7 +18634,9 @@
           var dataTable = _buildSupportingDataTable(catKey, item.phase || 'alle_phasen', detail, item);
           if (dataTable) body.appendChild(dataTable);
 
-          // ---- EMPFEHLUNG. NEU (17.09.2026): durchgestrichen wenn erledigt ----
+          appendActionPage(body, item, detail, isCompleted);
+
+          // ---- EMPFEHLUNG, durchgestrichen wenn erledigt ----
           if (item.recommendation) {
             var recDiv = document.createElement('div');
             recDiv.style.cssText = 'background:rgba(79,209,197,.1);border-left:3px solid #4fd1c5;border-radius:0;padding:10px 12px;';
@@ -18671,13 +18671,11 @@
           renderBody: function (li) { return li.card; } }));
       }
 
-      if (discardedItems.length) wrap.appendChild(renderDiscardedActionItems(discardedItems));
+      if (discardedItems.length) wrap.appendChild(renderDiscardedActionItems(discardedItems, detail));
       if (doneItems.length) wrap.appendChild(renderDoneActionItems(doneItems, detail));
     }
 
-    // NEU (20.09.2026): Mögliche Ziele für Bewertungen und Digital PR
-    // (outreach_targets.py), war bisher nur als Funktion vorhanden, wurde
-    // aber in keinem Tab tatsächlich angezeigt.
+    // Mögliche Ziele für Bewertungen und Digital PR (outreach_targets.py)
     var outreachSection = renderOutreachTargetsSection(detail);
     if (outreachSection) wrap.appendChild(outreachSection);
 
@@ -18797,6 +18795,7 @@
       }
       row.appendChild(undo);
       section.appendChild(row);
+      appendActionPage(section, item, detail, true);
       var doneComments = renderActionComments(state.activeTopicId, planItemRef(item, item._origIdx));
       if (doneComments) section.appendChild(doneComments);
     });
@@ -18805,7 +18804,7 @@
 
   // NEU (15.11.2026): verworfene Plan-Maßnahmen mit Grund, aufklappbar. Der nächste Monatsplan
   // schlägt sie nicht erneut vor (Backend action_plan.generate_action_plan).
-  function renderDiscardedActionItems(items) {
+  function renderDiscardedActionItems(items, detail) {
     var topicId = state.activeTopicId;
     var states = actionActivity(topicId).states || {};
     var det = document.createElement('details');
@@ -18833,6 +18832,7 @@
       meta.textContent = 'Grund: ' + (st.reason || 'nicht angegeben') +
         (st.updated_by_name ? ' (' + st.updated_by_name + (st.updated_at ? ', ' + formatShortDate(st.updated_at) : '') + ')' : '');
       left.appendChild(meta);
+      appendActionPage(left, item, detail, true);
       row.appendChild(left);
       row.appendChild(renderActionStatusControl(topicId, {
         ref: ref, status: 'verworfen', kind: 'plan', available: true,
