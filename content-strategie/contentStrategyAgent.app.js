@@ -5,10 +5,10 @@
     apiBaseUrl: 'https://YOUR-API-DOMAIN.example',
     containerId: 'cvz-content-strategy-agent',
     settingsUrl: '/member/einstellungen#integrationen',
-    landingpageAssistantUrl: '/member/landingpage-assistant',
+    landingpageAssistantUrl: '/member/aufbau',
     // NEU: Aufbau-Tool für Pillar Pages. Standard ist derselbe Assistent mit page_type=pillar (die API kennt den Seitentyp "pillar").
     // Liegt das Pillar-Tool unter einer eigenen Adresse, hier per window.CVZ_CONTENT_STRATEGY_CONFIG überschreiben.
-    pillarAssistantUrl: '/member/landingpage-assistant',
+    pillarAssistantUrl: '/member/aufbau',
     pollIntervalMs: 3000,
     pollTimeoutMs: 42 * 60 * 1000, // muss über BACKGROUND_TURN_TIMEOUT_MS (40 Min) im Backend liegen
     chatPollIntervalMs: 1500,
