@@ -10,6 +10,8 @@
  * - warum es keine Veränderung zur vorherigen Prüfung gibt (Felder comparison_note und source_use_changed)
  * - warum Änderungen an der Website bei Antworten ohne Quelle später wirken (Feld answers_without_source)
  * - wie viele Bereiche geprüft sind, wenn Antworten fehlen (Felder engines_incomplete, checked_dimensions)
+ * Dazu ein kurzer Zustand hinter der Zahl in der Übersicht ("Gemini 23 % (teils ohne Quelle)"), weil die Hinweise dort
+ * eingeklappt sind und die Zahl sonst wie gesichertes Wissen wirkt.
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/knowledge-mode.js"></script>
@@ -115,5 +117,20 @@
     return all;
   }
 
-  window.CVZKnowledgeMode = { unsourced: unsourced, unsourcedHtml: unsourcedHtml, comparisonNote: comparisonNote };
+  // Zusatz hinter der Abdeckung eines KI-Systems in der Übersicht, zum Beispiel " (teils ohne Quelle)", sonst ''.
+  function coverageSuffix(check, engine) {
+    if (!check || typeof check !== 'object') return '';
+    var name = engineNames([engine])[0], states = [];
+    var checked = check.checked_dimensions && check.checked_dimensions[engine];
+    if (name && engineNames(check.engines_incomplete).indexOf(name) !== -1 && Array.isArray(checked) &&
+        typeof check.dimension_count === 'number' && checked.length < check.dimension_count) {
+      states.push(checked.length + ' von ' + check.dimension_count + ' geprüft');
+    }
+    if (name && engineNames(check.answers_without_source).indexOf(name) !== -1) states.push('teils ohne Quelle');
+    return states.length ? ' (' + states.join(', ') + ')' : '';
+  }
+
+  window.CVZKnowledgeMode = {
+    unsourced: unsourced, unsourcedHtml: unsourcedHtml, comparisonNote: comparisonNote, coverageSuffix: coverageSuffix
+  };
 })();

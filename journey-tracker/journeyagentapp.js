@@ -14961,9 +14961,9 @@
     var k = detail.ai_knowledge;
     if (!k) return null;
     var cov = k.coverage || {};
-    var parts = [];
-    if (cov.chatgpt != null) parts.push('ChatGPT ' + cov.chatgpt + ' %');
-    if (cov.gemini != null) parts.push('Gemini ' + cov.gemini + ' %');
+    var parts = [], km = window.CVZKnowledgeMode, covState = function (e) { return km && km.coverageSuffix ? km.coverageSuffix(k, e) : ''; };
+    if (cov.chatgpt != null) parts.push('ChatGPT ' + cov.chatgpt + ' %' + covState('chatgpt'));
+    if (cov.gemini != null) parts.push('Gemini ' + cov.gemini + ' %' + covState('gemini'));
     var toCheck = (k.wrong_or_outdated || []).length;
     var groups = knowledgeGroupStats(k.dimensions);
 
