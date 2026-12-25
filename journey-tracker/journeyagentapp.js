@@ -2585,6 +2585,7 @@
       if (!scrollTarget && scrollTab) {
         state.activeSubTab = normalizeTabId(scrollTab);
         updateUrlParams({ cvz_tab: state.activeSubTab, cvz_view: null });
+        if (state.activeView === 'topic-detail') loadTabData(state.activeTopicId);
         render();
         scrollTarget = document.getElementById(scrollId);
       }
@@ -2603,27 +2604,8 @@
       var newTab = normalizeTabId(tabBtn.getAttribute('data-cvz-tab'));
       state.activeSubTab = newTab;
       updateUrlParams({ cvz_tab: newTab, cvz_view: newTab === 'daten' ? state.activeDataView : null });
-      if (newTab === 'daten' && state.activeDataView === 'fanout' && state.activeView === 'topic-detail') {
-        maybeLoadFanOut(state.activeTopicId);
-      }
-      if (newTab === 'daten' && state.activeDataView === 'quellen' && state.activeView === 'topic-detail') {
-        maybeLoadRetrieved(state.activeTopicId);
-      }
-      if (newTab === 'journey' && state.activeView === 'topic-detail') {
-        maybeLoadRetrieved(state.activeTopicId);
-      }
-      if ((newTab === 'situation' || newTab === 'daten' || newTab === 'journey' || newTab === 'wettbewerb') && state.activeView === 'topic-detail') {
-        maybeLoadBuyingCenter(state.activeTopicId);
-      }
-      if ((newTab === 'situation' || newTab === 'journey' || newTab === 'wettbewerb' || newTab === 'massnahmen') &&
-          state.activeView === 'topic-detail') {
-        maybeLoadDashboardData(state.activeTopicId);
-        maybeLoadContentChanges(state.activeTopicId);
-      }
-      // NEU (02.10.2026): Änderungen und Events stehen jetzt im Aktionsplan.
-      if (newTab === 'massnahmen' && state.activeView === 'topic-detail') {
-        maybeLoadContentChanges(state.activeTopicId);
-      }
+      // Nur loadTabData legt fest, was ein Tab braucht, damit Klick und direkter Aufruf dasselbe laden.
+      if (state.activeView === 'topic-detail') loadTabData(state.activeTopicId);
       // NEU (17.09.2026): Aktionsplan-Tab: Cache-Busting.
       // Re-fetch NUR wenn action_plan komplett fehlt ODER wenn noch keine Items vorhanden
       // UND generated_at ebenfalls fehlt (= Plan wurde noch nie generiert).
