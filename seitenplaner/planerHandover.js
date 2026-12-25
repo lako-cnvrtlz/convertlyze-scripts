@@ -14,7 +14,7 @@
   if (window.CVZ_PLANNER_HANDOVER) return;
 
   var KEY = 'cvz_planer_uebergabe';
-  var BUILDER = '/member/landingpage-assistant';
+  var BUILDER = '/member/aufbau';
   var OPTIONS_PATH = '/api/page-agent/form-options';
   var TYPES = { conversion: 'landingpage', pillar: 'pillar', ratgeber: 'ratgeber', vergleich: 'vergleich' };
   var PHASES = { erforschung: 'exploration', bewertung: 'evaluation', vergleich: 'comparison', entscheidung: 'decision' };

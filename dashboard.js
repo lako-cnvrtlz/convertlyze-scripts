@@ -189,7 +189,7 @@
     // TODO: echten Pfad eintragen, sobald die Chat-Seite unter convertlyze.com liegt.
     // WHY doppelt gepflegt: page-projects-embed.html hat dieselbe Konstante,
     // laueft aber als eigenstaendiges, unabhaengiges Script - beide manuell synchron halten.
-    NEW_LANDINGPAGE_URL: '/member/landingpage-assistant?new=1',
+    NEW_LANDINGPAGE_URL: '/member/aufbau?new=1',
     // NEU (v10): Tracker-Einstieg und Preisseiten-Anker fuer den Kontingent-Hinweis.
     // Die Anker (#pay-per-use, #tracker) muessen als ID auf der Preisseite existieren.
     TRACKER_URL:         '/member/customer-journey-tracker',
@@ -2021,7 +2021,7 @@
   // Bestaetigtes URL-Muster fuer ein bestehendes Aufbau-Projekt: Parameter
   // heisst 'project' (nicht 'project_id'), Wert ist die page_projects.id.
   function buildAufbauProjectUrl(projectId) {
-    return '/member/landingpage-assistant?project=' + encodeURIComponent(projectId);
+    return '/member/aufbau?project=' + encodeURIComponent(projectId);
   }
 
   // state.analysesData ist bereits geladen (siehe loadAndRenderAnalyses) - hier
