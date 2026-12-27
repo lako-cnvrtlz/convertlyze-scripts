@@ -339,6 +339,7 @@
       if (k.indexOf(topicId + '|') === 0) { delete state.retrievedCache[k]; delete state.retrievedErrors[k]; }
     });
     if (window.CvzOwnPagesView) CvzOwnPagesView.reset(topicId);
+    if (window.CvzLinkedPages) CvzLinkedPages.reset(topicId);
 
     // Auch die Domain-Übersicht (Opportunities über alle Themen) ist dann veraltet.
     var topic = getTopicById(topicId);
@@ -4786,6 +4787,10 @@
       if (!beforeEntry) {
         var pagesLine = renderPromptPagesLine(topicId, p, ps);
         if (pagesLine) text.appendChild(pagesLine);
+      }
+      // Fremde verlinkte Seiten, lädt erst beim Aufklappen (linked-pages.js).
+      if (ps.total && window.CvzLinkedPages) {
+        text.appendChild(CvzLinkedPages.box(topicId, p.id, { apiFetch: apiFetch, query: periodQuery(topicId), channel: activeChannel() }));
       }
       ul.appendChild(li);
     });
