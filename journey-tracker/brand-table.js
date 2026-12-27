@@ -1,24 +1,26 @@
 /**
- * Convertlyze - Top-Marken im gewählten Zeitraum (KI-Sichtbarkeits-Tracker, Tab Wettbewerb)
+ * Convertlyze - Markentabelle im Tab Wettbewerb (KI-Sichtbarkeits-Tracker)
  * https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/brand-table.js
  *
- * Zweck: Zeigt, welche Marken ChatGPT und Gemini nennen und verlinken. Die Zahlen kommen vom Server
- * (dashboard-data, journey_comparison.brand_table), das Skript zeichnet nur.
+ * Zweck: Eine Tabelle für beobachtete und nicht beobachtete Marken. Die Zahlen kommen vom Server, das Skript
+ * zeichnet nur. Beobachtete Marken und die eigene: aus brand_presence (alle Antworten). Nicht beobachtete:
+ * aus brand_table, erst wenn mindestens 90 % der Antworten darauf ausgewertet sind.
  *
  * Einbinden (Webflow, vor </body>, VOR dem Tracker-Skript journeyagentapp.js):
  * <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<Commit-Hash>/journey-tracker/brand-table.js"></script>
  *
- * Benötigte Webflow-Elemente: keine. Fehlt dieses Skript, fehlt nur die Tabelle.
+ * Benötigte Webflow-Elemente: keine.
  *
- * Schnittstelle: window.CvzBrandTable.render(brandTable, channel, makeTip) gibt ein Element zurück oder null.
- * channel: 'all', 'chat_gpt' oder 'gemini'. Alle Texte vom Server kommen als Text in die Seite.
+ * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct}) gibt ein Element zurück.
+ * data: journey_comparison.brand_table, slice: brand_presence-Ausschnitt {runs, brands}. Texte vom Server
+ * kommen als Text in die Seite.
  */
 (function () {
   'use strict';
   if (window._cvzBrandTableInit) return;
   window._cvzBrandTableInit = true;
 
-  var TIP = 'So viele Antworten nennen eine Marke oder verlinken ihre Seiten. Je Antwort zählt sie einmal.';
+  var MIN_COVERAGE = 0.9;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -27,69 +29,104 @@
     return node;
   }
 
-  function countCell(count, answers) {
-    return el('td', 'num', count + ' von ' + answers);
+  function countCell(rate, count, fmtPct) {
+    var td = el('td', 'num', fmtPct(rate || 0) + ' ');
+    td.appendChild(el('span', 'cnt', '(' + count + ')'));
+    return td;
   }
 
-  function render(brandTable, channel, makeTip) {
-    var failed = brandTable && brandTable.error;
-    var slice = brandTable && brandTable[channel || 'all'];
-    if (!slice && !failed) return null;
+  function favicon(domain) {
+    var img = el('img');
+    img.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(domain);
+    img.width = 16; img.height = 16; img.alt = '';
+    img.onerror = function () { this.style.visibility = 'hidden'; };
+    return img;
+  }
+
+  function watchedRows(slice, ownDomain) {
+    return (slice.brands || []).filter(function (b) { return b.own || b.present > 0; }).map(function (b) {
+      var name = b.own ? ownDomain : b.domain;
+      return { name: name, domain: name, own: b.own, watched: true, rate: b.rate, named: b.named, namedRate: b.named_rate,
+        linked: b.cited, linkedRate: b.cited_rate, share: b.share };
+    });
+  }
+
+  // Nicht beobachtete Marken zur Auswahl, oder der Grund, warum sie fehlen.
+  function otherRows(data, slice, channel, phase) {
+    if (data && data.error) {
+      return { rows: [], note: 'Die nicht beobachteten Marken sind gerade nicht verfügbar. Bitte lade die Seite in ein paar Minuten neu.' };
+    }
+    var table = data && data[channel];
+    var part = table && (phase === 'total' ? table : table.phases && table.phases[phase]);
+    if (!part || !part.others || !slice.runs) return { rows: [], note: '' };
+    if (part.answers / slice.runs < MIN_COVERAGE) {
+      return { rows: [], note: 'Weitere Marken erscheinen, sobald 90 % der Antworten darauf ausgewertet sind. Stand: ' +
+        part.answers + ' von ' + slice.runs + '.' };
+    }
+    var rate = function (n) { return part.answers ? n / part.answers * 100 : 0; };
+    return { note: '', rows: part.others.map(function (r) {
+      return { name: r.name, own: false, watched: false, rate: rate(r.present), named: r.named, namedRate: rate(r.named),
+        linked: r.linked, linkedRate: rate(r.linked), share: null };
+    }) };
+  }
+
+  function tableRow(row, maxRate, fmtPct) {
+    var tr = el('tr', row.own ? 'own' : '');
+    var name = el('td', 'name');
+    if (row.domain) name.appendChild(favicon(row.domain));
+    var label = el('span', '', row.name);
+    if (!row.watched) label.style.color = 'inherit';   // Gelb steht für beobachtete Wettbewerber
+    name.appendChild(label);
+    if (row.own) name.appendChild(el('span', 'cvz-sm-badge cvz-sm-badge-own', 'Ihr'));
+    else if (!row.watched) {
+      var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
+      badge.style.color = 'var(--cvz-text-muted)';
+      name.appendChild(badge);
+    }
+    tr.appendChild(name);
+    var presence = el('td');
+    var bar = el('span', 'cvz-presence-bar');
+    var fill = el('i');
+    fill.style.width = ((row.rate || 0) / maxRate * 100).toFixed(1) + '%';
+    bar.appendChild(fill);
+    presence.appendChild(bar);
+    presence.appendChild(el('b', '', fmtPct(row.rate || 0)));
+    tr.appendChild(presence);
+    tr.appendChild(countCell(row.namedRate, row.named, fmtPct));
+    tr.appendChild(countCell(row.linkedRate, row.linked, fmtPct));
+    tr.appendChild(el('td', 'num cnt', row.share == null ? '–' : fmtPct(row.share)));
+    return tr;
+  }
+
+  function render(opts) {
+    var slice = opts.slice || { runs: 0, brands: [] };
+    var fmtPct = opts.fmtPct;
+    var others = otherRows(opts.data, slice, opts.channel || 'all', opts.phase || 'total');
+    var rows = watchedRows(slice, opts.ownDomain).concat(others.rows).sort(function (a, b) { return (b.rate || 0) - (a.rate || 0); });
+    var maxRate = Math.max.apply(null, rows.map(function (r) { return r.rate || 0; }).concat([1]));
+
     var box = el('div', 'cvz-brand-table');
-    box.style.marginTop = '18px';
-    var heading = el('p', 'cvz-section-label', 'Marken in den Antworten');
-    heading.style.cssText = 'display:flex;align-items:center;';
-    if (makeTip) heading.appendChild(makeTip(TIP));
-    box.appendChild(heading);
-
-    if (failed) {
-      box.appendChild(el('p', 'cvz-card-placeholder-text', 'Marken-Tabelle gerade nicht verfügbar. Bitte lade die Seite in ein paar Minuten neu.'));
-      return box;
-    }
-
-    if (!slice.answers) {
-      box.appendChild(el('p', 'cvz-card-placeholder-text', 'Noch keine ausgewerteten Antworten. Die Markenerkennung läuft mit dem nächsten Tageslauf.'));
-      return box;
-    }
-
     var table = el('table', 'cvz-presence-table');
-    table.style.minWidth = '0';   // drei Spalten passen auch auf 375 px
     var head = el('tr');
-    ['Marke', 'genannt', 'verlinkt'].forEach(function (label, i) {
-      var th = el('th', i ? 'num' : '', label);
+    ['Marke', 'Präsenz', 'genannt', 'als Quelle verlinkt', 'Anteil unter den beobachteten Wettbewerbern'].forEach(function (label, i) {
+      var th = el('th', i > 1 ? 'num' : '', label);
       th.setAttribute('scope', 'col');
       head.appendChild(th);
     });
     var thead = el('thead');
     thead.appendChild(head);
     table.appendChild(thead);
-
     var body = el('tbody');
-    var unwatched = false;
-    slice.rows.forEach(function (row) {
-      var tr = el('tr', row.own ? 'own' : '');
-      var name = el('td', 'name');
-      name.style.cssText = 'white-space:normal;flex-wrap:wrap;';
-      name.appendChild(el('span', '', row.name));
-      if (row.own) name.appendChild(el('span', 'cvz-sm-badge cvz-sm-badge-own', 'Ihr'));
-      else if (!row.watched) {
-        unwatched = true;
-        var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
-        badge.style.color = 'var(--cvz-text-muted)';
-        name.appendChild(badge);
-      }
-      tr.appendChild(name);
-      tr.appendChild(countCell(row.named, slice.answers));
-      tr.appendChild(countCell(row.linked, slice.answers));
-      body.appendChild(tr);
-    });
+    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct)); });
     table.appendChild(body);
     var wrap = el('div', 'cvz-presence-table-wrap');
     wrap.appendChild(table);
     box.appendChild(wrap);
 
-    box.appendChild(el('p', 'cvz-chart-caption', 'Ausgewertet: ' + slice.answers + (slice.answers === 1 ? ' Antwort' : ' Antworten') + ' im Zeitraum.' +
-      (unwatched ? ' Nicht beobachtete Marken könnt ihr unter „Beobachtete Wettbewerber“ ergänzen.' : '')));
+    var absent = (slice.brands || []).filter(function (b) { return !b.own && !b.present; }).map(function (b) { return b.domain; });
+    if (absent.length) box.appendChild(el('p', 'cvz-chart-caption', absent.join(', ') + (absent.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor.'));
+    if (others.note) box.appendChild(el('p', 'cvz-chart-caption', others.note));
+    else if (others.rows.length) box.appendChild(el('p', 'cvz-chart-caption', 'Nicht beobachtete Marken könnt ihr unter „Beobachtete Wettbewerber“ ergänzen.'));
     return box;
   }
 
