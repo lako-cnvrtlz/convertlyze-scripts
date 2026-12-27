@@ -27,15 +27,6 @@
   function injectStyles() {
     if (document.getElementById('cvz-cs-styles')) return;
 
-    // Syne + Geist von Google Fonts (Geist ist seit 2024 dort verfügbar)
-    if (!document.getElementById('cvz-cs-fonts')) {
-      var fontLink = document.createElement('link');
-      fontLink.id = 'cvz-cs-fonts';
-      fontLink.rel = 'stylesheet';
-      fontLink.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Syne:wght@500;600;700;800&display=swap';
-      document.head.appendChild(fontLink);
-    }
-
     var css = [
       /* ---- Reset & Tokens (DARK THEME) ---- */
       /* Webflow-Wrapper-Reset: Elternelement des Embeds bekommt keine runden Ecken */
