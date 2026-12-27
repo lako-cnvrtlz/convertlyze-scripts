@@ -32,14 +32,20 @@
   }
 
   function render(brandTable, channel, makeTip) {
+    var failed = brandTable && brandTable.error;
     var slice = brandTable && brandTable[channel || 'all'];
-    if (!slice) return null;
+    if (!slice && !failed) return null;
     var box = el('div', 'cvz-brand-table');
     box.style.marginTop = '18px';
     var heading = el('p', 'cvz-section-label', 'Marken in den Antworten');
     heading.style.cssText = 'display:flex;align-items:center;';
     if (makeTip) heading.appendChild(makeTip(TIP));
     box.appendChild(heading);
+
+    if (failed) {
+      box.appendChild(el('p', 'cvz-card-placeholder-text', 'Marken-Tabelle gerade nicht verfügbar. Bitte lade die Seite in ein paar Minuten neu.'));
+      return box;
+    }
 
     if (!slice.answers) {
       box.appendChild(el('p', 'cvz-card-placeholder-text', 'Noch keine ausgewerteten Antworten. Die Markenerkennung läuft mit dem nächsten Tageslauf.'));
