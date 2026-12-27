@@ -800,13 +800,6 @@
       }
     `;
     document.head.appendChild(s);
-    if (!document.getElementById('cvz-bsp-fonts')) {
-      const fl = document.createElement('link');
-      fl.id = 'cvz-bsp-fonts';
-      fl.rel = 'stylesheet';
-      fl.href = 'https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Geist:wght@300..900&display=swap';
-      document.head.appendChild(fl);
-    }
   }
 
   // ── Design System Helpers ───────────────────────────────────────────────────
