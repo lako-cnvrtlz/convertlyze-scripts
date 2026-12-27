@@ -1,404 +1,290 @@
 /**
- * Convertlyze – Statische Beispielanalyse v2 (echte Analyse, anonymisiert)
- * Grundlage: realer Analyselauf, Document-Intelligence/IDP-Anbieter (DACH, SaaS Self-Service)
- * Anonymisiert: Produktname, Wettbewerber-Referenz und identifizierende Badges entfernt/generalisiert.
+ * Convertlyze: statische Beispielanalyse
  *
- * Einbindung (GitHub + jsdelivr):
- *   <script src="https://cdn.jsdelivr.net/gh/USER/REPO@main/beispielanalyse.js"></script>
+ * Zweck: zeigt ohne Login, wie eine Analyse aussieht. Grundlage ist ein echter Analyselauf, anonymisiert und an den
+ * heutigen Aufbau angepasst. Die gezeigte Landingpage (analyse/beispiel-seite.jpg) ist nachgebaut und fiktiv.
  *
- * v2: Optik und Verhalten wie report.js v9
- *   - Deep-Dive-Kategorien sind aufklappbar (Name, Kurzinfo, Teaser, Score). Empfehlungen
- *     in einer geöffneten Kategorie bleiben sichtbar, "Stärken" ist eingeklappt,
- *     Roadmap-Gruppen sind aufklappbar ("Sofort umsetzen" offen), Button "Alle aufklappen".
- *   - Schweregrade auf Deutsch (Kritisch / Hoch / Mittel), Badges neutral, Farbe nur im linken Strich.
- *   - Glühbirnen-Icon entfernt, stattdessen Label "Lösung".
- *   - Alles eckig (border-radius 0).
- *   - Navigation, Mobile-Overflow-Fixes und "Nicht im Gesamt-Score"-Block wie im echten Report.
- *   - Der Render-Code ist bewusst 1:1 aus report.js. Nur die Datenquelle ist statisch (DATA unten).
+ * Einbindung: <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@<commit>/beispielanalyse.js"></script>
+ * Lädt selbst aus demselben Commit nach: analyse/ki-crawler-zugriff.js, analyse/ai-readiness-kriterien.js,
+ * analyse/beispiel-seitenansicht.js. In Webflow ist deshalb nur dieser eine Hash zu tauschen.
+ *
+ * Benötigte Webflow-Elemente: .section-hero-info, .section-executive-summary, .section-deep-dive-*, .section-roadmap,
+ * .section-ki-agent-btn
+ *
+ * Der Render-Code entspricht report.js. Nur die Datenquelle ist statisch (DATA unten).
  */
 
 (function () {
   'use strict';
+  if (window._cvlyBeispielInit) return;
+  window._cvlyBeispielInit = true;
+
+  // Basisadresse dieses Scripts, damit die Zusatzdateien aus demselben Commit kommen
+  var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
+  var ADDONS = ['analyse/ki-crawler-zugriff.js', 'analyse/ai-readiness-kriterien.js', 'analyse/beispiel-seitenansicht.js'];
 
   var DATA = {
-
-  keyword:         'Intelligente Dokumentenverarbeitung',
-  url:             'demo-idp.example/dokumentenverarbeitung',
-  target_audience: 'Sachbearbeiter:innen und Teamleads in Fachabteilungen (Buchhaltung, Vertrieb, Verwaltung) bei KMU ohne eigene IT-Abteilung',
-  conversion_goal: 'Kostenlose Testversion (Trial)',
-  industry:        'Document Intelligence / Intelligente Dokumentenverarbeitung',
-  business_type:   'SaaS / Self-Service',
-  search_intent:   'Informational mit Commercial-Anteil',
-  created_at:      '26.07.2026, 20:42',
-
-  overall_score:       5.8,
-  hero_score:          6.5,
-  content_score:       5.5,
-  zielgruppe_score:    5.0,
-  conversion_score:    5.5,
-  struktur_score:      6.5,
-  search_intent_score: 5.5,
-  wettbewerb_score:    6.2,
-  performance_score:   6.8,
-  ai_readiness_score:  5.1,
-
-  industry_fit_summary: 'Die Landingpage erfüllt grundlegende Standards im Bereich Intelligent Document Processing (IDP) teilweise: Prozessdarstellung, Sicherheits- und Datenschutzsektion sowie FAQ-Bereich entsprechen Branchenerwartungen. Branchentypische Elemente wie konkrete Genauigkeitsangaben mit Quellennachweis, eine Integrations-Ökosystem-Übersicht und Use-Case-spezifische Beispiele fehlen jedoch. Der fehlende Nachweis von ISO 27001 oder vergleichbaren Sicherheitszertifizierungen ist für eine IDP-Lösung, die sensible Geschäftsdokumente verarbeitet, ein relevanter Branchen-Gap.',
-
-  dach_fit_summary: 'Positiv: DSGVO-Konformität, EU-Hosting und ein klares Datenschutzversprechen (kein KI-Training auf Kundendaten) sind prominent platziert und adressieren zentrale DACH-Bedenken direkt. Kritisch: Die Landingpage ist auf Englisch verfasst, obwohl die Zielgruppe explizit deutschsprachige KMU-Fachabteilungen sind – ein erheblicher kultureller Mismatch. Branchenspezifische Zertifizierungen wie ISO 27001 oder BSI-Grundschutz fehlen vollständig.',
-
-  exec_staerken: `<ul>
-    <li><strong>Zwei Einstiegswege mit klarer Aufgabenteilung:</strong> Ein Trial-Start als primärer Button und eine Demo-Buchung als sekundäre Option bedienen unterschiedliche Bedürfnisse mit eindeutiger visueller Hierarchie.</li>
-    <li><strong>Subheadline entkräftet die größten Einstiegshürden in einem Satz:</strong> Der Verzicht auf Einrichtung, IT-Projekt und Schulung spricht direkt die Kernbedenken von Fachabteilungen ohne IT-Abteilung an.</li>
-    <li><strong>Problemdarstellung trifft den Alltag der Zielgruppe punktgenau:</strong> Vier Problemkarten (manuelles Öffnen, Suchen, Copy-Paste, Berichtserstellung) beschreiben exakt die Tätigkeiten von Sachbearbeiter:innen.</li>
-    <li><strong>Datenschutz-Signale prominent und substanziell platziert:</strong> DSGVO-Konformität, EU-Hosting und ein Data Processing Agreement auf Anfrage sind nicht nur als Badges sichtbar, sondern in einer eigenen Sektion ausgeführt.</li>
-  </ul>`,
-
-  exec_schwaechen: `<ul>
-    <li><strong>Kein Social Proof vorhanden – der stärkste Vertrauensanker fehlt vollständig:</strong> Weder Kundenstimmen noch Logos oder eine einfache Nutzerzahl sind zu finden. Für Sachbearbeiter:innen in KMU ohne IT-Begleitung ist "Nutzen andere Unternehmen das schon?" kaufentscheidend.</li>
-    <li><strong>Die Hauptaussage im Hero ist zu abstrakt:</strong> Das Wertversprechen benennt eine Richtung, aber kein messbares Ergebnis. Die Zielgruppe wird zudem an keiner Stelle explizit benannt.</li>
-    <li><strong>Kein Hinweis auf Folgeprozess und Preismodell nach dem CTA-Klick:</strong> Weder ist erklärt, was nach dem Trial-Start passiert, noch existiert ein Preishinweis – Entscheider können intern nicht vorqualifizieren.</li>
-  </ul>`,
-
-  // ── HERO ──────────────────────────────────────────────────────────────────
-  hero_summary: 'Der Hero kommuniziert die Kernidee (Dokumente rein, strukturierte Daten raus) und senkt Einstiegshürden über die Subheadline. Die Dual-CTA-Strategie mit klarer visueller Hierarchie und ein Produktvideo sind solide Grundlagen. Größter Hebel: Die Primary Headline bleibt zu abstrakt – sie benennt keine messbare Größe. Zweiter Hebel: Die Zielgruppe ist im gesamten Hero nicht erkennbar, weder explizit noch durch situationsspezifische Sprache.',
-
-  hero_staerken: `<ul>
-    <li><strong>Dual-CTA-Strategie mit klarer visueller Hierarchie:</strong> Ein farbiger Solid-Button (Primary) und ein Outline-Button (Secondary) sind visuell klar unterscheidbar.</li>
-    <li><strong>Subheadline senkt Einstiegshürden:</strong> Der Verzicht auf Einrichtung, IT-Projekt und Schulung entkräftet drei konkrete Barrieren in einem Satz.</li>
-    <li><strong>Vertrauenssignale sofort sichtbar:</strong> DSGVO-Konformität und EU-Hosting sind als Eyebrow-Badges oberhalb der Headline platziert.</li>
-    <li><strong>Produktvideo im Hero:</strong> Ein autoplay-Video zeigt Dokumenten-Screenshots mit strukturierten Daten und macht die Kernfunktion greifbar, ohne Scrollen.</li>
-  </ul>`,
-
-  hero_prioritized: [
-    {
-      severity: 'critical',
-      problem: 'Die Primary Headline bleibt auf einem abstrakten Wertversprechen ohne messbares Ergebnis. Sachbearbeiter:innen und Teamleads können nicht einschätzen, wie viel Zeit sie sparen oder welche Fehler entfallen.',
-      loesung: 'Headline auf ein konkretes, messbares Ergebnis umschreiben, das die Zielgruppe sofort versteht, z.B. Zeitersparnis oder Wegfall manueller Abtipparbeit.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'critical',
-      problem: 'Die Zielgruppe wird im gesamten Hero weder explizit genannt noch durch situationsspezifische Sprache erkennbar. Der Text könnte für jedes Unternehmen jeder Größe gelten.',
-      loesung: 'Zielgruppe im Subheading oder als Eyebrow-Label konkretisieren, z.B. "Für Buchhaltung, Vertrieb und Verwaltung – ohne IT-Projekt".',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Der primäre CTA kommuniziert keinen Benefit und keine Risikoumkehr. Unklar ist, ob eine Kreditkarte oder IT-Einrichtung nötig ist.',
-      loesung: 'Risikoumkehr direkt unter dem CTA ergänzen, z.B. "Kostenlos starten – keine Kreditkarte, keine IT nötig".',
-      aufwand: 'gering',
-    },
-  ],
-
-  // ── CONTENT ───────────────────────────────────────────────────────────────
-  content_summary: 'Die Problemdarstellung ist stark und situationsspezifisch. Business-Impact-Kennzahlen und die Sicherheits-Section mit DSGVO-Fokus sind solide Grundlagen für die DACH-Zielgruppe. Größter Hebel: Kein Social Proof vorhanden. Zweiter Hebel: Nur funktionaler Nutzen kommuniziert, emotionale Bedenken der Zielgruppe werden nicht adressiert. Dritter Hebel: Kein Pricing sichtbar.',
-
-  content_staerken: `<ul>
-    <li><strong>Problem-Section mit konkreten Situationsbeschreibungen:</strong> Vier Problemkarten beschreiben exakt die Alltagssituationen von Sachbearbeiter:innen.</li>
-    <li><strong>Business Impact quantifiziert:</strong> Kennzahlen zu weniger manueller Dateneingabe, schnellerer Berichtserstellung und weniger Fehlern kommunizieren messbaren Nutzen.</li>
-    <li><strong>Onboarding-Klarheit durch 3-Schritt-Prozess:</strong> Ingest, Understand, Act mit konkreten Integrationsoptionen zeigt, wie der Einstieg funktioniert.</li>
-    <li><strong>FAQ mit kaufentscheidenden Fragen:</strong> Deckt Onboarding-Aufwand, technische Voraussetzungen, Genauigkeit und DSGVO ab.</li>
-  </ul>`,
-
-  content_prioritized: [
-    {
-      severity: 'critical',
-      problem: 'Kein Social Proof vorhanden – keine Kundenstimmen, Logos oder Nutzerzahlen. Für Fachabteilungen ohne IT-Begleitung ist Peer-Validierung besonders wichtig.',
-      loesung: 'Mindestens eine Kundenstimme mit Name, Funktion, Unternehmen und konkretem Ergebnis ergänzen. Auch eine einfache Nutzerzahl-Aussage schafft ersten sozialen Beweis.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Nur funktionaler Nutzen kommuniziert – emotionale Bedenken (Ersetzt das Tool meine Arbeit? Bin ich mit meinen Daten sicher?) werden nicht adressiert.',
-      loesung: 'Emotionale Ebene ergänzen, z.B. "Keine IT-Kenntnisse nötig – wenn du Excel bedienen kannst, kannst du die Software nutzen."',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Kein Return on Investment kommuniziert – Kennzahlen sind vorhanden, aber nicht in wirtschaftlichen Nutzen übersetzt. Teamleads müssen die Einführung intern rechtfertigen.',
-      loesung: 'Eine einfache ROI-Beispielrechnung ergänzen: Zeitersparnis pro Woche hochgerechnet auf den Monat.',
-      aufwand: 'gering',
-    },
-  ],
-
-  content_gaps: [],
-
-  // ── ZIELGRUPPE ──────────────────────────────────────────────────────────────
-  zielgruppe_summary: 'Die Problemdarstellung trifft die Alltagssituationen der Zielgruppe gut. Größter Hebel: Die "Wie es funktioniert"-Section widerspricht dem Versprechen "kein IT-Projekt" durch technische Begriffe (SDKs, API), das schreckt die primäre Zielgruppe ab. Zweiter Hebel: Die Zielgruppe wird nirgendwo explizit genannt. Dritter Hebel: Teamleads als Entscheider finden keine ROI-Argumentation.',
-
-  zielgruppe_staerken: `<ul>
-    <li><strong>Problemdarstellung trifft Alltagssituationen:</strong> Die vier Problemkarten beschreiben exakt die Tätigkeiten von Sachbearbeiter:innen – ohne dass die Zielgruppe explizit genannt wird, ist die Situation wiedererkennbar.</li>
-    <li><strong>Technische Barrieren explizit entkräftet:</strong> Der Verzicht auf Einrichtung und Schulung positioniert die Lösung als selbst einrichtbar für Fachabteilungen.</li>
-    <li><strong>Tonalität angemessen:</strong> Klare, direkte Sprache ohne übermäßigen Tech-Jargon.</li>
-  </ul>`,
-
-  zielgruppe_prioritized: [
-    {
-      severity: 'critical',
-      problem: 'Persona-Mismatch in der "Wie es funktioniert"-Section: Einstiegsmöglichkeiten werden mit technischen Begriffen (SDKs, API) beschrieben, die dem Versprechen "kein IT-Projekt" direkt widersprechen.',
-      loesung: 'Die Section in zwei Ebenen aufteilen: nicht-technische Einstiegswege (Upload, E-Mail-Postfach, Cloud-Speicher) in den Vordergrund stellen, technische Optionen als Zusatz kennzeichnen.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Zielgruppe wird auf der gesamten Seite nicht explizit adressiert – weder Abteilung noch Unternehmensgröße erscheinen im sichtbaren Content.',
-      loesung: 'Zielgruppe an mindestens zwei Stellen konkretisieren: im Hero als Eyebrow-Label und in der Problem-Section mit einem einleitenden Satz.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Buying Center nicht vollständig adressiert: Teamleads als Entscheider finden keine ROI-Argumentation zur internen Rechtfertigung.',
-      loesung: 'Eine kurze Kennzahl-Box ergänzen: "Dein Team spart X Stunden pro Woche – das entspricht Y Stunden pro Monat für wertschöpfende Aufgaben."',
-      aufwand: 'gering',
-    },
-  ],
-
-  // ── CONVERSION ──────────────────────────────────────────────────────────────
-  conversion_summary: 'Die Dual-CTA-Strategie mit unterschiedlichen Commitment-Leveln ist eine solide Grundlage. Größter Hebel: Kein Social Proof als Vertrauensanker vor dem Trial-CTA. Zweiter Hebel: Kein Risk-Reversal-Signal – unklar ob Kreditkarte oder Setup nötig sind. Dritter Hebel: Folgeprozess nach CTA-Klick nicht kommuniziert.',
-
-  conversion_staerken: `<ul>
-    <li><strong>Dual-CTA-Strategie mit unterschiedlichen Commitment-Leveln:</strong> Trial-Start und Demo-Buchung bedienen unterschiedliche Nutzerpräferenzen.</li>
-    <li><strong>CTA-Wiederholung konsistent:</strong> Beide CTAs erscheinen sowohl im Hero als auch im finalen CTA-Block.</li>
-    <li><strong>FAQ als Einwandbehandlung vor dem finalen CTA:</strong> Neun Fragen adressieren Unsicherheiten direkt am Entscheidungspunkt.</li>
-  </ul>`,
-
-  conversion_prioritized: [
-    {
-      severity: 'critical',
-      problem: 'Kein Social Proof als Vertrauensanker vor oder neben den CTAs – für Sachbearbeiter:innen und Teamleads ist "Nutzen andere Unternehmen das schon?" kaufentscheidend.',
-      loesung: 'Mindestens eine konkrete Kundenstimme direkt vor oder nach dem finalen CTA-Block platzieren. Alternativ eine einfache Nutzerzahl-Aussage als Micro-Copy.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Kein Risk-Reversal-Signal beim Trial-CTA – nicht kommuniziert, ob Kreditkarte oder IT-Einrichtung nötig ist.',
-      loesung: 'Micro-Copy direkt unter dem CTA ergänzen: "Kostenlos starten – keine Kreditkarte, keine IT-Einrichtung nötig."',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Kein Pricing sichtbar – Teamleads können die Lösung nicht intern vorqualifizieren, bevor sie einen Trial starten.',
-      loesung: 'Zumindest einen Hinweis auf das Preismodell ergänzen oder eine Pricing-Seite verlinken.',
-      aufwand: 'mittel',
-    },
-  ],
-
-  // ── STRUKTUR ──────────────────────────────────────────────────────────────
-  struktur_summary: 'Der logische Informationsfluss ist solide – Problem, Lösung, Vertrauen, Handlung folgen einer nachvollziehbaren Kauflogik. Größter Hebel: Die Agitate-Phase fehlt – das Problem wird benannt, aber keine Dringlichkeit erzeugt. Zweiter Hebel: Kein Social Proof im sofort sichtbaren Bereich. Dritter Hebel: Keine Anchor-Navigation trotz mehrerer Sektionen.',
-
-  struktur_staerken: `<ul>
-    <li><strong>Logischer Informationsfluss ohne kritische Verstöße:</strong> Hero, Problem, Lösung, Prozess, Business Impact, Sicherheit, FAQ und finaler CTA folgen einer nachvollziehbaren Kauflogik.</li>
-    <li><strong>FAQ als Einwandbehandlung direkt vor dem finalen CTA platziert:</strong> Letzte Unsicherheiten werden genau dort adressiert, wo die Entscheidung fällt.</li>
-    <li><strong>Scanbarkeit durch kurze Abschnitte:</strong> Problemkarten und Prozessschritte sind als eigenständige Einheiten strukturiert.</li>
-  </ul>`,
-
-  struktur_prioritized: [
-    {
-      severity: 'high',
-      problem: 'Die Agitate-Phase fehlt: Das Problem wird benannt, aber die Konsequenzen des Status quo werden nicht verstärkt.',
-      loesung: 'Nach den Problemkarten einen Agitations-Satz ergänzen, der die Konsequenz benennt, z.B. eine einfache Zeitrechnung pro Woche/Jahr.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Trust-Elemente im sofort sichtbaren Bereich sind schwach – Text-Badges vorhanden, aber kein Social Proof (Kundenzahlen, Logos) im Hero sichtbar.',
-      loesung: 'Eine einfache Kundenzahl oder ein kurzes Zitat direkt im Hero als Micro-Copy unter den CTAs ergänzen.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'medium',
-      problem: 'Keine Anchor-Navigation trotz mehrerer inhaltlicher Sektionen – Teamleads, die gezielt nach Pricing oder Security suchen, müssen linear scrollen.',
-      loesung: 'Eine einfache Anchor-Navigation oder Sprungmarken zu den wichtigsten Sektionen ergänzen.',
-      aufwand: 'mittel',
-    },
-  ],
-
-  // ── SEARCH INTENT ───────────────────────────────────────────────────────────
-  search_intent_bewertung: 'Das Keyword signalisiert primär Informationsabsicht – Nutzer wollen verstehen, was das Konzept bedeutet und ob es relevant ist. Die Problem-Section und die Prozess-Section bedienen diesen Bedarf teilweise. Es fehlen jedoch erklärende Inhalte für Erstinteressierte: Was unterscheidet die Lösung von einfacher OCR oder manuellen Prozessen? Der sekundäre Commercial Intent (Vergleich von Lösungen) wird ebenfalls nicht bedient.',
-
-  search_intent_prioritized: [
-    {
-      severity: 'high',
-      problem: 'Fehlende Erklärung des Grundkonzepts – Nutzer mit Informationsabsicht wollen verstehen, wie es sich von einfacher Texterkennung (OCR) oder manuellen Prozessen unterscheidet.',
-      loesung: 'Eine kurze Erklärungs-Section ergänzen: "Was ist intelligente Dokumentenverarbeitung?" mit einer verständlichen Definition für Nicht-IT-Nutzer.',
-      aufwand: 'mittel',
-    },
-    {
-      severity: 'high',
-      problem: 'Kein Differenzierungsmerkmal gegenüber alternativen Ansätzen – Nutzer, die Lösungen vergleichen, erhalten keine Orientierung, warum diese Lösung die bessere Wahl ist.',
-      loesung: 'Eine kurze Abgrenzungs-Section ergänzen, z.B. "Warum nicht einfach OCR?" mit zwei bis drei konkreten Unterschieden.',
-      aufwand: 'mittel',
-    },
-  ],
-
-  // ── DIFFERENZIERUNG / WETTBEWERB ─────────────────────────────────────────────
-  wettbewerb_summary: 'Differenzierung ist teilweise kommuniziert: Die Self-Service-Positionierung und Compliance-Badges sind klare Stärken gegenüber komplexeren Enterprise-Lösungen. Trust-Signal-Basis ist schwach – keine Kundennachweise mit messbaren Outcomes erkennbar, während ein Wettbewerber konkrete Unternehmensreferenzen und Branchenanwendungen zeigt. Kein einziger quantifizierter Outcome-Claim auf der Seite.',
-
-  wettbewerb_staerken: `<ul>
-    <li><strong>Klare Self-Service-Positionierung:</strong> Der Verzicht auf Einrichtung, IT-Projekt und Schulung ist ein direkter Vorteil gegenüber komplexeren Enterprise-Lösungen.</li>
-    <li><strong>Starke Compliance-Signale:</strong> DSGVO-Konformität, EU-Hosting und EU-AI-Act-Konformität sind als visuelle Badges prominent platziert.</li>
-    <li><strong>Dual-CTA-Strategie:</strong> Trial-Start und Demo-Buchung adressieren gleichzeitig selbstständige Evaluatoren und Entscheider mit Beratungsbedarf.</li>
-  </ul>`,
-
-  wettbewerb_prioritized: [
-    {
-      severity: 'critical',
-      problem: 'Fehlende Kundennachweise mit messbaren Outcomes – ein Wettbewerber zeigt konkrete Unternehmensreferenzen mit benannten Anwendungsfällen.',
-      loesung: 'Mindestens 2-3 Kundenstimmen mit konkreten Ergebnissen ergänzen. Alternativ einen benannten Referenzkunden als Mini-Case-Study einbinden.',
-      aufwand: 'mittel',
-    },
-    {
-      severity: 'critical',
-      problem: 'Value Proposition ohne messbare Outcomes – kein einziger Claim belegt den Nutzen mit einer konkreten Zahl.',
-      loesung: 'Mindestens einen messbaren Outcome-Claim in Hero oder Content ergänzen, z.B. Zeitersparnis pro Woche oder Verarbeitungsgeschwindigkeit.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Zielgruppe nicht explizit benannt – ein Wettbewerber adressiert explizit Branchen und Rollen, hier bleibt die Sprache generisch.',
-      loesung: '2-3 konkrete Zielgruppen-Segmente oder Branchen im Content benennen, z.B. als Use-Case-Kacheln.',
-      aufwand: 'gering',
-    },
-  ],
-
-  // ── PERFORMANCE ─────────────────────────────────────────────────────────────
-  performance_summary: 'Performance ist durchschnittlich auf Mobile, gut auf Desktop. Hauptursache: Ein Autoplay-Hero-Video und sein Thumbnail über externen Speicher dominieren das Transfergewicht und verlangsamen den mobilen Ladestart erheblich. Layout-Stabilität ist optimal, Server-Antwortzeit ausgezeichnet.',
-  performance_desktop: 'Desktop-Performance ist gut. LCP und FCP sind schnell, Layout-Stabilität optimal, Server-Antwortzeit ausgezeichnet. Das Hero-Video ist der größte Einzelfaktor im Transfergewicht, ein fetchpriority-Attribut fehlt.',
-  performance_mobile: 'Mobile Performance ist durchschnittlich. Kernmetriken deuten auf eine stark JavaScript-abhängige Renderingstrategie hin. Das Hero-Video wird als nativer Autoplay-Clip eingebunden und belastet den initialen Ladevorgang erheblich.',
-
-  performance_opportunities: [
-    {
-      severity: 'high',
-      problem: 'Hero-Video-Thumbnail über externen Speicher geladen – macht den Großteil des Transfergewichts aus, kritisch für den wahrgenommenen mobilen Ladestart.',
-      loesung: 'Thumbnail komprimieren und direkt im eigenen Hosting oder CDN bereitstellen.',
-      aufwand: 'mittel',
-    },
-    {
-      severity: 'high',
-      problem: 'Autoplay-Hero-Video erhöht das Transfergewicht erheblich, native MP4-Datei wird beim Seitenaufruf automatisch geladen.',
-      loesung: 'Video-Datei in ein modernes Format (WebM/AV1) konvertieren und komprimieren, alternativ Lazy Loading implementieren.',
-      aufwand: 'mittel',
-    },
-    {
-      severity: 'medium',
-      problem: 'Ungenutztes JavaScript vorhanden – verzögert Time to Interactive auf schwächeren Geräten.',
-      loesung: 'Nicht genutzte Plugins deaktivieren, Code-Splitting und Tree Shaking implementieren.',
-      aufwand: 'mittel',
-    },
-  ],
-
-  // ── AI READINESS ────────────────────────────────────────────────────────────
-  ai_bewertung: 'AI-Sichtbarkeit ist mittelmäßig. Non-Commodity-Gehalt ist gering – zentrale Claims sind generisch und könnten von jeder Wettbewerberseite stammen. Schema.org ist auf Basis-Typen beschränkt, FAQPage- und VideoObject-Schema fehlen trotz vorhandener FAQ-Sektion und Video. Die technische KI-Crawler-Sichtbarkeit ist mit einem Ratio von 0.92 gut.',
-
-  ai_staerken: `<ul>
-    <li><strong>KI-Crawler-Sichtbarkeit:</strong> Inhalt steht server-seitig bereit und ist für nicht-rendernde KI-Bots weitgehend erfassbar.</li>
-    <li><strong>Schema.org Basiskonfiguration:</strong> Organization und SoftwareApplication sind implementiert.</li>
-    <li><strong>FAQ-Sektion mit relevanten Entscheiderfragen:</strong> Deckt technische, datenschutzrechtliche und integrationsbezogene Sub-Intents ab.</li>
-  </ul>`,
-
-  ai_optimierungspotenziale: [
-    {
-      severity: 'critical',
-      problem: 'Non-Commodity-Gehalt fehlt – alle zentralen Claims sind generisch, kein Claim ist mit eigenen Daten oder konkreten Kundenfällen belegt.',
-      loesung: '2-3 konkrete Kundenfälle mit messbaren Ergebnissen ergänzen und generische Claims durch eigene Daten ersetzen.',
-      aufwand: 'mittel',
-    },
-    {
-      severity: 'high',
-      problem: 'FAQPage-Schema fehlt trotz vorhandener FAQ-Sektion – AI-Systeme können die Antworten nicht als strukturierte Fakten extrahieren.',
-      loesung: 'FAQPage-Schema via JSON-LD für alle Fragen und Antworten ergänzen.',
-      aufwand: 'gering',
-    },
-    {
-      severity: 'high',
-      problem: 'Produktdefinitionssatz nicht vollständig standalone-zitierbar – kein Satz beschreibt Produkt, Zielgruppe und messbaren Nutzen vollständig.',
-      loesung: 'Einen Definitionssatz ergänzen, der Produkt, Zielgruppe (Fachabteilungen ohne IT-Projekt) und Nutzen in einem Satz verbindet.',
-      aufwand: 'gering',
-    },
-  ],
-
-  // ── ROADMAP ───────────────────────────────────────────────────────────────
-  priority_matrix: {
-    sofort_umsetzen: [
-      {
-        category: 'Hero',
-        issue: 'Primary Headline auf ein konkretes, messbares Ergebnis umschreiben statt einer abstrakten Richtungsangabe.',
-        reasoning: 'Sachbearbeiter:innen und Teamleads müssen sofort verstehen, was sich für sie konkret ändert.',
-        impact: 'SEHR_HOCH',
-        effort: 'GERING',
-      },
-      {
-        category: 'Zielgruppe',
-        issue: 'Zielgruppe im Hero und in der Problem-Section explizit benennen (Abteilung, Unternehmensgröße).',
-        reasoning: 'Ohne explizite Nennung erkennt die Kernpersona nicht, dass die Lösung für sie gemacht ist.',
-        impact: 'SEHR_HOCH',
-        effort: 'GERING',
-      },
-      {
-        category: 'Content',
-        issue: 'Mindestens eine Kundenstimme mit Name, Unternehmen und konkretem Ergebnis ergänzen.',
-        reasoning: 'Social Proof ist für KMU-Entscheider ohne IT-Begleitung der wichtigste fehlende Vertrauensanker.',
-        impact: 'SEHR_HOCH',
-        effort: 'GERING',
-      },
+    "keyword": "Intelligente Dokumentenverarbeitung",
+    "url": "demo-idp.example/dokumentenverarbeitung",
+    "target_audience": "Sachbearbeiter:innen und Teamleads in Fachabteilungen (Buchhaltung, Vertrieb, Verwaltung) bei KMU ohne eigene IT-Abteilung",
+    "conversion_goal": "Kostenlose Testversion (Trial)",
+    "industry": "Document Intelligence / Intelligente Dokumentenverarbeitung",
+    "business_type": "SaaS / Self-Service",
+    "search_intent": "Informational mit Commercial-Anteil",
+    "created_at": "26.07.2026, 20:42",
+    "industry_fit_summary": "Die Landingpage erfüllt grundlegende Standards im Bereich Intelligent Document Processing (IDP) teilweise: Prozessdarstellung, Sicherheits- und Datenschutzsektion sowie FAQ-Bereich entsprechen Branchenerwartungen. Branchentypische Elemente wie konkrete Genauigkeitsangaben mit Quellennachweis, eine Integrations-Ökosystem-Übersicht und Use-Case-spezifische Beispiele fehlen jedoch. Der fehlende Nachweis von ISO 27001 oder vergleichbaren Sicherheitszertifizierungen ist für eine IDP-Lösung, die sensible Geschäftsdokumente verarbeitet, ein relevanter Branchen-Gap.",
+    "dach_fit_summary": "Positiv: DSGVO-Konformität, EU-Hosting und das Versprechen, Kundendokumente nicht für KI-Training zu nutzen, sind sichtbar und adressieren zentrale Bedenken im DACH-Raum direkt. Kritisch: Branchenübliche Nachweise wie ISO 27001 oder BSI-Grundschutz fehlen vollständig.",
+    "overall_score": 5.8,
+    "hero_score": 6.5,
+    "content_score": 5.5,
+    "zielgruppe_score": 5,
+    "conversion_score": 5.5,
+    "struktur_score": 6.5,
+    "search_intent_score": 5.5,
+    "wettbewerb_score": 6.2,
+    "performance_score": 6.8,
+    "ai_readiness_score": 5,
+    "exec_staerken": "<ul>\n<li><strong>Zwei Einstiegswege mit klarer Aufgabenteilung:</strong> Der Test ist der auffällige Hauptbutton, die Demo die ruhigere zweite Option.</li>\n<li><strong>Unterzeile senkt die größten Hürden in einem Satz:</strong> Der Verzicht auf Einrichtung, IT-Projekt und Schulung trifft die Sorgen von Fachabteilungen ohne IT.</li>\n<li><strong>Problemdarstellung nah am Alltag:</strong> Öffnen, Suchen, Abtippen und Berichten sind genau die Tätigkeiten der Zielgruppe.</li>\n<li><strong>Datenschutz sichtbar und ausgeführt:</strong> DSGVO und EU-Hosting stehen im Hero und in einem eigenen Abschnitt.</li>\n</ul>",
+    "exec_schwaechen": "<ul>\n<li><strong>Kein Social Proof:</strong> Weder Kundenstimmen noch Logos oder Nutzerzahlen. Wer ohne IT-Begleitung entscheidet, findet keinen Beleg, dass andere das Produkt schon nutzen.</li>\n<li><strong>Hauptaussage im Hero zu abstrakt:</strong> Die Überschrift nennt eine Richtung, aber kein Ergebnis.</li>\n<li><strong>Nächster Schritt und Preis bleiben offen:</strong> Unklar ist, was nach dem Klick passiert und was das Produkt kostet.</li>\n</ul>",
+    "hero_summary": "Der Hero erklärt die Kernidee und senkt Einstiegshürden in der Unterzeile. Zwei klar unterscheidbare Buttons und ein Produktvideo sind eine gute Grundlage. Größter Hebel ist die abstrakte Überschrift. Außerdem ist die Zielgruppe nicht erkennbar.",
+    "hero_staerken": "<ul>\n<li><strong>Klare Button-Hierarchie:</strong> Ein gefüllter und ein umrandeter Button sind sofort unterscheidbar.</li>\n<li><strong>Unterzeile senkt Hürden:</strong> Keine Einrichtung, kein IT-Projekt, keine Schulung.</li>\n<li><strong>Vertrauenssignale sofort sichtbar:</strong> DSGVO und EU-Hosting stehen über der Überschrift.</li>\n<li><strong>Produktvideo im Hero:</strong> Die Kernfunktion wird ohne Scrollen greifbar.</li>\n</ul>",
+    "hero_prioritized": [
+      {"severity":"critical","problem":"Die Überschrift \"Die Zukunft deiner Dokumente beginnt hier\" verspricht kein konkretes Ergebnis. Besucher erfahren nicht, welche Arbeit wegfällt.","loesung":"Die Überschrift auf das Ergebnis umschreiben, das die Zielgruppe sofort versteht: welche Handarbeit entfällt.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Die Zielgruppe ist im Hero weder genannt noch durch typische Begriffe ihres Alltags erkennbar. Der Text passt auf jedes Unternehmen.","loesung":"In der Unterzeile die Abteilungen und typischen Dokumente nennen, zum Beispiel Rechnungen in der Buchhaltung.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Der Hauptbutton nimmt kein Risiko. Unklar ist, ob für den Test eine Kreditkarte oder IT-Einrichtung nötig ist.","loesung":"Direkt unter dem Button ergänzen, was für den Test nicht nötig ist.","aufwand":"gering","marketing_actionable":true}
     ],
-    als_naechstes: [
-      {
-        category: 'Hero + Conversion',
-        issue: 'Risikoumkehr direkt unter dem primären CTA ergänzen (keine Kreditkarte, keine IT-Einrichtung).',
-        reasoning: 'Entkräftet die größten Bedenken genau dort, wo die Entscheidung fällt.',
-        impact: 'HOCH',
-        effort: 'GERING',
-      },
-      {
-        category: 'Content',
-        issue: 'Eine einfache ROI-Beispielrechnung ergänzen (Zeitersparnis pro Woche/Monat).',
-        reasoning: 'Teamleads müssen die Einführung intern rechtfertigen können.',
-        impact: 'HOCH',
-        effort: 'GERING',
-      },
-      {
-        category: 'Zielgruppe',
-        issue: '"Wie es funktioniert"-Section in eine nicht-technische und eine optionale technische Ebene aufteilen.',
-        reasoning: 'Technische Begriffe widersprechen dem Versprechen "kein IT-Projekt" und schrecken die Kernzielgruppe ab.',
-        impact: 'HOCH',
-        effort: 'GERING',
-      },
+    "content_summary": "Die Problemdarstellung ist stark, Datenschutz und FAQ sind gute Grundlagen. Es fehlen Kundenbelege, eine Antwort auf persönliche Bedenken und eine Rechnung zum wirtschaftlichen Nutzen.",
+    "content_staerken": "<ul>\n<li><strong>Problem-Abschnitt mit konkreten Situationen:</strong> Die Karten beschreiben den Alltag der Sachbearbeitung.</li>\n<li><strong>Einstieg in drei Schritten:</strong> Einlesen, Verstehen, Weitergeben zeigt den Ablauf.</li>\n<li><strong>FAQ mit kaufrelevanten Fragen:</strong> Aufwand, IT-Kenntnisse, Genauigkeit und DSGVO sind abgedeckt.</li>\n</ul>",
+    "content_prioritized": [
+      {"severity":"critical","problem":"Es gibt keine Kundenstimmen, Logos oder Nutzerzahlen. Fachabteilungen ohne IT-Begleitung orientieren sich besonders an anderen Anwendern.","loesung":"Mindestens eine Kundenstimme mit Name, Funktion, Unternehmen und konkretem Ergebnis ergänzen.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Die Seite spricht nur über Funktionen. Sorgen wie \"Ersetzt das meine Arbeit?\" bleiben unbeantwortet.","loesung":"Einen kurzen Absatz ergänzen, der sagt, welche Arbeit wegfällt und was die Person weiterhin selbst entscheidet.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Der Nutzen wird nicht in wirtschaftliche Begriffe übersetzt. Teamleads können die Einführung intern schwer begründen.","loesung":"Eine einfache Beispielrechnung mit eigenen Messwerten ergänzen: gesparte Zeit je Woche und Monat.","aufwand":"gering","marketing_actionable":true}
     ],
-    quick_wins: [
-      {
-        category: 'Conversion',
-        issue: 'Trust-Badges im Hero mit Icons oder leichter visueller Abgrenzung versehen.',
-        reasoning: 'Ohne visuelle Hervorhebung werden Vertrauenssignale beim schnellen Scannen übersehen.',
-        impact: 'MITTEL',
-        effort: 'GERING',
-      },
-      {
-        category: 'AI Sichtbarkeit',
-        issue: 'FAQPage- und VideoObject-Schema via JSON-LD ergänzen.',
-        reasoning: 'Erhöht die Chance auf direkte Zitation durch KI-Systeme und AI Overviews.',
-        impact: 'MITTEL',
-        effort: 'GERING',
-      },
+    "content_gaps": [],
+    "zielgruppe_summary": "Die Probleme passen zur Zielgruppe. Der Abschnitt \"So einfach geht's\" widerspricht mit SDKs und API aber dem Versprechen ohne IT-Projekt, und Teamleads finden keine Argumente.",
+    "zielgruppe_staerken": "<ul>\n<li><strong>Alltag wiedererkennbar:</strong> Die Problemkarten passen zur Sachbearbeitung.</li>\n<li><strong>Technische Hürden entkräftet:</strong> Der Verzicht auf Einrichtung und Schulung richtet sich an Fachabteilungen.</li>\n<li><strong>Klare Sprache:</strong> Der obere Teil kommt ohne Fachjargon aus.</li>\n</ul>",
+    "zielgruppe_prioritized": [
+      {"severity":"critical","problem":"Der erste Schritt in \"So einfach geht's\" spricht von SDKs, REST-API und Endpoint. Das widerspricht dem Versprechen ohne IT-Projekt.","loesung":"Zuerst Wege ohne Technik zeigen (Upload, E-Mail-Postfach, Cloud-Speicher) und die API als Zusatz kennzeichnen.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Weder Abteilung noch Unternehmensgröße werden auf der Seite genannt.","loesung":"Im Problem-Abschnitt mit einem Satz sagen, für wen die Seite gedacht ist.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Teamleads finden keine Argumente, um die Einführung intern zu rechtfertigen.","loesung":"Eine kurze Kennzahl-Box mit eigenen Messwerten zur Zeitersparnis ergänzen.","aufwand":"gering","marketing_actionable":true}
     ],
-    spaeter: [
-      {
-        category: 'Zielgruppe',
-        issue: 'Zwei bis drei Branchen-Beispiele als Use-Case-Karten ergänzen.',
-        reasoning: 'Schafft Wiedererkennung für Sachbearbeiter:innen in spezifischen Branchen, ohne die Seite zu überladen.',
-        impact: 'MITTEL',
-        effort: 'MITTEL',
-      },
-      {
-        category: 'Search Intent',
-        issue: 'Einen niedrigschwelligen Content-Einstieg (Leitfaden oder Erklärvideo mit Transkript) ergänzen.',
-        reasoning: 'Hält Awareness-Traffic auf der Seite und führt ihn schrittweise zur Conversion.',
-        impact: 'MITTEL',
-        effort: 'HOCH',
-      },
+    "conversion_summary": "Zwei Einstiege mit unterschiedlicher Verbindlichkeit sind gut gelöst. Vor den Buttons fehlen Kundenbelege, eine Risikoumkehr und ein Preishinweis.",
+    "conversion_staerken": "<ul>\n<li><strong>Zwei Verbindlichkeitsstufen:</strong> Test und Demo bedienen unterschiedliche Bedürfnisse.</li>\n<li><strong>Buttons werden wiederholt:</strong> Sie stehen im Hero und am Seitenende.</li>\n<li><strong>FAQ vor dem letzten Button:</strong> Einwände werden kurz vor der Entscheidung behandelt.</li>\n</ul>",
+    "conversion_prioritized": [
+      {"severity":"critical","problem":"Neben den Buttons steht kein Beleg, dass andere Unternehmen das Produkt nutzen.","loesung":"Eine Kundenstimme direkt beim letzten Button platzieren.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Beim Testbutton fehlt die Risikoumkehr. Unklar ist, ob Kreditkarte oder IT-Einrichtung nötig sind.","loesung":"Unter dem Button kurz sagen, was nicht nötig ist.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Es gibt keinen Preishinweis. Teamleads können die Lösung vor dem Test nicht einordnen.","loesung":"Das Preismodell kurz erklären oder die Preisseite verlinken.","aufwand":"mittel","marketing_actionable":true}
     ],
-  },
-
+    "struktur_summary": "Problem, Lösung, Vertrauen und Handlung folgen in sinnvoller Reihenfolge. Die Folgen des Problems werden nicht verstärkt und eine Sprungnavigation fehlt.",
+    "struktur_staerken": "<ul>\n<li><strong>Logische Reihenfolge:</strong> Vom Problem über den Ablauf bis zur Handlung.</li>\n<li><strong>FAQ an der richtigen Stelle:</strong> Direkt vor dem letzten Button.</li>\n<li><strong>Gut scanbar:</strong> Kurze Abschnitte und Karten.</li>\n</ul>",
+    "struktur_prioritized": [
+      {"severity":"high","problem":"Nach \"Kennst du das?\" wird nicht gesagt, was das Problem kostet. Dringlichkeit entsteht so nicht.","loesung":"Nach den Karten einen Satz zur Folge ergänzen, zum Beispiel Zeit pro Woche.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"medium","problem":"Bei mehreren Abschnitten fehlt eine Sprungnavigation. Wer Preis oder Sicherheit sucht, muss scrollen.","loesung":"Sprungmarken zu den wichtigsten Abschnitten ergänzen.","aufwand":"mittel","marketing_actionable":true}
+    ],
+    "search_intent_bewertung": "Das Keyword steht vor allem für Informationssuche. Der Ablauf bedient das teilweise. Eine Erklärung des Begriffs und eine Abgrenzung zu einfacher Texterkennung fehlen.",
+    "search_intent_prioritized": [
+      {"severity":"high","problem":"Die Seite erklärt nicht, was intelligente Dokumentenverarbeitung von einfacher Texterkennung (OCR) unterscheidet.","loesung":"Einen kurzen Abschnitt \"Was ist intelligente Dokumentenverarbeitung?\" ergänzen.","aufwand":"mittel","marketing_actionable":true},
+      {"severity":"high","problem":"Wer Lösungen vergleicht, erfährt nicht, warum er diese wählen sollte.","loesung":"Unter \"Warum nicht einfach OCR?\" die wichtigsten Unterschiede nennen.","aufwand":"mittel","marketing_actionable":true}
+    ],
+    "wettbewerb_summary": "Die Positionierung ohne IT-Projekt und die Datenschutzsignale unterscheiden die Seite. Belege durch Kunden und messbare Ergebnisse fehlen.",
+    "wettbewerb_staerken": "<ul>\n<li><strong>Klare Self-Service-Positionierung:</strong> Ohne Einrichtung, IT-Projekt und Schulung.</li>\n<li><strong>Datenschutzsignale:</strong> DSGVO und EU-Hosting sind sichtbar.</li>\n</ul>",
+    "wettbewerb_prioritized": [
+      {"severity":"critical","problem":"Es fehlen Kundenbelege mit messbaren Ergebnissen. Für Besucher kurz vor der Entscheidung reicht die Vertrauensbasis nicht.","loesung":"Kundenstimmen mit konkreten Ergebnissen oder eine kurze Fallstudie ergänzen.","aufwand":"mittel","marketing_actionable":true},
+      {"severity":"critical","problem":"Kein Versprechen wird mit einer Zahl belegt. Der Nutzen bleibt behauptet.","loesung":"Mindestens ein eigenes, messbares Ergebnis in Hero oder Content nennen.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Die Zielgruppe wird nicht benannt, die Sprache bleibt austauschbar.","loesung":"Zwei bis drei Zielgruppen oder Branchen als Anwendungsfälle zeigen.","aufwand":"gering","marketing_actionable":true}
+    ],
+    "performance_summary": "Performance ist durchschnittlich auf Mobile und gut auf Desktop. Grundlage ist eine Labormessung, weil die Seite für echte Nutzerdaten zu wenig Traffic hat. Echte Besucher sind meist schneller. Das Hero-Video ist der größte Hebel.",
+    "performance_desktop": "Desktop ist gut: Der Hauptinhalt erscheint schnell, das Layout bleibt stabil und der Server antwortet zügig.",
+    "performance_mobile": "Mobile ist durchschnittlich. Das automatisch startende Hero-Video und ungenutztes JavaScript bremsen den Start.",
+    "performance_opportunities": [
+      {"severity":"high","problem":"Das Vorschaubild des Hero-Videos ist sehr groß und verzögert den sichtbaren Start auf Mobile.","loesung":"Das Bild komprimieren, zum Beispiel mit Squoosh, und neu hochladen.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"high","problem":"Das automatisch startende Video wird sofort geladen und erhöht das Datenvolumen stark.","loesung":"Für Entwicklung: Video erst bei Bedarf laden und in ein sparsameres Format bringen.","aufwand":"mittel","marketing_actionable":false},
+      {"severity":"medium","problem":"Ungenutztes JavaScript verzögert die Bedienbarkeit auf schwächeren Geräten.","loesung":"Für Entwicklung: Nicht benötigten Code entfernen oder später laden.","aufwand":"mittel","marketing_actionable":false}
+    ],
+    "ai_bewertung": "Inhaltlich gibt es wenig, was nur dieser Anbieter liefern kann. Kategorie und Ablauf sind erkennbar, Zielgruppe und Preislogik fehlen. Belege, klare Fakten und sprechende Überschriften kannst du selbst umsetzen. Der Inhalt steht server-seitig bereit. Laut robots.txt ist der Trainings-Crawler GPTBot gesperrt. Das betrifft nur das Training von KI-Modellen, nicht die Nennung in KI-Antworten.",
+    "ai_staerken": "<ul><li><strong>KI-Crawler-Zugriff:</strong> Laut robots.txt dürfen ChatGPT, Google, Gemini, Copilot, Perplexity und Claude die Seite abrufen.</li>\n<li><strong>Server-seitiger Inhalt:</strong> Der Text steht auch für KI-Crawler ohne JavaScript bereit.</li>\n<li><strong>FAQ mit Entscheiderfragen:</strong> Die Fragen decken Aufwand, Technik und Datenschutz ab.</li></ul>",
+    "ai_optimierungspotenziale": [
+      {"severity":"critical","problem":"Die Seite enthält keine eigenen Belege. Die zentralen Aussagen könnten von jeder Wettbewerbsseite stammen.","loesung":"2-3 Kundenfälle mit messbaren Ergebnissen ergänzen und allgemeine Aussagen durch eigene Zahlen ersetzen.","aufwand":"mittel","marketing_actionable":true},
+      {"severity":"high","problem":"Kein Satz sagt vollständig, was das Produkt ist, für wen es gedacht ist und was es bringt.","loesung":"Einen Definitionssatz mit Produktart, Zielgruppe und Ergebnis ergänzen.","aufwand":"gering","marketing_actionable":true},
+      {"severity":"medium","problem":"Die Überschrift \"Mehr Zeit für das Wesentliche\" nennt weder Thema noch Frage.","loesung":"Die Überschrift auf die Frage der Käufer umstellen, zum Beispiel: Was spart automatische Rechnungserfassung?","aufwand":"gering","marketing_actionable":true}
+    ],
+    "priority_matrix": {
+      "sofort_umsetzen": [
+        {"category":"Hero","affected_categories":["Hero"],"cross_category":false,"issue":"Die Überschrift \"Die Zukunft deiner Dokumente beginnt hier\" verspricht kein konkretes Ergebnis. Besucher erfahren nicht, welche Arbeit wegfällt.","impact":"SEHR_HOCH","effort":"GERING","reasoning":"Die Überschrift auf das Ergebnis umschreiben, das die Zielgruppe sofort versteht: welche Handarbeit entfällt."},
+        {
+          "category": "Content + Conversion + Wettbewerb + AI Readiness",
+          "affected_categories": ["Content","Conversion","Wettbewerb","AI Readiness"],
+          "cross_category": true,
+          "issue": "Es gibt keine Kundenstimmen, Logos oder Nutzerzahlen. Fachabteilungen ohne IT-Begleitung orientieren sich besonders an anderen Anwendern.",
+          "impact": "SEHR_HOCH",
+          "effort": "GERING",
+          "reasoning": "Mindestens eine Kundenstimme mit Name, Funktion, Unternehmen und konkretem Ergebnis ergänzen."
+        },
+        {"category":"Zielgruppe","affected_categories":["Zielgruppe"],"cross_category":false,"issue":"Der erste Schritt in \"So einfach geht's\" spricht von SDKs, REST-API und Endpoint. Das widerspricht dem Versprechen ohne IT-Projekt.","impact":"SEHR_HOCH","effort":"GERING","reasoning":"Zuerst Wege ohne Technik zeigen (Upload, E-Mail-Postfach, Cloud-Speicher) und die API als Zusatz kennzeichnen."},
+        {"category":"Wettbewerb","affected_categories":["Wettbewerb"],"cross_category":false,"issue":"Kein Versprechen wird mit einer Zahl belegt. Der Nutzen bleibt behauptet.","impact":"SEHR_HOCH","effort":"GERING","reasoning":"Mindestens ein eigenes, messbares Ergebnis in Hero oder Content nennen."}
+      ],
+      "als_naechstes": [
+        {
+          "category": "Hero + Zielgruppe + Wettbewerb",
+          "affected_categories": ["Hero","Zielgruppe","Wettbewerb"],
+          "cross_category": true,
+          "issue": "Die Zielgruppe ist im Hero weder genannt noch durch typische Begriffe ihres Alltags erkennbar. Der Text passt auf jedes Unternehmen.",
+          "impact": "HOCH",
+          "effort": "GERING",
+          "reasoning": "In der Unterzeile die Abteilungen und typischen Dokumente nennen, zum Beispiel Rechnungen in der Buchhaltung."
+        },
+        {"category":"Hero + Conversion","affected_categories":["Hero","Conversion"],"cross_category":true,"issue":"Der Hauptbutton nimmt kein Risiko. Unklar ist, ob für den Test eine Kreditkarte oder IT-Einrichtung nötig ist.","impact":"HOCH","effort":"GERING","reasoning":"Direkt unter dem Button ergänzen, was für den Test nicht nötig ist."},
+        {"category":"Content","affected_categories":["Content"],"cross_category":false,"issue":"Die Seite spricht nur über Funktionen. Sorgen wie \"Ersetzt das meine Arbeit?\" bleiben unbeantwortet.","impact":"HOCH","effort":"GERING","reasoning":"Einen kurzen Absatz ergänzen, der sagt, welche Arbeit wegfällt und was die Person weiterhin selbst entscheidet."},
+        {"category":"Content + Zielgruppe","affected_categories":["Content","Zielgruppe"],"cross_category":true,"issue":"Der Nutzen wird nicht in wirtschaftliche Begriffe übersetzt. Teamleads können die Einführung intern schwer begründen.","impact":"HOCH","effort":"GERING","reasoning":"Eine einfache Beispielrechnung mit eigenen Messwerten ergänzen: gesparte Zeit je Woche und Monat."},
+        {"category":"Struktur","affected_categories":["Struktur"],"cross_category":false,"issue":"Nach \"Kennst du das?\" wird nicht gesagt, was das Problem kostet. Dringlichkeit entsteht so nicht.","impact":"HOCH","effort":"GERING","reasoning":"Nach den Karten einen Satz zur Folge ergänzen, zum Beispiel Zeit pro Woche."}
+      ],
+      "quick_wins": [{"category":"AI Readiness","affected_categories":["AI Readiness"],"cross_category":false,"issue":"Die Überschrift \"Mehr Zeit für das Wesentliche\" nennt weder Thema noch Frage.","impact":"MITTEL","effort":"GERING","reasoning":"Die Überschrift auf die Frage der Käufer umstellen, zum Beispiel: Was spart automatische Rechnungserfassung?"}],
+      "spaeter": [{"category":"Struktur","affected_categories":["Struktur"],"cross_category":false,"issue":"Bei mehreren Abschnitten fehlt eine Sprungnavigation. Wer Preis oder Sicherheit sucht, muss scrollen.","impact":"MITTEL","effort":"MITTEL","reasoning":"Sprungmarken zu den wichtigsten Abschnitten ergänzen."}]
+    },
+    "ai_kriterien": {
+      "version": 2,
+      "score": 5,
+      "score_vor_deckel": 5,
+      "deckel": null,
+      "kriterien": [
+        {"key":"non_commodity","name":"Non-Commodity-Gehalt","wert":3.5,"begruendung":"Kaum eigene Belege. Keine Kundenfälle und keine eigenen Messwerte."},
+        {"key":"klare_fakten","name":"Klare Fakten","wert":6,"begruendung":"Kategorie und Ablauf sind erkennbar, Zielgruppe und Preislogik fehlen."},
+        {"key":"eigenstaendige_abschnitte","name":"Eigenständige Abschnitte","wert":6.5,"begruendung":"Die meisten Abschnitte sind verständlich. Schritt 2 hängt an Schritt 1."},
+        {"key":"ueberschriften","name":"Überschriften passend zur Frage","wert":4.5,"begruendung":"Mehrere Überschriften sind Slogans und nennen weder Thema noch Frage."}
+      ]
+    },
+    "ai_crawler": {"status":"nur_training_gesperrt","providers":{"chatgpt":"erlaubt","google":"erlaubt","gemini":"erlaubt","copilot":"erlaubt","perplexity":"erlaubt","claude":"erlaubt","mistral":"erlaubt","meta":"erlaubt","duckduckgo":"erlaubt"},"training_blocked":["GPTBot"],"noindex":false,"robots_url":"https://demo-idp.example/robots.txt","cap_applied":null,"score_before_cap":null},
+    "dedup_findings": {
+      "category_findings": {
+        "Hero": [
+          {"severity":"critical","problem":"Die Überschrift \"Die Zukunft deiner Dokumente beginnt hier\" verspricht kein konkretes Ergebnis. Besucher erfahren nicht, welche Arbeit wegfällt.","loesung":"Die Überschrift auf das Ergebnis umschreiben, das die Zielgruppe sofort versteht: welche Handarbeit entfällt.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"high","problem":"Die Zielgruppe ist im Hero weder genannt noch durch typische Begriffe ihres Alltags erkennbar. Der Text passt auf jedes Unternehmen.","loesung":"In der Unterzeile die Abteilungen und typischen Dokumente nennen, zum Beispiel Rechnungen in der Buchhaltung.","aufwand":"gering","marketing_actionable":true,"cross_category":["Hero","Zielgruppe","Wettbewerb"]},
+          {"severity":"high","problem":"Der Hauptbutton nimmt kein Risiko. Unklar ist, ob für den Test eine Kreditkarte oder IT-Einrichtung nötig ist.","loesung":"Direkt unter dem Button ergänzen, was für den Test nicht nötig ist.","aufwand":"gering","marketing_actionable":true,"cross_category":["Hero","Conversion"]}
+        ],
+        "Content": [
+          {"severity":"critical","problem":"Es gibt keine Kundenstimmen, Logos oder Nutzerzahlen. Fachabteilungen ohne IT-Begleitung orientieren sich besonders an anderen Anwendern.","loesung":"Mindestens eine Kundenstimme mit Name, Funktion, Unternehmen und konkretem Ergebnis ergänzen.","aufwand":"gering","marketing_actionable":true,"cross_category":["Content","Conversion","Wettbewerb","AI Readiness"]},
+          {"severity":"high","problem":"Die Seite spricht nur über Funktionen. Sorgen wie \"Ersetzt das meine Arbeit?\" bleiben unbeantwortet.","loesung":"Einen kurzen Absatz ergänzen, der sagt, welche Arbeit wegfällt und was die Person weiterhin selbst entscheidet.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"high","problem":"Der Nutzen wird nicht in wirtschaftliche Begriffe übersetzt. Teamleads können die Einführung intern schwer begründen.","loesung":"Eine einfache Beispielrechnung mit eigenen Messwerten ergänzen: gesparte Zeit je Woche und Monat.","aufwand":"gering","marketing_actionable":true,"cross_category":["Content","Zielgruppe"]}
+        ],
+        "Zielgruppe": [
+          {"severity":"critical","problem":"Der erste Schritt in \"So einfach geht's\" spricht von SDKs, REST-API und Endpoint. Das widerspricht dem Versprechen ohne IT-Projekt.","loesung":"Zuerst Wege ohne Technik zeigen (Upload, E-Mail-Postfach, Cloud-Speicher) und die API als Zusatz kennzeichnen.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"high","problem":"Weder Abteilung noch Unternehmensgröße werden auf der Seite genannt.","loesung":"Im Problem-Abschnitt mit einem Satz sagen, für wen die Seite gedacht ist.","aufwand":"gering","marketing_actionable":true,"cross_category":["Hero","Zielgruppe","Wettbewerb"]},
+          {"severity":"high","problem":"Teamleads finden keine Argumente, um die Einführung intern zu rechtfertigen.","loesung":"Eine kurze Kennzahl-Box mit eigenen Messwerten zur Zeitersparnis ergänzen.","aufwand":"gering","marketing_actionable":true,"cross_category":["Content","Zielgruppe"]}
+        ],
+        "Conversion": [
+          {"severity":"critical","problem":"Neben den Buttons steht kein Beleg, dass andere Unternehmen das Produkt nutzen.","loesung":"Eine Kundenstimme direkt beim letzten Button platzieren.","aufwand":"gering","marketing_actionable":true,"cross_category":["Content","Conversion","Wettbewerb","AI Readiness"]},
+          {"severity":"high","problem":"Beim Testbutton fehlt die Risikoumkehr. Unklar ist, ob Kreditkarte oder IT-Einrichtung nötig sind.","loesung":"Unter dem Button kurz sagen, was nicht nötig ist.","aufwand":"gering","marketing_actionable":true,"cross_category":["Hero","Conversion"]},
+          {"severity":"high","problem":"Es gibt keinen Preishinweis. Teamleads können die Lösung vor dem Test nicht einordnen.","loesung":"Das Preismodell kurz erklären oder die Preisseite verlinken.","aufwand":"mittel","marketing_actionable":true,"cross_category":null}
+        ],
+        "Struktur": [
+          {"severity":"high","problem":"Nach \"Kennst du das?\" wird nicht gesagt, was das Problem kostet. Dringlichkeit entsteht so nicht.","loesung":"Nach den Karten einen Satz zur Folge ergänzen, zum Beispiel Zeit pro Woche.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"medium","problem":"Bei mehreren Abschnitten fehlt eine Sprungnavigation. Wer Preis oder Sicherheit sucht, muss scrollen.","loesung":"Sprungmarken zu den wichtigsten Abschnitten ergänzen.","aufwand":"mittel","marketing_actionable":true,"cross_category":null}
+        ],
+        "Search Intent": [
+          {"severity":"high","problem":"Die Seite erklärt nicht, was intelligente Dokumentenverarbeitung von einfacher Texterkennung (OCR) unterscheidet.","loesung":"Einen kurzen Abschnitt \"Was ist intelligente Dokumentenverarbeitung?\" ergänzen.","aufwand":"mittel","marketing_actionable":true,"cross_category":null},
+          {"severity":"high","problem":"Wer Lösungen vergleicht, erfährt nicht, warum er diese wählen sollte.","loesung":"Unter \"Warum nicht einfach OCR?\" die wichtigsten Unterschiede nennen.","aufwand":"mittel","marketing_actionable":true,"cross_category":null}
+        ],
+        "Performance": [
+          {"severity":"high","problem":"Das Vorschaubild des Hero-Videos ist sehr groß und verzögert den sichtbaren Start auf Mobile.","loesung":"Das Bild komprimieren, zum Beispiel mit Squoosh, und neu hochladen.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"high","problem":"Das automatisch startende Video wird sofort geladen und erhöht das Datenvolumen stark.","loesung":"Für Entwicklung: Video erst bei Bedarf laden und in ein sparsameres Format bringen.","aufwand":"mittel","marketing_actionable":false,"cross_category":null},
+          {"severity":"medium","problem":"Ungenutztes JavaScript verzögert die Bedienbarkeit auf schwächeren Geräten.","loesung":"Für Entwicklung: Nicht benötigten Code entfernen oder später laden.","aufwand":"mittel","marketing_actionable":false,"cross_category":null}
+        ],
+        "Wettbewerb": [
+          {"severity":"critical","problem":"Es fehlen Kundenbelege mit messbaren Ergebnissen. Für Besucher kurz vor der Entscheidung reicht die Vertrauensbasis nicht.","loesung":"Kundenstimmen mit konkreten Ergebnissen oder eine kurze Fallstudie ergänzen.","aufwand":"mittel","marketing_actionable":true,"cross_category":["Content","Conversion","Wettbewerb","AI Readiness"]},
+          {"severity":"critical","problem":"Kein Versprechen wird mit einer Zahl belegt. Der Nutzen bleibt behauptet.","loesung":"Mindestens ein eigenes, messbares Ergebnis in Hero oder Content nennen.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"high","problem":"Die Zielgruppe wird nicht benannt, die Sprache bleibt austauschbar.","loesung":"Zwei bis drei Zielgruppen oder Branchen als Anwendungsfälle zeigen.","aufwand":"gering","marketing_actionable":true,"cross_category":["Hero","Zielgruppe","Wettbewerb"]}
+        ],
+        "AI Readiness": [
+          {"severity":"critical","problem":"Die Seite enthält keine eigenen Belege. Die zentralen Aussagen könnten von jeder Wettbewerbsseite stammen.","loesung":"2-3 Kundenfälle mit messbaren Ergebnissen ergänzen und allgemeine Aussagen durch eigene Zahlen ersetzen.","aufwand":"mittel","marketing_actionable":true,"cross_category":["Content","Conversion","Wettbewerb","AI Readiness"]},
+          {"severity":"high","problem":"Kein Satz sagt vollständig, was das Produkt ist, für wen es gedacht ist und was es bringt.","loesung":"Einen Definitionssatz mit Produktart, Zielgruppe und Ergebnis ergänzen.","aufwand":"gering","marketing_actionable":true,"cross_category":null},
+          {"severity":"medium","problem":"Die Überschrift \"Mehr Zeit für das Wesentliche\" nennt weder Thema noch Frage.","loesung":"Die Überschrift auf die Frage der Käufer umstellen, zum Beispiel: Was spart automatische Rechnungserfassung?","aufwand":"gering","marketing_actionable":true,"cross_category":null}
+        ]
+      }
+    },
+    "page_snapshot": {
+      "version": 1,
+      "captured_at": "2026-07-26T18:42:00.000Z",
+      "screenshot_url": "",
+      "image_width": 1200,
+      "image_height": 2290,
+      "cropped": false,
+      "elements": [
+        {"id":"e1","kind":"nav","tag":"nav","text":"Musterdoc Produkt Integrationen Sicherheit Anmelden","box":{"x":0,"y":0,"w":1,"h":0.0297}},
+        {"id":"e2","kind":"trust","tag":"span","text":"DSGVO-konform","box":{"x":0.05,"y":0.0541,"w":0.1002,"h":0.0109}},
+        {"id":"e3","kind":"headline","tag":"h1","text":"Die Zukunft deiner Dokumente beginnt hier","box":{"x":0.05,"y":0.0729,"w":0.43,"h":0.0693}},
+        {"id":"e4","kind":"text","tag":"p","text":"Dokumente rein, strukturierte Daten raus. Ohne Einrichtung, ohne IT-Projekt, ohne Schulung.","box":{"x":0.05,"y":0.1501,"w":0.43,"h":0.0237}},
+        {"id":"e5","kind":"cta","tag":"a","text":"Kostenlos testen","box":{"x":0.05,"y":0.1852,"w":0.1574,"h":0.0227}},
+        {"id":"e6","kind":"cta","tag":"a","text":"Demo buchen","box":{"x":0.2174,"y":0.1852,"w":0.1382,"h":0.0227}},
+        {"id":"e8","kind":"section","tag":"section","text":"Kennst du das? Öffnen Jede Rechnung wird einzeln geöffnet und geprüft. Suchen Verträge liegen in Postfächern und Ordnern verstreut. Abtippen Beträge und Daten w","box":{"x":0,"y":0.2323,"w":1,"h":0.1271}},
+        {"id":"e9","kind":"headline","tag":"h2","text":"Kennst du das?","box":{"x":0.05,"y":0.2568,"w":0.9,"h":0.0148}},
+        {"id":"e10","kind":"headline","tag":"h2","text":"So einfach geht's","box":{"x":0.05,"y":0.3839,"w":0.9,"h":0.0148}},
+        {"id":"e11","kind":"text","tag":"p","text":"1. Einlesen Binde unsere SDKs oder die REST-API an und sende Dokumente per Endpoint.","box":{"x":0.05,"y":0.4092,"w":0.29,"h":0.0528}},
+        {"id":"e12","kind":"headline","tag":"h2","text":"Mehr Zeit für das Wesentliche","box":{"x":0.05,"y":0.5109,"w":0.9,"h":0.0148}},
+        {"id":"e13","kind":"section","tag":"div","text":"weniger manuelle Dateneingabe schneller zum fertigen Bericht seltener Übertragungsfehler","box":{"x":0.05,"y":0.5363,"w":0.9,"h":0.0472}},
+        {"id":"e14","kind":"faq","tag":"section","text":"Häufige Fragen Wie aufwendig ist der Start? Brauche ich IT-Kenntnisse? Wie genau ist die Erkennung? Ist die Verarbeitung DSGVO-konform?","box":{"x":0,"y":0.694,"w":1,"h":0.1668}},
+        {"id":"e15","kind":"cta","tag":"a","text":"Kostenlos testen","box":{"x":0.3422,"y":0.9219,"w":0.1574,"h":0.0227}},
+        {"id":"e16","kind":"cta","tag":"a","text":"Demo buchen","box":{"x":0.5096,"y":0.9219,"w":0.1382,"h":0.0227}}
+      ],
+      "markers": [
+        {"n":1,"element_id":"e3","category":"Hero","finding_index":0,"severity":"critical","problem":"Die Überschrift \"Die Zukunft deiner Dokumente beginnt hier\" verspricht kein konkretes Ergebnis. Besucher erfahren nicht, welche Arbeit wegfällt.","loesung":"Die Überschrift auf das Ergebnis umschreiben, das die Zielgruppe sofort versteht: welche Handarbeit entfällt."},
+        {
+          "n": 2,
+          "element_id": "e4",
+          "category": "Hero",
+          "finding_index": 1,
+          "severity": "high",
+          "problem": "Die Zielgruppe ist im Hero weder genannt noch durch typische Begriffe ihres Alltags erkennbar. Der Text passt auf jedes Unternehmen.",
+          "loesung": "In der Unterzeile die Abteilungen und typischen Dokumente nennen, zum Beispiel Rechnungen in der Buchhaltung.",
+          "also": [{"category":"Zielgruppe","finding_index":1,"severity":"high","problem":"Weder Abteilung noch Unternehmensgröße werden auf der Seite genannt."},{"category":"Wettbewerb","finding_index":2,"severity":"high","problem":"Die Zielgruppe wird nicht benannt, die Sprache bleibt austauschbar."}]
+        },
+        {
+          "n": 3,
+          "element_id": "e5",
+          "category": "Hero",
+          "finding_index": 2,
+          "severity": "high",
+          "problem": "Der Hauptbutton nimmt kein Risiko. Unklar ist, ob für den Test eine Kreditkarte oder IT-Einrichtung nötig ist.",
+          "loesung": "Direkt unter dem Button ergänzen, was für den Test nicht nötig ist.",
+          "also": [{"category":"Conversion","finding_index":1,"severity":"high","problem":"Beim Testbutton fehlt die Risikoumkehr. Unklar ist, ob Kreditkarte oder IT-Einrichtung nötig sind."}]
+        },
+        {"n":4,"element_id":"e8","category":"Struktur","finding_index":0,"severity":"high","problem":"Nach \"Kennst du das?\" wird nicht gesagt, was das Problem kostet. Dringlichkeit entsteht so nicht.","loesung":"Nach den Karten einen Satz zur Folge ergänzen, zum Beispiel Zeit pro Woche."},
+        {"n":5,"element_id":"e11","category":"Zielgruppe","finding_index":0,"severity":"critical","problem":"Der erste Schritt in \"So einfach geht's\" spricht von SDKs, REST-API und Endpoint. Das widerspricht dem Versprechen ohne IT-Projekt.","loesung":"Zuerst Wege ohne Technik zeigen (Upload, E-Mail-Postfach, Cloud-Speicher) und die API als Zusatz kennzeichnen."},
+        {"n":6,"element_id":"e12","category":"AI Readiness","finding_index":2,"severity":"medium","problem":"Die Überschrift \"Mehr Zeit für das Wesentliche\" nennt weder Thema noch Frage.","loesung":"Die Überschrift auf die Frage der Käufer umstellen, zum Beispiel: Was spart automatische Rechnungserfassung?"},
+        {
+          "n": 7,
+          "element_id": "e15",
+          "category": "Content",
+          "finding_index": 0,
+          "severity": "critical",
+          "problem": "Es gibt keine Kundenstimmen, Logos oder Nutzerzahlen. Fachabteilungen ohne IT-Begleitung orientieren sich besonders an anderen Anwendern.",
+          "loesung": "Mindestens eine Kundenstimme mit Name, Funktion, Unternehmen und konkretem Ergebnis ergänzen.",
+          "also": [
+            {"category":"Conversion","finding_index":0,"severity":"critical","problem":"Neben den Buttons steht kein Beleg, dass andere Unternehmen das Produkt nutzen."},
+            {"category":"Wettbewerb","finding_index":0,"severity":"critical","problem":"Es fehlen Kundenbelege mit messbaren Ergebnissen. Für Besucher kurz vor der Entscheidung reicht die Vertrauensbasis nicht."},
+            {"category":"AI Readiness","finding_index":0,"severity":"critical","problem":"Die Seite enthält keine eigenen Belege. Die zentralen Aussagen könnten von jeder Wettbewerbsseite stammen."}
+          ]
+        }
+      ],
+      "unplaced": [
+        {"category":"Wettbewerb","finding_index":1,"severity":"critical","problem":"Kein Versprechen wird mit einer Zahl belegt. Der Nutzen bleibt behauptet.","also_categories":[]},
+        {"category":"Content","finding_index":2,"severity":"high","problem":"Der Nutzen wird nicht in wirtschaftliche Begriffe übersetzt. Teamleads können die Einführung intern schwer begründen.","also_categories":["Zielgruppe"]},
+        {"category":"Content","finding_index":1,"severity":"high","problem":"Die Seite spricht nur über Funktionen. Sorgen wie \"Ersetzt das meine Arbeit?\" bleiben unbeantwortet.","also_categories":[]},
+        {"category":"Conversion","finding_index":2,"severity":"high","problem":"Es gibt keinen Preishinweis. Teamleads können die Lösung vor dem Test nicht einordnen.","also_categories":[]},
+        {"category":"Search Intent","finding_index":0,"severity":"high","problem":"Die Seite erklärt nicht, was intelligente Dokumentenverarbeitung von einfacher Texterkennung (OCR) unterscheidet.","also_categories":[]},
+        {"category":"Search Intent","finding_index":1,"severity":"high","problem":"Wer Lösungen vergleicht, erfährt nicht, warum er diese wählen sollte.","also_categories":[]},
+        {"category":"Performance","finding_index":1,"severity":"high","problem":"Das automatisch startende Video wird sofort geladen und erhöht das Datenvolumen stark.","also_categories":[]},
+        {"category":"AI Readiness","finding_index":1,"severity":"high","problem":"Kein Satz sagt vollständig, was das Produkt ist, für wen es gedacht ist und was es bringt.","also_categories":[]},
+        {"category":"Struktur","finding_index":1,"severity":"medium","problem":"Bei mehreren Abschnitten fehlt eine Sprungnavigation. Wer Preis oder Sicherheit sucht, muss scrollen.","also_categories":[]},
+        {"category":"Performance","finding_index":2,"severity":"medium","problem":"Ungenutztes JavaScript verzögert die Bedienbarkeit auf schwächeren Geräten.","also_categories":[]}
+      ]
+    },
+    "example_changes": [
+      {"element_id":"e3","art":"text","vorher":"Die Zukunft deiner Dokumente beginnt hier","nachher":"Rechnungen und Verträge erfassen, ohne abzutippen","begruendung":"Die Überschrift nennt jetzt die Dokumente und die Arbeit, die wegfällt."},
+      {"element_id":"e4","art":"text","vorher":"Dokumente rein, strukturierte Daten raus. Ohne Einrichtung, ohne IT-Projekt, ohne Schulung.","nachher":"Für Buchhaltung, Vertrieb und Verwaltung: Dokumente rein, strukturierte Daten raus. Ohne IT-Projekt und Schulung.","begruendung":"Die Zielgruppe erkennt sich in der ersten Zeile wieder."},
+      {"element_id":"e5","art":"neu_danach","vorher":"Kostenlos testen","nachher":"Ohne Kreditkarte und ohne IT-Einrichtung testen","begruendung":"Nimmt das Risiko direkt am Button. Nur übernehmen, wenn das für deinen Test stimmt."},
+      {"element_id":"e11","art":"text","vorher":"1. Einlesen Binde unsere SDKs oder die REST-API an und sende Dokumente per Endpoint.","nachher":"1. Einlesen: Dokumente hochladen oder an dein Postfach weiterleiten. Für IT-Teams gibt es zusätzlich eine API.","begruendung":"Der Weg ohne Technik steht vorn."},
+      {"element_id":"e12","art":"text","vorher":"Mehr Zeit für das Wesentliche","nachher":"Was spart automatische Dokumentenerfassung?","begruendung":"Die Überschrift greift eine Frage der Käufer auf."}
+    ]
   };
 
   // ── DATA -> Feldnamen des echten Reports ────────────────────────────────────
@@ -415,6 +301,8 @@
       search_intent_score: d.search_intent_score, wettbewerb_score: d.wettbewerb_score,
       performance_score: d.performance_score, ai_readiness_score: d.ai_readiness_score,
       industry_fit_summary: d.industry_fit_summary, dach_cultural_fit_summary: d.dach_fit_summary,
+      ai_crawler_access: d.ai_crawler, ai_readiness_kriterien: d.ai_kriterien,
+      dedup_findings: d.dedup_findings, page_snapshot: d.page_snapshot, example_changes: d.example_changes,
       executive_summary_staerken: d.exec_staerken, executive_summary_hauptproblem: d.exec_schwaechen,
       hero_summary: d.hero_summary, hero_staerken_html: d.hero_staerken, hero_schwaechen_prioritized_html: d.hero_prioritized,
       content_summary: d.content_summary, content_staerken_html: d.content_staerken, content_schwaechen_prioritized_html: d.content_prioritized, content_gaps_html: d.content_gaps,
@@ -526,7 +414,7 @@
         position:relative;
       }
       .cvz-anchor-nav a:hover{color:#e6edf3;border-bottom-color:rgba(79,209,197,.4);}
-      .cvz-anchor-nav a.cvz-nav-active{color:#6e7681;border-bottom-color:transparent;}
+      .cvz-anchor-nav a.cvz-nav-active{color:#4fd1c5;border-bottom-color:#4fd1c5;}
       .cvz-anchor-nav a+a::before{
         content:'';position:absolute;left:0;top:25%;
         height:50%;width:1px;background:rgba(255,255,255,.06);
@@ -643,14 +531,14 @@
       .cvz-badge-tx{font-size:14px;color:#718096;line-height:1.55;}
 
       /* Sektions-Überschriften */
-      .cvz-heading-wrap{max-width:1200px;margin:0 auto;padding:56px 24px 24px;text-align:center;}
+      .cvz-heading-wrap{max-width:1200px;margin:0 auto;padding:40px 24px 24px;text-align:center;}
       .cvz-heading-wrap.cvz-heading-top{border-top:none!important;}
       .cvz-heading-title{
         font-family:'Syne',sans-serif;
         /* Schriftgröße so gewählt, dass das längste Wort (PERFORMANCE, ca. 13,5em
            breit in Syne 800) immer in eine Zeile passt: verfügbare Breite / 14.
            Auf Desktop greift weiterhin 6vw, weil das dort kleiner ist. */
-        font-size:clamp(20px,min(6vw,calc((100vw - 48px) / 14)),80px);
+        font-size:clamp(20px,min(6vw,calc((100vw - 56px) / 14)),60px);
         font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere;
         color:rgba(148,163,184,.25);text-transform:uppercase;line-height:1!important;margin-bottom:12px;
       }
@@ -739,7 +627,7 @@
       }
       @media(max-width:480px){
         .cvz-ki-btn-wrap{flex-direction:column;}
-        .cvz-ki-btn,.cvz-pdf-btn{width:100%;justify-content:center;}
+        .cvz-ki-btn,.cvz-pdf-btn{width:100%;justify-content:center;box-sizing:border-box;text-align:center;}
       }
 
       /* === Roadmap aus priority_matrix-JSON === */
@@ -815,7 +703,7 @@
       }
       @media(max-width:480px){
         .cvz-heading-wrap{padding-left:16px;padding-right:16px;}
-        .cvz-heading-title{font-size:clamp(20px,calc((100vw - 32px) / 14),36px);}
+        .cvz-heading-title{font-size:clamp(20px,calc((100vw - 32px) / 14),28px);}
       }
 
       /* KI-Disclaimer */
@@ -1631,7 +1519,7 @@
       // IntersectionObserver statt scroll-Listener: läuft unabhängig davon,
       // ob GSAP/ScrollTrigger das native Scroll-Event überhaupt noch feuert.
       const stickyObserver = new IntersectionObserver(
-        entries => { entries.forEach(entry => applyFixed(!entry.isIntersecting)); },
+        entries => { entries.forEach(entry => applyFixed(!entry.isIntersecting && entry.boundingClientRect.top < 0)); },
         { rootMargin: `-${getNavHeight()}px 0px 0px 0px`, threshold: 0 }
       );
       stickyObserver.observe(sentinel);
@@ -1656,24 +1544,39 @@
       // Active-State beim Scrollen
       const sectionIds = ['cvz-exec','cvz-hero','cvz-content','cvz-zielgruppe',
         'cvz-conversion','cvz-struktur','cvz-search','cvz-diff','cvz-perf','cvz-roadmap'];
+      // Merkt sich alle Abschnitte im Erkennungsbereich und markiert den hintersten (in Seitenreihenfolge).
+      const visibleIds = new Set();
       const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting) visibleIds.add(entry.target.id); else visibleIds.delete(entry.target.id);
+        });
+        const currentId = sectionIds.filter(id => visibleIds.has(id)).pop();
+        [currentId].filter(Boolean).forEach(id => {
+          {
             nav.querySelectorAll('a').forEach(a => a.classList.remove('cvz-nav-active'));
-            const activeLink = nav.querySelector(`a[href="#${entry.target.id}"]`);
+            const activeLink = nav.querySelector(`a[href="#${id}"]`);
             if (activeLink) {
               activeLink.classList.add('cvz-nav-active');
-              // Nav horizontal zum aktiven Link scrollen
-              activeLink.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+              // Nur die Leiste horizontal zum aktiven Link schieben. scrollIntoView() konnte dabei auch die Seite
+              // vertikal bewegen.
+              const inner = nav.querySelector('.cvz-anchor-nav-inner');
+              if (inner) {
+                const left = Math.max(0, activeLink.offsetLeft - (inner.clientWidth - activeLink.offsetWidth) / 2);
+                if (typeof inner.scrollTo === 'function') inner.scrollTo({ left, behavior: 'smooth' });
+                else inner.scrollLeft = left;
+              }
             }
           }
         });
       }, {rootMargin:'-20% 0px -70% 0px'});
 
-      sectionIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) observer.observe(el);
-      });
+      // Erst im nächsten Durchlauf beobachten: die Anker-IDs werden weiter unten in render() gesetzt
+      setTimeout(function () {
+        sectionIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) observer.observe(el);
+        });
+      }, 0);
     })();
 
 
@@ -1682,7 +1585,7 @@
       c.innerHTML =
         '<div class="cvz-section cvz-fi cvz-fi-1">'+
         '<div style="background:rgba(79,209,197,.05);border:1px solid rgba(79,209,197,.15);padding:14px 18px;margin-bottom:12px;font-size:13px;color:#718096;line-height:1.65;">'+
-        '<p style="margin:0 0 8px;"><strong style="color:#c4cdd6;">Dies ist eine echte Convertlyze-Analyse</strong>. Anonymisiert für diese Beispielseite. Alle Markennamen, Zitate und konkreten Kennzahlen wurden generalisiert, die Bewertungen und Empfehlungen stammen aus einem realen Analyselauf.</p>'+
+        '<p style="margin:0 0 8px;"><strong style="color:#c4cdd6;">Beispiel auf Basis einer echten Analyse.</strong> Anonymisiert und an den heutigen Aufbau angepasst. Die gezeigte Landingpage und ihr Anbieter sind fiktiv, nachgebaut zur Veranschaulichung.</p>'+
         '<p style="margin:0;">Convertlyze bewertet jede Seite im Kontext ihrer <strong style="color:#c4cdd6;">Branche und ihres Angebotstyps</strong>: Eine Self-Service-SaaS-Seite wird nach anderen Kriterien beurteilt als eine Enterprise-Beratungs- oder E-Commerce-Seite, von der Erwartung an Proof Points über die CTA-Strategie bis zur Gewichtung einzelner Kategorien. Die folgende Analyse zeigt das vollständige Ausgabeformat am Beispiel eines DACH-Anbieters im Bereich Intelligente Dokumentenverarbeitung.</p>'+
         '</div>'+
         '<div class="cvz-card" style="padding:20px 24px;"><div class="cvz-info-grid">'+
@@ -1824,7 +1727,7 @@
       heading('.section-hero-info',            'Beispielanalyse', '');
       heading('.section-executive-summary',    'Executive Summary', 'Die wichtigsten Erkenntnisse auf einen Blick');
       heading('.section-deep-dive-hero',       'Deep Dive', 'Detaillierte Analyse jeder Kategorie');
-      heading('.section-deep-dive-performance','Performance &amp; AI Sichtbarkeit', 'Performance und AI Readiness fließen nicht in den Gesamt-Score ein. Performance-Optimierungen erfordern meist hauptsächlich technische Umsetzung. Bei AI Readiness ist es gemischt – strukturierte Daten brauchen Entwicklungs-Support, Inhaltsstruktur und Semantik kannst du direkt selbst angehen.');
+      heading('.section-deep-dive-performance','Performance &amp; AI Sichtbarkeit', 'Performance und AI Readiness fließen nicht in den Gesamt-Score ein. Performance-Optimierungen erfordern meist hauptsächlich technische Umsetzung. Bei AI Readiness kannst du Belege, klare Fakten und sprechende Überschriften selbst umsetzen.');
       heading('.section-roadmap',              'Roadmap', 'Die wichtigsten Maßnahmen, sortiert nach Impact und Aufwand.');
 
       // Anker-IDs auf Section-Wrapper setzen
@@ -1856,7 +1759,23 @@
     }
 
     document.body.classList.add('analysis-loaded');
+
+    // Wie report.js: Zusatzmodule hängen sich an dieses Ereignis
+    window.CVZ_REPORT = { analysis: analysis, analysisId: analysisId };
+    document.dispatchEvent(new CustomEvent('cvz:report-ready'));
+    loadAddons();
     console.log('✅ Beispielanalyse gerendert (IDP, anonymisiert)');
+  }
+
+  // Nacheinander laden: die Kriterien-Karte muss nach der Crawler-Karte eingefügt werden
+  function loadAddons() {
+    if (!BASE) return;
+    ADDONS.forEach(function (path) {
+      var script = document.createElement('script');
+      script.src = BASE + path;
+      script.async = false;
+      document.body.appendChild(script);
+    });
   }
 
   if (document.readyState === 'loading') {
