@@ -16555,6 +16555,10 @@
       if (data.ai_overview_by_phase) {
         more.appendChild(_renderAiOverviewLine(data.ai_overview_by_phase[phase]));
         var pnAo = periodNote('ai_overview'); if (pnAo) more.appendChild(pnAo);
+        // Fremde Seiten der KI-Übersicht je Keyword, lädt erst beim Aufklappen (linked-pages.js).
+        if ((data.ai_overview_by_phase[phase] || {}).daily_tracked && window.CvzLinkedPages && CvzLinkedPages.phaseBox) {
+          more.appendChild(CvzLinkedPages.phaseBox(state.activeTopicId, phase, { apiFetch: apiFetch, query: periodQuery(state.activeTopicId) }));
+        }
       }
 
       var gpBlock = renderGooglePhaseBlock(data, phase, cfg);
