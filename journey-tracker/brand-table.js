@@ -11,7 +11,10 @@
  *
  * Benötigte Webflow-Elemente: keine.
  *
- * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct}) gibt ein Element zurück.
+ * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide, onAdd}) gibt
+ * ein Element zurück. onDecide(name, 'excluded' | null) blendet eine Marke aus oder holt sie zurück. onAdd(domain)
+ * übernimmt eine Domain als beobachteten Wettbewerber. Beide geben ein Promise zurück. Ohne data.can_decide
+ * gibt es keine Schaltflächen.
  * data: journey_comparison.brand_table, slice: brand_presence-Ausschnitt {runs, brands}. Texte vom Server
  * kommen als Text in die Seite.
  */
@@ -21,6 +24,7 @@
   window._cvzBrandTableInit = true;
 
   var MIN_COVERAGE = 0.9;
+  var draft = null;   // offene Domain-Eingabe {name, value}, übersteht das Neuzeichnen der Seite
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -66,11 +70,85 @@
     var rate = function (n) { return part.answers ? n / part.answers * 100 : 0; };
     return { note: '', rows: part.others.map(function (r) {
       return { name: r.name, own: false, watched: false, rate: rate(r.present), named: r.named, namedRate: rate(r.named),
-        linked: r.linked, linkedRate: rate(r.linked), share: null };
+        linked: r.linked, linkedRate: rate(r.linked), share: null, suggestion: r.suggested_domain || '' };
     }) };
   }
 
-  function tableRow(row, maxRate, fmtPct) {
+  function chip(label, ariaLabel, onClick) {
+    var button = el('button', 'cvz-persona-chip', label);
+    button.type = 'button';
+    button.style.marginLeft = '6px';
+    button.setAttribute('aria-label', ariaLabel);
+    button.addEventListener('click', function () { onClick(button); });
+    return button;
+  }
+
+  function save(button, errorLine, action, onSuccess, fallback) {
+    button.disabled = true;
+    errorLine.textContent = '';
+    action().then(onSuccess, function (e) {
+      button.disabled = false;
+      errorLine.textContent = fallback(e);
+    });
+  }
+
+  function notSaved() { return 'Nicht gespeichert, bitte versuche es erneut.'; }
+
+  function decideButton(label, name, decision, onDecide, errorLine) {
+    return chip(label, label + ': ' + name, function (button) {
+      save(button, errorLine, function () { return Promise.resolve(onDecide(name, decision)); }, function () {}, notSaved);
+    });
+  }
+
+  // "Wettbewerber": erst die Domain prüfen, dann speichern.
+  function competitorControl(row, onAdd, errorLine) {
+    var box = el('span');
+    function closed() {
+      box.textContent = '';
+      box.appendChild(chip('Wettbewerber', 'Wettbewerber: ' + row.name, function () {
+        draft = { name: row.name, value: row.suggestion };
+        opened();
+      }));
+    }
+    function opened() {
+      box.textContent = '';
+      var input = el('input');
+      input.type = 'text';
+      input.value = draft.value;
+      input.placeholder = 'Domain, z. B. beispiel.de';
+      input.setAttribute('aria-label', 'Domain von ' + row.name);
+      input.style.marginLeft = '6px';
+      input.addEventListener('input', function () { if (draft) draft.value = input.value; });
+      box.appendChild(input);
+      box.appendChild(chip('Hinzufügen', row.name + ' als Wettbewerber hinzufügen', function (button) {
+        var domain = input.value.trim();
+        if (!domain) { errorLine.textContent = 'Bitte gib die Domain ein.'; return; }
+        save(button, errorLine, function () { return Promise.resolve(onAdd(domain)); },
+          function () { draft = null; closed(); },
+          function (e) { return (e && e.message) || notSaved(); });
+      }));
+      box.appendChild(chip('Abbrechen', 'Abbrechen: ' + row.name, function () {
+        draft = null;
+        errorLine.textContent = '';
+        closed();
+      }));
+    }
+    if (draft && draft.name === row.name) opened(); else closed();
+    return box;
+  }
+
+  function hiddenList(names, onDecide, errorLine) {
+    var details = el('details', 'cvz-chart-caption');
+    details.appendChild(el('summary', '', 'Ausgeblendet (' + names.length + ')'));
+    names.forEach(function (name) {
+      var line = el('p', '', name);
+      line.appendChild(decideButton('Zurückholen', name, null, onDecide, errorLine));
+      details.appendChild(line);
+    });
+    return details;
+  }
+
+  function tableRow(row, maxRate, fmtPct, actions, errorLine) {
     var tr = el('tr', row.own ? 'own' : '');
     var name = el('td', 'name');
     if (row.domain) name.appendChild(favicon(row.domain));
@@ -82,6 +160,10 @@
       var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
       badge.style.color = 'var(--cvz-text-muted)';
       name.appendChild(badge);
+      if (actions) {
+        if (actions.add) name.appendChild(competitorControl(row, actions.add, errorLine));
+        name.appendChild(decideButton('Kein Wettbewerber', row.name, 'excluded', actions.decide, errorLine));
+      }
     }
     tr.appendChild(name);
     var presence = el('td');
@@ -117,11 +199,17 @@
     thead.appendChild(head);
     table.appendChild(thead);
     var body = el('tbody');
-    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct)); });
+    var onDecide = opts.data && opts.data.can_decide ? opts.onDecide : null;
+    var actions = onDecide ? { decide: onDecide, add: opts.onAdd } : null;
+    var errorLine = el('p', 'cvz-brand-error');
+    errorLine.setAttribute('role', 'alert');
+    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct, actions, errorLine)); });
     table.appendChild(body);
     var wrap = el('div', 'cvz-presence-table-wrap');
     wrap.appendChild(table);
     box.appendChild(wrap);
+    box.appendChild(errorLine);
+    if (onDecide && opts.data.hidden && opts.data.hidden.length) box.appendChild(hiddenList(opts.data.hidden, onDecide, errorLine));
 
     var absent = (slice.brands || []).filter(function (b) { return !b.own && !b.present; }).map(function (b) { return b.domain; });
     if (absent.length) box.appendChild(el('p', 'cvz-chart-caption', absent.join(', ') + (absent.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor.'));

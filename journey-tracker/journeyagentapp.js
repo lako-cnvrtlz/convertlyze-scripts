@@ -3412,6 +3412,27 @@
     render();
   }
 
+  // Eigene Markenentscheidung (SPEC-090). Ein Fehler beim Speichern geht an die Tabelle, die ihn anzeigt.
+  async function saveBrandDecision(topicId, name, decision) {
+    var path = '/topics/' + topicId + '/brand-decisions';
+    if (decision) await apiFetch(path, { method: 'PUT', body: { name: name, decision: decision } });
+    else await apiFetch(path + '?name=' + encodeURIComponent(name), { method: 'DELETE' });
+    purgeTopicCaches(topicId);
+    await openTopicDetail(topicId, false);
+    render();
+  }
+
+  // Marke aus der Tabelle als Wettbewerber übernehmen (SPEC-090). Fehler zeigt die Tabelle an.
+  async function addCompetitorDomain(topicId, domain) {
+    var result = await apiFetch('/topics/' + topicId + '/confirm-competitors', { method: 'POST', body: { add_domain: domain } });
+    if (result && result.reanalysis === 'unchanged') throw new Error('Diese Domain wird schon beobachtet.');
+    purgeTopicCaches(topicId);
+    delete state.competitorDraftDomains[topicId];
+    delete state.competitorSuggestionsCache[topicId];
+    await openTopicDetail(topicId, false);
+    render();
+  }
+
   async function submitCompetitorSelection(topicId) {
     if (state.isSubmittingCompetitors) return;
     var domains = state.competitorDraftDomains[topicId] || [];
@@ -15306,7 +15327,9 @@
       section.appendChild(none);
     } else if (typeof window !== 'undefined' && window.CvzBrandTable) {
       section.appendChild(window.CvzBrandTable.render({ data: dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table,
-        slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct }));
+        slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct,
+        onDecide: function (name, decision) { return saveBrandDecision(topicId, name, decision); },
+        onAdd: function (domain) { return addCompetitorDomain(topicId, domain); } }));
     } else {
       var missing = document.createElement('p');
       missing.className = 'cvz-card-placeholder-text';
