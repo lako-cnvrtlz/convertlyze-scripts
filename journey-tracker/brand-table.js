@@ -11,9 +11,10 @@
  *
  * Benötigte Webflow-Elemente: keine.
  *
- * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide}) gibt ein
- * Element zurück. onDecide(name, 'competitor' | 'excluded' | null) speichert die eigene Entscheidung und gibt ein
- * Promise zurück. null hebt sie auf. Ohne onDecide oder data.can_decide gibt es keine Schaltflächen.
+ * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide, onAdd}) gibt
+ * ein Element zurück. onDecide(name, 'excluded' | null) blendet eine Marke aus oder holt sie zurück. onAdd(domain)
+ * übernimmt eine Domain als beobachteten Wettbewerber. Beide geben ein Promise zurück. Ohne data.can_decide
+ * gibt es keine Schaltflächen.
  * data: journey_comparison.brand_table, slice: brand_presence-Ausschnitt {runs, brands}. Texte vom Server
  * kommen als Text in die Seite.
  */
@@ -23,6 +24,7 @@
   window._cvzBrandTableInit = true;
 
   var MIN_COVERAGE = 0.9;
+  var draft = null;   // offene Domain-Eingabe {name, value}, übersteht das Neuzeichnen der Seite
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -68,24 +70,71 @@
     var rate = function (n) { return part.answers ? n / part.answers * 100 : 0; };
     return { note: '', rows: part.others.map(function (r) {
       return { name: r.name, own: false, watched: false, rate: rate(r.present), named: r.named, namedRate: rate(r.named),
-        linked: r.linked, linkedRate: rate(r.linked), share: null, marked: !!r.marked };
+        linked: r.linked, linkedRate: rate(r.linked), share: null, suggestion: r.suggested_domain || '' };
     }) };
   }
 
-  function decideButton(label, name, decision, onDecide, errorLine) {
+  function chip(label, ariaLabel, onClick) {
     var button = el('button', 'cvz-persona-chip', label);
     button.type = 'button';
     button.style.marginLeft = '6px';
-    button.setAttribute('aria-label', label + ': ' + name);
-    button.addEventListener('click', function () {
-      button.disabled = true;
-      errorLine.textContent = '';
-      Promise.resolve(onDecide(name, decision)).catch(function () {
-        button.disabled = false;
-        errorLine.textContent = 'Nicht gespeichert, bitte versuche es erneut.';
-      });
-    });
+    button.setAttribute('aria-label', ariaLabel);
+    button.addEventListener('click', function () { onClick(button); });
     return button;
+  }
+
+  function save(button, errorLine, action, onSuccess, fallback) {
+    button.disabled = true;
+    errorLine.textContent = '';
+    action().then(onSuccess, function (e) {
+      button.disabled = false;
+      errorLine.textContent = fallback(e);
+    });
+  }
+
+  function notSaved() { return 'Nicht gespeichert, bitte versuche es erneut.'; }
+
+  function decideButton(label, name, decision, onDecide, errorLine) {
+    return chip(label, label + ': ' + name, function (button) {
+      save(button, errorLine, function () { return Promise.resolve(onDecide(name, decision)); }, function () {}, notSaved);
+    });
+  }
+
+  // "Wettbewerber": erst die Domain prüfen, dann speichern.
+  function competitorControl(row, onAdd, errorLine) {
+    var box = el('span');
+    function closed() {
+      box.textContent = '';
+      box.appendChild(chip('Wettbewerber', 'Wettbewerber: ' + row.name, function () {
+        draft = { name: row.name, value: row.suggestion };
+        opened();
+      }));
+    }
+    function opened() {
+      box.textContent = '';
+      var input = el('input');
+      input.type = 'text';
+      input.value = draft.value;
+      input.placeholder = 'Domain, z. B. beispiel.de';
+      input.setAttribute('aria-label', 'Domain von ' + row.name);
+      input.style.marginLeft = '6px';
+      input.addEventListener('input', function () { if (draft) draft.value = input.value; });
+      box.appendChild(input);
+      box.appendChild(chip('Hinzufügen', row.name + ' als Wettbewerber hinzufügen', function (button) {
+        var domain = input.value.trim();
+        if (!domain) { errorLine.textContent = 'Bitte gib die Domain ein.'; return; }
+        save(button, errorLine, function () { return Promise.resolve(onAdd(domain)); },
+          function () { draft = null; closed(); },
+          function (e) { return (e && e.message) || notSaved(); });
+      }));
+      box.appendChild(chip('Abbrechen', 'Abbrechen: ' + row.name, function () {
+        draft = null;
+        errorLine.textContent = '';
+        closed();
+      }));
+    }
+    if (draft && draft.name === row.name) opened(); else closed();
+    return box;
   }
 
   function hiddenList(names, onDecide, errorLine) {
@@ -99,7 +148,7 @@
     return details;
   }
 
-  function tableRow(row, maxRate, fmtPct, onDecide, errorLine) {
+  function tableRow(row, maxRate, fmtPct, actions, errorLine) {
     var tr = el('tr', row.own ? 'own' : '');
     var name = el('td', 'name');
     if (row.domain) name.appendChild(favicon(row.domain));
@@ -108,13 +157,12 @@
     name.appendChild(label);
     if (row.own) name.appendChild(el('span', 'cvz-sm-badge cvz-sm-badge-own', 'Ihr'));
     else if (!row.watched) {
-      var badge = el('span', 'cvz-sm-badge', row.marked ? 'Wettbewerber (von euch markiert)' : 'nicht beobachtet');
+      var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
       badge.style.color = 'var(--cvz-text-muted)';
       name.appendChild(badge);
-      if (onDecide) {
-        if (row.marked) name.appendChild(decideButton('Markierung aufheben', row.name, null, onDecide, errorLine));
-        else name.appendChild(decideButton('Wettbewerber', row.name, 'competitor', onDecide, errorLine));
-        name.appendChild(decideButton('Kein Wettbewerber', row.name, 'excluded', onDecide, errorLine));
+      if (actions) {
+        if (actions.add) name.appendChild(competitorControl(row, actions.add, errorLine));
+        name.appendChild(decideButton('Kein Wettbewerber', row.name, 'excluded', actions.decide, errorLine));
       }
     }
     tr.appendChild(name);
@@ -152,9 +200,10 @@
     table.appendChild(thead);
     var body = el('tbody');
     var onDecide = opts.data && opts.data.can_decide ? opts.onDecide : null;
+    var actions = onDecide ? { decide: onDecide, add: opts.onAdd } : null;
     var errorLine = el('p', 'cvz-brand-error');
     errorLine.setAttribute('role', 'alert');
-    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct, onDecide, errorLine)); });
+    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct, actions, errorLine)); });
     table.appendChild(body);
     var wrap = el('div', 'cvz-presence-table-wrap');
     wrap.appendChild(table);
