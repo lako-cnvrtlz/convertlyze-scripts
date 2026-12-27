@@ -13788,7 +13788,6 @@
       '.cvz-sov-row.own .cvz-sov-share-bar i { background: var(--cvz-teal); }' +
       '.cvz-sov-rate { font-size: 13px; color: var(--cvz-text-muted); white-space: nowrap; }' +
       '.cvz-sov-pending { margin: 6px 0; font-size: 12px; color: #e0a458; }' +
-      '.cvz-sov-untracked { margin: 12px 0 0; font-size: 13px; line-height: 1.5; }' +
       '@media (max-width: 640px) { .cvz-sov-cols, .cvz-sov-row { grid-template-columns: minmax(0, 1fr) 72px; } .cvz-sov-cols span:nth-child(2) { display: none; } .cvz-sov-row .cvz-sov-share { grid-column: 1 / -1; grid-row: 2; } }' +
       // NEU (14.11.2026): verlinkte Seiten der Wettbewerber
       '.cvz-cp-comp { padding: 10px 0; border-bottom: 1px solid var(--cvz-border); }' +
@@ -14238,7 +14237,7 @@
   // Gewichtung: cited_count (wie oft zitiert); fehlt er, zählt jede Domain 1.
   // "Marken je Phase": Wie viele Marken nennen die KI-Antworten je Phase, und werden verlinkte Anbieter auch genannt oder nur
   // als Wissensquelle genutzt? Es geht um den Markt je Phase, nicht um einzelne Marken. Daten: journey_comparison.brand_phases,
-  // Stichprobe eine Antwort je Frage, KI und Woche. Je Kanal getrennt (gleiche Stichprobe, Gemini und ChatGPT verhalten sich
+  // alle ausgewerteten Antworten. Je Kanal getrennt (Gemini und ChatGPT verhalten sich
   // stark verschieden), Anteil und Median statt Durchschnitt (eine Aufzählung von 44 Anbietern verzerrt ihn). Ohne Daten: Block fehlt.
   var BRAND_PHASE_COLORS = { named: '#4fd1c5', linkedOnly: '#c98e2a' };
   var BRAND_PHASE_MIN_LINKS = 5;
@@ -14349,7 +14348,7 @@
     if (!anyData) {
       var empty = document.createElement('p');
       empty.className = 'cvz-card-placeholder-text';
-      empty.textContent = 'Die Markenerkennung läuft mit dem nächsten Wochenlauf. Danach erscheint hier die Auswertung.';
+      empty.textContent = 'Die Markenerkennung läuft mit dem nächsten Tageslauf. Danach erscheint hier die Auswertung.';
       section.appendChild(empty);
       return section;
     }
@@ -14387,7 +14386,8 @@
     var note = document.createElement('p');
     note.className = 'cvz-card-placeholder-text';
     note.style.cssText = 'font-size:11px;margin-top:4px;';
-    note.textContent = 'Stichprobe: eine Antwort je Frage, KI und Woche.';
+    var evaluated = ((bp.by_channel[channels[0]] || {}).total || {}).answers || 0;
+    note.textContent = 'Ausgewertet: ' + evaluated + (evaluated === 1 ? ' Antwort' : ' Antworten') + ' (' + CHANNEL_LABELS[channels[0]] + ').';
     section.appendChild(note);
     return section;
   }
@@ -15146,7 +15146,7 @@
 
   // NEU (24.11.2026): Block "Präsenz in den KI-Antworten". Ersetzt Share of Voice, "Verlinkt oder genannt?"
   // und "Wettbewerber im Verlauf". Präsent = genannt ODER als Quelle verlinkt, gezählt je Antwort.
-  // Daten: journey_comparison.brand_presence (sov mit named/cited je Marke, own_funnel, untracked) und
+  // Daten: journey_comparison.brand_presence (sov mit named/cited je Marke, own_funnel) und
   // competitor_rolling.presence. Ohne own_funnel (altes Backend) gibt die Funktion null zurück, dann zeigt
   // der Tab die bisherigen Blöcke.
   function presenceCountText(n, total) {
@@ -15283,15 +15283,8 @@
       section.appendChild(tableBox);
     }
 
-    var untracked = phase === 'total' ? (d.untracked || []) : [];
-    if (untracked.length) {
-      var un = document.createElement('p');
-      un.className = 'cvz-sov-untracked';
-      un.innerHTML = '<b>Häufig genannt, aber nicht beobachtet:</b> ' + untracked.map(function (u) {
-        return escapeHtml(u.name) + ' (' + fmtPct(u.rate) + ' der ChatGPT-Antworten)';
-      }).join(', ') + '. Sie fehlen im Anteil, ergänzt sie unter „Beobachtete Wettbewerber“.';
-      section.appendChild(un);
-    }
+    var brandTable = typeof window !== 'undefined' && window.CvzBrandTable && window.CvzBrandTable.render(dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table, ch, makeTip);
+    if (brandTable) section.appendChild(brandTable);
 
     var trend = renderCompetitorRolling(topicId, dashData, detail);
     if (trend) section.appendChild(trend);
