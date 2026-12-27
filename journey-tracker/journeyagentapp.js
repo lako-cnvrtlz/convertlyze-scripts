@@ -15153,13 +15153,82 @@
     return n + ' von ' + total + (total === 1 ? ' Antwort' : ' Antworten');
   }
 
-  function renderPresenceSection(jc, dashData, detail, topicId) {
+  // Eigener Weg in die Antwort (Tab Journey, SPEC-087). Zeigt nur eigene Werte, der Vergleich steht im Wettbewerb.
+  function renderOwnPresence(jc, dashData, detail) {
     var bp = jc && jc.brand_presence;
     var ch = activeChannel();
     var d = bp && bp.by_channel && bp.by_channel[ch];
     if (!d || !d.own_funnel || !d.sov || !d.sov.total) return null;
     var ownDomain = (detail.topic && detail.topic.own_domain) || 'Eure Domain';
     var f = d.own_funnel;
+    var total = d.sov.total;
+    var ownRow = (total.brands || []).filter(function (b) { return b.own; })[0] || { present: 0, named: 0, cited: 0, rate: 0 };
+
+    var section = document.createElement('div');
+    section.className = 'cvz-section cvz-presence';
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;';
+    var heading = document.createElement('p');
+    heading.className = 'cvz-section-label';
+    heading.style.margin = '0';
+    heading.textContent = 'Eure Präsenz in den KI-Antworten';
+    head.appendChild(heading);
+    head.appendChild(makeTip('Präsent heißt: Marke genannt oder Domain als Quelle verlinkt. Gezählt wird je Antwort.'));
+    section.appendChild(head);
+    var sub = document.createElement('p');
+    sub.className = 'cvz-card-placeholder-text';
+    sub.style.marginBottom = '12px';
+    sub.textContent = winp('Last', bp.window_days) + ', ' + activeChannelLabel() + ', ' + presenceCountText(total.runs, total.runs).replace(/^\d+ von /, '') + ' ausgewertet.';
+    section.appendChild(sub);
+    if (bp.recompute_pending > 0) {
+      var pend = document.createElement('p');
+      pend.className = 'cvz-sov-pending';
+      pend.textContent = 'Markenerkennung läuft für ' + bp.recompute_pending + ' ältere Antworten neu, Werte schwanken noch.';
+      section.appendChild(pend);
+    }
+
+    // Vergleich mit vor 4 Wochen aus dem Verlauf (gleiches Fenster, Kanal, alle Phasen)
+    var trendNote = '';
+    var pr = dashData && dashData.competitor_rolling && dashData.competitor_rolling.presence;
+    if (pr && pr.totals && pr.totals[ch] && pr.own && pr.own[ch]) {
+      var tt = pr.totals[ch].total || [], oo = pr.own[ch].total || [];
+      var back = tt.length - 5;
+      if (back >= 0 && tt[back] >= ROLLING_MIN_ANSWERS) trendNote = ' · vor 4 Wochen ' + fmtPct(oo[back] / tt[back] * 100);
+    }
+
+    // Eigener Trichter
+    var steps = [];
+    if (f.retrieval_known) steps.push(['In der Suche gefunden', f.retrieved, f.retrieval_known, presenceCountText(f.retrieved, f.retrieval_known).replace('Antworten', 'ChatGPT-Antworten') + ' mit eurer Seite in den Suchergebnissen', GLOSSARY.gefunden, 'retrieved']);
+    steps.push(['Als Quelle verlinkt', f.cited, f.runs, presenceCountText(f.cited, f.runs), GLOSSARY.quelle, 'cited']);
+    if (f.text_link_known) steps.push(['Im Text verlinkt', f.text_linked, f.text_link_known, presenceCountText(f.text_linked, f.text_link_known) + ': Link direkt im Antworttext', GLOSSARY.imText, 'text_linked']);
+    steps.push(['Genannt', f.named, f.runs, presenceCountText(f.named, f.runs).replace(/ Antwort(en)?$/, function (m, pl) { return pl ? ' Antworten nennen ' : ' Antwort nennt '; }) + ownDomain.replace(/\.[a-z]+$/, '') + ' im Text', GLOSSARY.genannt, 'named']);
+    var fun = document.createElement('div');
+    var chg = jc.period_changes && jc.period_changes.funnel && jc.period_changes.funnel[ch];
+    var noCmp = periodNoCompare(dashData, chg);
+    fun.innerHTML = (noCmp ? '<p class="cvz-presence-sub">' + noCmp + '</p>' : '') + '<div class="cvz-presence-funnel">' +
+      '<div class="cvz-presence-main"><span class="lbl">Präsenz</span><span class="val">' + fmtPct(ownRow.rate || 0) + '</span>' +
+        '<span class="det">' + escapeHtml(presenceCountText(ownRow.present, total.runs) + trendNote) + '</span></div>' + steps.map(function (st, i) {
+      return '<div class="cvz-presence-step"><span class="lbl">' + (i + 1) + ' · ' + escapeHtml(st[0]) + (st[4] ? ' ' + tipHtml(st[4]) : '') + '</span>' +
+        '<span class="val">' + fmtPct(st[2] ? st[1] / st[2] * 100 : 0) + '</span>' + periodChange(chg && chg[st[5]]) + '<span class="det">' + escapeHtml(st[3]) + '</span></div>';
+    }).join('') + '</div>';
+    section.appendChild(fun);
+
+    if (ch !== 'chat_gpt') {
+      var foot = document.createElement('p');
+      foot.className = 'cvz-bp-foot';
+      foot.textContent = '„In der Suche gefunden“ gibt es nur bei ChatGPT, Gemini zeigt keine Suchergebnisse.';
+      section.appendChild(foot);
+    }
+
+    return section;
+  }
+
+  function renderPresenceSection(jc, dashData, detail, topicId) {
+    var bp = jc && jc.brand_presence;
+    var ch = activeChannel();
+    var d = bp && bp.by_channel && bp.by_channel[ch];
+    if (!d || !d.sov || !d.sov.total) return null;
+    var ownDomain = (detail.topic && detail.topic.own_domain) || 'Eure Domain';
     var total = d.sov.total;
     var ownRow = (total.brands || []).filter(function (b) { return b.own; })[0] || { present: 0, named: 0, cited: 0, rate: 0, named_rate: 0, cited_rate: 0 };
 
@@ -15171,7 +15240,7 @@
     var heading = document.createElement('p');
     heading.className = 'cvz-section-label';
     heading.style.margin = '0';
-    heading.textContent = 'Präsenz in den KI-Antworten';
+    heading.textContent = 'Marken in den Antworten';
     head.appendChild(heading);
     head.appendChild(makeTip(
       'Präsent heißt: Marke genannt oder Domain als Quelle verlinkt. Gezählt wird je Antwort. ' +
@@ -15191,16 +15260,6 @@
       section.appendChild(pend);
     }
 
-    // Vergleich mit vor 4 Wochen aus dem Verlauf (gleiches Fenster, Kanal, alle Phasen)
-    var trendNote = '';
-    var pr = dashData && dashData.competitor_rolling && dashData.competitor_rolling.presence;
-    if (pr && pr.totals && pr.totals[ch] && pr.own && pr.own[ch]) {
-      var tt = pr.totals[ch].total || [], oo = pr.own[ch].total || [];
-      var back = tt.length - 5;
-      if (back >= 0 && tt[back] >= ROLLING_MIN_ANSWERS) trendNote = ' · vor 4 Wochen ' + fmtPct(oo[back] / tt[back] * 100);
-    }
-
-
     // Lücke: Quelle ohne Nennung, und der Wettbewerber mit dem umgekehrten Muster
     var citedOnly = Math.max(0, ownRow.cited - Math.max(0, ownRow.named + ownRow.cited - ownRow.present));
     var gapParts = [];
@@ -15215,23 +15274,6 @@
       gap.innerHTML = '<b>Lücke:</b> ' + escapeHtml(gapParts.join(' '));
       section.appendChild(gap);
     }
-
-    // Eigener Trichter
-    var steps = [];
-    if (f.retrieval_known) steps.push(['In der Suche gefunden', f.retrieved, f.retrieval_known, presenceCountText(f.retrieved, f.retrieval_known).replace('Antworten', 'ChatGPT-Antworten') + ' mit eurer Seite in den Suchergebnissen', GLOSSARY.gefunden, 'retrieved']);
-    steps.push(['Als Quelle verlinkt', f.cited, f.runs, presenceCountText(f.cited, f.runs), GLOSSARY.quelle, 'cited']);
-    if (f.text_link_known) steps.push(['Im Text verlinkt', f.text_linked, f.text_link_known, presenceCountText(f.text_linked, f.text_link_known) + ': Link direkt im Antworttext', GLOSSARY.imText, 'text_linked']);
-    steps.push(['Genannt', f.named, f.runs, presenceCountText(f.named, f.runs).replace(/ Antwort(en)?$/, function (m, pl) { return pl ? ' Antworten nennen ' : ' Antwort nennt '; }) + ownDomain.replace(/\.[a-z]+$/, '') + ' im Text', GLOSSARY.genannt, 'named']);
-    var fun = document.createElement('div');
-    var chg = jc.period_changes && jc.period_changes.funnel && jc.period_changes.funnel[ch];
-    var noCmp = periodNoCompare(dashData, chg);
-    fun.innerHTML = (noCmp ? '<p class="cvz-presence-sub">' + noCmp + '</p>' : '') + '<div class="cvz-presence-funnel">' +
-      '<div class="cvz-presence-main"><span class="lbl">Präsenz</span><span class="val">' + fmtPct(ownRow.rate || 0) + '</span>' +
-        '<span class="det">' + escapeHtml(presenceCountText(ownRow.present, total.runs) + trendNote) + '</span></div>' + steps.map(function (st, i) {
-      return '<div class="cvz-presence-step"><span class="lbl">' + (i + 1) + ' · ' + escapeHtml(st[0]) + (st[4] ? ' ' + tipHtml(st[4]) : '') + '</span>' +
-        '<span class="val">' + fmtPct(st[2] ? st[1] / st[2] * 100 : 0) + '</span>' + periodChange(chg && chg[st[5]]) + '<span class="det">' + escapeHtml(st[3]) + '</span></div>';
-    }).join('') + '</div>';
-    section.appendChild(fun);
 
     // Phase + Vergleichstabelle
     var phase = state.sovPhaseByTopic[topicId] || 'total';
@@ -15252,49 +15294,23 @@
     });
     section.appendChild(chips);
 
-    var shown = (slice.brands || []).filter(function (b) { return b.own || b.present > 0; });
     if (!slice.runs) {
       var none = document.createElement('p');
       none.className = 'cvz-card-placeholder-text';
       none.textContent = 'Für diese Auswahl liegen noch keine ausgewerteten Antworten vor.';
       section.appendChild(none);
+    } else if (typeof window !== 'undefined' && window.CvzBrandTable) {
+      section.appendChild(window.CvzBrandTable.render({ data: dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table,
+        slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct }));
     } else {
-      var maxRate = Math.max.apply(null, shown.map(function (b) { return b.rate || 0; }).concat([1]));
-      var html = '<div class="cvz-presence-table-wrap"><table class="cvz-presence-table"><thead><tr>' +
-        '<th scope="col">Marke</th><th scope="col">Präsenz</th><th scope="col" class="num">genannt</th>' +
-        '<th scope="col" class="num">als Quelle verlinkt</th><th scope="col" class="num">Anteil unter den beobachteten Wettbewerbern</th></tr></thead><tbody>';
-      shown.forEach(function (b) {
-        var name = b.own ? ownDomain : b.domain;
-        html += '<tr' + (b.own ? ' class="own"' : '') + '><td class="name">' +
-          '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(name) + '" width="16" height="16" alt="" onerror="this.style.visibility=\'hidden\'">' +
-          '<span>' + escapeHtml(name) + '</span>' + (b.own ? '<span class="cvz-sm-badge cvz-sm-badge-own">Ihr</span>' : '') + '</td>' +
-          '<td><span class="cvz-presence-bar"><i style="width:' + ((b.rate || 0) / maxRate * 100).toFixed(1) + '%"></i></span><b>' + fmtPct(b.rate || 0) + '</b></td>' +
-          '<td class="num">' + fmtPct(b.named_rate || 0) + ' <span class="cnt">(' + b.named + ')</span></td>' +
-          '<td class="num">' + fmtPct(b.cited_rate || 0) + ' <span class="cnt">(' + b.cited + ')</span></td>' +
-          '<td class="num cnt">' + (b.share == null ? '–' : fmtPct(b.share)) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-      var hiddenComps = (slice.brands || []).filter(function (b) { return !b.own && !b.present; }).map(function (b) { return b.domain; });
-      if (hiddenComps.length) {
-        html += '<p class="cvz-chart-caption">' + escapeHtml(hiddenComps.join(', ')) + (hiddenComps.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor.</p>';
-      }
-      var tableBox = document.createElement('div');
-      tableBox.innerHTML = html;
-      section.appendChild(tableBox);
+      var missing = document.createElement('p');
+      missing.className = 'cvz-card-placeholder-text';
+      missing.textContent = 'Marken-Tabelle gerade nicht verfügbar. Bitte lade die Seite neu.';
+      section.appendChild(missing);
     }
-
-    var brandTable = typeof window !== 'undefined' && window.CvzBrandTable && window.CvzBrandTable.render(dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table, ch, makeTip);
-    if (brandTable) section.appendChild(brandTable);
 
     var trend = renderCompetitorRolling(topicId, dashData, detail);
     if (trend) section.appendChild(trend);
-
-    if (ch !== 'chat_gpt') {
-      var foot = document.createElement('p');
-      foot.className = 'cvz-bp-foot';
-      foot.textContent = '„In der Suche gefunden“ gibt es nur bei ChatGPT, Gemini zeigt keine Suchergebnisse.';
-      section.appendChild(foot);
-    }
 
     // NEU (24.11.2026): Begriffe zum Aufklappen
     var gl = document.createElement('details');
@@ -16672,6 +16688,8 @@
     // GEÄNDERT (02.10.2026): Phasen-Karten mit 28-Tage-Vergleich, Tooltips
     // und Handlungshinweis, siehe renderJourneyPhaseSection.
     wrap.appendChild(renderJourneyPhaseSection(data, detail));
+    var ownPresence = renderOwnPresence(_jc, data, detail);
+    if (ownPresence) wrap.appendChild(ownPresence);
 
     // VERSCHOBEN (16.10.2026) aus Situation: Rolle x Phase ist der Kern der
     // Buying Journey und gehört direkt unter die Phasen-Karten.
