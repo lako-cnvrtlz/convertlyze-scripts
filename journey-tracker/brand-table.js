@@ -11,7 +11,9 @@
  *
  * Benötigte Webflow-Elemente: keine.
  *
- * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct}) gibt ein Element zurück.
+ * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide}) gibt ein
+ * Element zurück. onDecide(name, 'competitor' | 'excluded' | null) speichert die eigene Entscheidung und gibt ein
+ * Promise zurück. null hebt sie auf. Ohne onDecide oder data.can_decide gibt es keine Schaltflächen.
  * data: journey_comparison.brand_table, slice: brand_presence-Ausschnitt {runs, brands}. Texte vom Server
  * kommen als Text in die Seite.
  */
@@ -66,11 +68,38 @@
     var rate = function (n) { return part.answers ? n / part.answers * 100 : 0; };
     return { note: '', rows: part.others.map(function (r) {
       return { name: r.name, own: false, watched: false, rate: rate(r.present), named: r.named, namedRate: rate(r.named),
-        linked: r.linked, linkedRate: rate(r.linked), share: null };
+        linked: r.linked, linkedRate: rate(r.linked), share: null, marked: !!r.marked };
     }) };
   }
 
-  function tableRow(row, maxRate, fmtPct) {
+  function decideButton(label, name, decision, onDecide, errorLine) {
+    var button = el('button', 'cvz-persona-chip', label);
+    button.type = 'button';
+    button.style.marginLeft = '6px';
+    button.setAttribute('aria-label', label + ': ' + name);
+    button.addEventListener('click', function () {
+      button.disabled = true;
+      errorLine.textContent = '';
+      Promise.resolve(onDecide(name, decision)).catch(function () {
+        button.disabled = false;
+        errorLine.textContent = 'Nicht gespeichert, bitte versuche es erneut.';
+      });
+    });
+    return button;
+  }
+
+  function hiddenList(names, onDecide, errorLine) {
+    var details = el('details', 'cvz-chart-caption');
+    details.appendChild(el('summary', '', 'Ausgeblendet (' + names.length + ')'));
+    names.forEach(function (name) {
+      var line = el('p', '', name);
+      line.appendChild(decideButton('Zurückholen', name, null, onDecide, errorLine));
+      details.appendChild(line);
+    });
+    return details;
+  }
+
+  function tableRow(row, maxRate, fmtPct, onDecide, errorLine) {
     var tr = el('tr', row.own ? 'own' : '');
     var name = el('td', 'name');
     if (row.domain) name.appendChild(favicon(row.domain));
@@ -79,9 +108,14 @@
     name.appendChild(label);
     if (row.own) name.appendChild(el('span', 'cvz-sm-badge cvz-sm-badge-own', 'Ihr'));
     else if (!row.watched) {
-      var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
+      var badge = el('span', 'cvz-sm-badge', row.marked ? 'Wettbewerber (von euch markiert)' : 'nicht beobachtet');
       badge.style.color = 'var(--cvz-text-muted)';
       name.appendChild(badge);
+      if (onDecide) {
+        if (row.marked) name.appendChild(decideButton('Markierung aufheben', row.name, null, onDecide, errorLine));
+        else name.appendChild(decideButton('Wettbewerber', row.name, 'competitor', onDecide, errorLine));
+        name.appendChild(decideButton('Kein Wettbewerber', row.name, 'excluded', onDecide, errorLine));
+      }
     }
     tr.appendChild(name);
     var presence = el('td');
@@ -117,11 +151,16 @@
     thead.appendChild(head);
     table.appendChild(thead);
     var body = el('tbody');
-    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct)); });
+    var onDecide = opts.data && opts.data.can_decide ? opts.onDecide : null;
+    var errorLine = el('p', 'cvz-brand-error');
+    errorLine.setAttribute('role', 'alert');
+    rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct, onDecide, errorLine)); });
     table.appendChild(body);
     var wrap = el('div', 'cvz-presence-table-wrap');
     wrap.appendChild(table);
     box.appendChild(wrap);
+    box.appendChild(errorLine);
+    if (onDecide && opts.data.hidden && opts.data.hidden.length) box.appendChild(hiddenList(opts.data.hidden, onDecide, errorLine));
 
     var absent = (slice.brands || []).filter(function (b) { return !b.own && !b.present; }).map(function (b) { return b.domain; });
     if (absent.length) box.appendChild(el('p', 'cvz-chart-caption', absent.join(', ') + (absent.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor.'));

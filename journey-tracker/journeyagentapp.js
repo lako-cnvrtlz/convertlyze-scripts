@@ -3412,6 +3412,16 @@
     render();
   }
 
+  // Eigene Markenentscheidung (SPEC-090). Ein Fehler beim Speichern geht an die Tabelle, die ihn anzeigt.
+  async function saveBrandDecision(topicId, name, decision) {
+    var path = '/topics/' + topicId + '/brand-decisions';
+    if (decision) await apiFetch(path, { method: 'PUT', body: { name: name, decision: decision } });
+    else await apiFetch(path + '?name=' + encodeURIComponent(name), { method: 'DELETE' });
+    purgeTopicCaches(topicId);
+    await openTopicDetail(topicId, false);
+    render();
+  }
+
   async function submitCompetitorSelection(topicId) {
     if (state.isSubmittingCompetitors) return;
     var domains = state.competitorDraftDomains[topicId] || [];
@@ -15306,7 +15316,8 @@
       section.appendChild(none);
     } else if (typeof window !== 'undefined' && window.CvzBrandTable) {
       section.appendChild(window.CvzBrandTable.render({ data: dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table,
-        slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct }));
+        slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct,
+        onDecide: function (name, decision) { return saveBrandDecision(topicId, name, decision); } }));
     } else {
       var missing = document.createElement('p');
       missing.className = 'cvz-card-placeholder-text';
