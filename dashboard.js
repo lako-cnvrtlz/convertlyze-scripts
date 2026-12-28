@@ -1141,7 +1141,7 @@
     var ppuCredits   = Math.round(Number(user.ppu_credits || 0));
     var ppuReserved  = Math.round(Number(user.reserved_ppu_credits || 0));
     var ppuAvailable = Math.max(ppuCredits - ppuReserved, 0);
-    // Aufbau-/Strategie-PPU liegen wie ppu_credits auf der eigenen users-Zeile des Members (nicht auf bu).
+    var team = user.ppu_hinweise || {}; // Hinweistexte je Karte liefert der Server
     var ppuAufbauCredits   = Math.round(Number(user.ppu_aufbau_credits || 0));
     var ppuAufbauReserved  = Math.round(Number(user.reserved_ppu_aufbau_credits || 0));
     var ppuAufbauAvailable = Math.max(ppuAufbauCredits - ppuAufbauReserved, 0);
@@ -1205,7 +1205,7 @@
       pct:     percentRaw,
       showBar: limit > 0,
       state:   toolState(analysesTotal, limit, analysesLeft, ppuAvailable),
-      meta:    isPaid ? '' : (renewalSub !== '-' ? renewalSub : ''),
+      meta:    [isPaid || renewalSub === '-' ? '' : renewalSub, team.analyse].filter(Boolean).join(' · '),
     });
 
     // -- Karte Aufbau-Sessions -----------------------------------------------------------------
@@ -1240,7 +1240,7 @@
       pct:     sessionsPercent,
       showBar: sessionsLimitNum > 0,
       state:   toolState(aufbauTotal, sessionsLimitNum, sessionsLeft, ppuAufbauAvailable),
-      meta:    aufbauMeta,
+      meta:    [aufbauMeta, team.aufbau].filter(Boolean).join(' · '),
     });
 
     // -- Karte Content-Strategien (Muster wie Aufbau, eigene Periode) --------------------------
@@ -1272,7 +1272,7 @@
       pct:     strategyPercent,
       showBar: strategyLimitNum > 0,
       state:   toolState(strategyTotal, strategyLimitNum, strategyLeft, ppuStrategyAvailable),
-      meta:    strategyMeta,
+      meta:    [strategyMeta, team.strategie].filter(Boolean).join(' · '),
     });
 
     // -- Karte Customer Journey Tracker --------------------------------------------------------
