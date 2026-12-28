@@ -1,336 +1,14 @@
-<!-- ═══════════════════════════════════════════════════════════
-     CONVERTLYZE · TEAM MANAGEMENT MODAL
-     Als Custom Code Embed in Webflow einfügen.
-     Trigger-Button braucht: id="open-team-modal"
-     ═══════════════════════════════════════════════════════════ -->
+// team-modal.js
+// Zweck: Fenster "Team verwalten" (Mitglieder, Einladen, offene Einladungen).
+// Einbindung: auf /member/einstellungen nach umgebung.js, zusammen mit team-modal.css.
+// Öffnen: window.openTeamModal() oder ein Element mit id="open-team-modal".
+(function () {
+  'use strict';
+  if (window._cvlyTeamModalInit) return;
+  window._cvlyTeamModalInit = true;
 
-<style>
-  /* ── Variablen ── */
-  :root {
-    --cvl-bg:        #0d1117;
-    --cvl-surface:   #161b27;
-    --cvl-border:    #252d3d;
-    --cvl-border2:   #1e2738;
-    --cvl-text:      #e8edf5;
-    --cvl-muted:     #6b7a99;
-    --cvl-accent:    #4fd1c5;
-    --cvl-accent2:   #38b2ac;
-    --cvl-danger:    #fc8181;
-    --cvl-danger-bg: rgba(252,129,129,0.08);
-    --cvl-success:   #68d391;
-    --cvl-tag-bg:    rgba(79,209,197,0.1);
-    --cvl-radius:    0px;
-    --cvl-radius-sm: 0px;
-  }
-
-  #cvl-team-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(5,8,15,0.75);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-  #cvl-team-overlay.is-open {
-    display: flex;
-    animation: cvl-fade-in 0.2s ease;
-  }
-  @keyframes cvl-fade-in { from { opacity: 0; } to { opacity: 1; } }
-
-  #cvl-team-modal {
-    background: var(--cvl-surface);
-    border: 1px solid var(--cvl-border);
-    border-radius: var(--cvl-radius);
-    width: 100%;
-    max-width: 600px;
-    max-height: 88vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 32px 80px rgba(0,0,0,0.6);
-    animation: cvl-slide-up 0.25s cubic-bezier(0.16,1,0.3,1);
-  }
-  @keyframes cvl-slide-up {
-    from { opacity: 0; transform: translateY(20px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .cvl-modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 24px 0;
-    flex-shrink: 0;
-  }
-  .cvl-modal-title {
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--cvl-text);
-    letter-spacing: -0.01em;
-    margin: 0;
-  }
-  .cvl-modal-close {
-    width: 32px; height: 32px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--cvl-muted);
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: background 0.15s, color 0.15s;
-    flex-shrink: 0;
-  }
-  .cvl-modal-close:hover { background: var(--cvl-border); color: var(--cvl-text); }
-
-  .cvl-seat-bar {
-    margin: 14px 24px 0;
-    background: var(--cvl-bg);
-    border: 1px solid var(--cvl-border);
-    border-radius: var(--cvl-radius-sm);
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .cvl-seat-label { font-size: 13px; color: var(--cvl-muted); }
-  .cvl-seat-count { font-size: 13px; font-weight: 600; color: var(--cvl-accent); }
-  .cvl-seat-progress {
-    flex: 1;
-    height: 4px;
-    background: var(--cvl-border);
-    border-radius: 99px;
-    overflow: hidden;
-    max-width: 120px;
-  }
-  .cvl-seat-progress-bar {
-    height: 100%;
-    background: var(--cvl-accent);
-    border-radius: 99px;
-    transition: width 0.4s ease;
-  }
-
-  .cvl-tabs {
-    display: flex;
-    gap: 4px;
-    padding: 16px 24px 0;
-    flex-shrink: 0;
-  }
-  .cvl-tab {
-    padding: 7px 14px;
-    border-radius: var(--cvl-radius-sm);
-    border: none;
-    background: transparent;
-    color: var(--cvl-muted);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .cvl-tab:hover { color: var(--cvl-text); background: var(--cvl-border2); }
-  .cvl-tab.is-active { background: var(--cvl-tag-bg); color: var(--cvl-accent); }
-  .cvl-tab-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px; height: 18px;
-    background: var(--cvl-accent);
-    color: var(--cvl-bg);
-    border-radius: 99px;
-    font-size: 10px;
-    font-weight: 700;
-    margin-left: 6px;
-    vertical-align: middle;
-  }
-
-  .cvl-divider { height: 1px; background: var(--cvl-border); margin: 14px 24px 0; flex-shrink: 0; }
-
-  .cvl-modal-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px 24px 24px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--cvl-border) transparent;
-  }
-  .cvl-modal-body::-webkit-scrollbar { width: 4px; }
-  .cvl-modal-body::-webkit-scrollbar-thumb { background: var(--cvl-border); border-radius: 99px; }
-
-  .cvl-panel { display: none; }
-  .cvl-panel.is-active { display: block; }
-
-  .cvl-member-list { display: flex; flex-direction: column; gap: 8px; }
-  .cvl-member-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    background: var(--cvl-bg);
-    border: 1px solid var(--cvl-border);
-    border-radius: var(--cvl-radius-sm);
-    transition: border-color 0.15s;
-  }
-  .cvl-member-row:hover { border-color: var(--cvl-border2); }
-  .cvl-avatar {
-    width: 36px; height: 36px;
-    border-radius: 50%;
-    background: var(--cvl-tag-bg);
-    border: 1px solid var(--cvl-accent);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 600;
-    color: var(--cvl-accent);
-    flex-shrink: 0;
-  }
-  .cvl-member-info { flex: 1; min-width: 0; }
-  .cvl-member-name {
-    font-size: 14px; font-weight: 500; color: var(--cvl-text);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .cvl-member-email {
-    font-size: 12px; color: var(--cvl-muted);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .cvl-member-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
-  .cvl-tag {
-    padding: 3px 9px;
-    border-radius: 99px;
-    font-size: 11px; font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-  .cvl-tag-owner  { background: rgba(246,173,85,0.12); color: #f6ad55; }
-  .cvl-tag-member { background: var(--cvl-border2); color: var(--cvl-muted); }
-
-  .cvl-btn-icon {
-    width: 30px; height: 30px;
-    border-radius: 7px;
-    border: 1px solid var(--cvl-border);
-    background: transparent;
-    color: var(--cvl-muted);
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
-  }
-  .cvl-btn-icon:hover { background: var(--cvl-danger-bg); border-color: var(--cvl-danger); color: var(--cvl-danger); }
-
-  .cvl-btn-primary {
-    padding: 9px 18px;
-    border-radius: var(--cvl-radius-sm);
-    border: none;
-    background: var(--cvl-accent);
-    color: var(--cvl-bg);
-    font-size: 14px; font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.1s;
-    display: inline-flex; align-items: center; gap: 7px;
-  }
-  .cvl-btn-primary:hover { background: var(--cvl-accent2); }
-  .cvl-btn-primary:active { transform: scale(0.98); }
-  .cvl-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-  .cvl-btn-primary.is-loading { pointer-events: none; opacity: 0.7; }
-
-  .cvl-btn-ghost {
-    padding: 7px 14px;
-    border-radius: var(--cvl-radius-sm);
-    border: 1px solid var(--cvl-border);
-    background: transparent;
-    color: var(--cvl-muted);
-    font-size: 13px; font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .cvl-btn-ghost:hover { border-color: var(--cvl-danger); color: var(--cvl-danger); background: var(--cvl-danger-bg); }
-
-  .cvl-btn-leave {
-    padding: 7px 14px;
-    border-radius: var(--cvl-radius-sm);
-    border: 1px solid var(--cvl-danger);
-    background: transparent;
-    color: var(--cvl-danger);
-    font-size: 13px; font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .cvl-btn-leave:hover { background: var(--cvl-danger-bg); }
-  .cvl-btn-leave:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .cvl-form-group { margin-bottom: 16px; }
-  .cvl-label { display: block; font-size: 13px; font-weight: 500; color: var(--cvl-muted); margin-bottom: 7px; }
-  .cvl-input {
-    width: 100%; padding: 10px 14px;
-    background: var(--cvl-bg);
-    border: 1px solid var(--cvl-border);
-    border-radius: var(--cvl-radius-sm);
-    color: var(--cvl-text); font-size: 14px;
-    outline: none; transition: border-color 0.15s; box-sizing: border-box;
-  }
-  .cvl-input::placeholder { color: var(--cvl-muted); opacity: 0.6; }
-  .cvl-input:focus { border-color: var(--cvl-accent); }
-  .cvl-form-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
-
-  .cvl-invite-row {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 14px;
-    background: var(--cvl-bg);
-    border: 1px solid var(--cvl-border);
-    border-radius: var(--cvl-radius-sm);
-    margin-bottom: 8px; flex-wrap: wrap;
-  }
-  .cvl-invite-icon {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: rgba(246,173,85,0.1);
-    border: 1px solid rgba(246,173,85,0.3);
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .cvl-invite-info { flex: 1; min-width: 120px; }
-  .cvl-invite-email { font-size: 14px; color: var(--cvl-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cvl-invite-meta { font-size: 12px; color: var(--cvl-muted); margin-top: 2px; }
-  .cvl-invite-actions { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
-  @media (max-width: 480px) {
-    .cvl-invite-actions { width: 100%; justify-content: flex-end; }
-    .cvl-btn-ghost { font-size: 12px; padding: 6px 10px; }
-  }
-
-  #cvl-toast {
-    position: fixed; bottom: 24px; right: 24px;
-    padding: 12px 18px;
-    border-radius: var(--cvl-radius-sm);
-    font-size: 14px; font-weight: 500; color: var(--cvl-bg);
-    z-index: 10000; display: none;
-    animation: cvl-toast-in 0.25s cubic-bezier(0.16,1,0.3,1);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  }
-  #cvl-toast.is-success { background: var(--cvl-success); display: block; }
-  #cvl-toast.is-error   { background: var(--cvl-danger);  display: block; }
-  @keyframes cvl-toast-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .cvl-empty { text-align: center; padding: 32px 20px; color: var(--cvl-muted); font-size: 14px; }
-  .cvl-empty-icon { font-size: 28px; margin-bottom: 10px; }
-
-  .cvl-spinner {
-    width: 20px; height: 20px;
-    border: 2px solid var(--cvl-border);
-    border-top-color: var(--cvl-accent);
-    border-radius: 50%;
-    animation: cvl-spin 0.7s linear infinite;
-    margin: 32px auto;
-  }
-  @keyframes cvl-spin { to { transform: rotate(360deg); } }
-</style>
-
-<!-- Overlay -->
+  var MARKUP = `
 <div id="cvl-team-overlay" role="dialog" aria-modal="true" aria-label="Team verwalten">
-
-  <!-- Bestätigungs-Modal -->
   <div id="cvl-confirm-modal" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.6);z-index:100;border-radius:20px;align-items:center;justify-content:center;">
     <div style="background:#1a2035;border:1px solid var(--cvl-border);border-radius:16px;padding:28px;max-width:340px;width:90%;box-shadow:0 16px 48px rgba(0,0,0,0.5);">
       <div style="width:44px;height:44px;border-radius:12px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
@@ -347,10 +25,7 @@
       </div>
     </div>
   </div>
-
   <div id="cvl-team-modal">
-
-    <!-- Header -->
     <div class="cvl-modal-header">
       <p class="cvl-modal-title">Team verwalten</p>
       <button class="cvl-modal-close" id="cvl-close-btn" aria-label="Schließen">
@@ -359,8 +34,6 @@
         </svg>
       </button>
     </div>
-
-    <!-- Seat-Anzeige -->
     <div class="cvl-seat-bar">
       <span class="cvl-seat-label">Seats genutzt</span>
       <div class="cvl-seat-progress">
@@ -368,8 +41,6 @@
       </div>
       <span class="cvl-seat-count" id="cvl-seat-count">0 / 0</span>
     </div>
-
-    <!-- Tabs -->
     <div class="cvl-tabs" role="tablist">
       <button class="cvl-tab is-active" data-tab="members" role="tab">Mitglieder</button>
       <button class="cvl-tab" data-tab="invite" role="tab">Einladen</button>
@@ -377,23 +48,16 @@
         Offen <span class="cvl-tab-badge" id="cvl-pending-badge" style="display:none">0</span>
       </button>
     </div>
-
     <div class="cvl-divider"></div>
-
-    <!-- Body -->
     <div class="cvl-modal-body">
-
-      <!-- Panel: Mitglieder -->
       <div class="cvl-panel is-active" id="cvl-panel-members">
         <div class="cvl-spinner" id="cvl-members-spinner"></div>
         <div class="cvl-member-list" id="cvl-member-list" style="display:none"></div>
       </div>
-
-      <!-- Panel: Einladen -->
       <div class="cvl-panel" id="cvl-panel-invite">
         <div class="cvl-form-group">
           <label class="cvl-label" for="cvl-invite-email">E-Mail-Adresse</label>
-          <input class="cvl-input" id="cvl-invite-email" type="email" placeholder="member@leadmachine.de" autocomplete="off"/>
+          <input class="cvl-input" id="cvl-invite-email" type="email" placeholder="name@firma.de" autocomplete="off"/>
         </div>
         <div class="cvl-form-footer">
           <button class="cvl-btn-primary" id="cvl-invite-btn">
@@ -404,21 +68,16 @@
           </button>
         </div>
       </div>
-
-      <!-- Panel: Offene Einladungen -->
       <div class="cvl-panel" id="cvl-panel-pending">
         <div class="cvl-spinner" id="cvl-pending-spinner"></div>
         <div id="cvl-pending-list" style="display:none"></div>
       </div>
-
     </div>
   </div>
 </div>
-
 <div id="cvl-toast"></div>
-
-<script>
-(function () {
+`;
+  document.body.insertAdjacentHTML('beforeend', MARKUP);
 
   var SUPABASE_URL      = window.cvlSupabaseUrl     || '';
   var SUPABASE_ANON_KEY = window.cvlSupabaseAnonKey || '';
@@ -433,9 +92,22 @@
   var currentMemberstackId = null;
   var currentUserIsOwner   = false;
 
-  // ── Utilities ──────────────────────────────────────────────────────────────
+  // ── Utilities ────────────────────────────────────────────────────────────────
 
   function qs(sel) { return document.querySelector(sel); }
+
+  function setText(el, text) {
+    if (el) el.textContent = text;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
   function getInitials(name) {
     if (!name) return '?';
@@ -449,7 +121,7 @@
     return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
-  // ── UI helpers ─────────────────────────────────────────────────────────────
+  // ── UI helpers ───────────────────────────────────────────────────────────────
 
   function showConfirm(title, text, onConfirm) {
     var modal   = document.getElementById('cvl-confirm-modal');
@@ -458,8 +130,8 @@
     var titleEl = document.getElementById('cvl-confirm-title');
     var textEl  = document.getElementById('cvl-confirm-text');
     if (!modal) { onConfirm(); return; }
-    titleEl.textContent = title;
-    textEl.textContent  = text;
+    setText(titleEl, title);
+    setText(textEl, text);
     modal.style.display = 'flex';
     function close() { modal.style.display = 'none'; }
     okBtn.onclick  = function () { close(); onConfirm(); };
@@ -476,49 +148,36 @@
 
   function updateSeatBar(used, max) {
     var pct = max > 0 ? Math.min((used / max) * 100, 100) : 0;
-    qs('#cvl-seat-bar').style.width   = pct + '%';
-    qs('#cvl-seat-count').textContent = used + ' / ' + max;
+    qs('#cvl-seat-bar').style.width    = pct + '%';
+    qs('#cvl-seat-count').textContent  = used + ' / ' + max;
   }
 
   function resetInviteBtn(btn) {
     btn.classList.remove('is-loading');
-    btn.disabled    = false;
-    btn.textContent = '';
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '15'); svg.setAttribute('height', '15');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
-    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z');
-    path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '2');
-    path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
-    svg.appendChild(path);
-    btn.appendChild(svg);
+    btn.disabled     = false;
+    var icon         = document.createElement('span');
+    icon.innerHTML   = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    btn.textContent  = '';
+    btn.appendChild(icon.firstChild);
     btn.appendChild(document.createTextNode(' Einladung senden'));
   }
 
-  // ── API layer ──────────────────────────────────────────────────────────────
+  // ── API layer ────────────────────────────────────────────────────────────────
 
+  // Jeder Aufruf trägt das Memberstack-Token. Wer anfragt, leitet der Server allein daraus ab.
   async function edgeFetch(endpoint, body) {
+    var token = null;
+    try { token = await window.$memberstackDom.getMemberCookie(); } catch (e) {}
+    var payload = Object.assign({}, body, { memberstack_token: token });
     var res = await fetch(EDGE_BASE + endpoint, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
-      body:    JSON.stringify(body),
+      body:    JSON.stringify(payload),
     });
     return res.json();
   }
 
-  async function supabaseGet(path) {
-    var res = await fetch(SUPABASE_URL + '/rest/v1' + path, {
-      headers: {
-        'apikey':        SUPABASE_ANON_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
-        'Content-Type':  'application/json',
-      },
-    });
-    return res.json();
-  }
-
-  // ── Member row builder (XSS-safe) ──────────────────────────────────────────
+  // ── Member row builder (XSS-safe, kein innerHTML mit User-Daten) ─────────────
 
   function buildMemberRow(m) {
     var user    = m.users || {};
@@ -530,7 +189,7 @@
 
     // Avatar
     var avatar = document.createElement('div');
-    avatar.className   = 'cvl-avatar';
+    avatar.className = 'cvl-avatar';
     avatar.textContent = getInitials(user.full_name || user.email);
     row.appendChild(avatar);
 
@@ -538,8 +197,8 @@
     var info     = document.createElement('div');
     info.className = 'cvl-member-info';
     var nameEl   = document.createElement('div');
-    nameEl.className   = 'cvl-member-name';
-    nameEl.textContent = user.full_name || '\u2013';
+    nameEl.className = 'cvl-member-name';
+    nameEl.textContent = user.full_name || '–';
     if (isMe) {
       var meBadge = document.createElement('span');
       meBadge.textContent = ' (Du)';
@@ -561,12 +220,12 @@
     tag.textContent = isOwner ? 'Owner' : 'Member';
     actions.appendChild(tag);
 
-    // Remove-Button nur für Owner sichtbar, nicht für sich selbst und nicht für andere Owner
     if (!isOwner && !isMe && currentUserIsOwner) {
       var removeBtn = document.createElement('button');
       removeBtn.className = 'cvl-btn-icon';
       removeBtn.title     = 'Entfernen';
       removeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
       var userId = m.user_id;
       removeBtn.addEventListener('click', function () {
         showConfirm(
@@ -596,7 +255,6 @@
       actions.appendChild(removeBtn);
     }
 
-    // Leave-Button nur für eingeloggten Member sichtbar (nicht für Owner)
     if (isMe && !isOwner) {
       var leaveBtn = document.createElement('button');
       leaveBtn.className   = 'cvl-btn-leave';
@@ -631,7 +289,7 @@
     return row;
   }
 
-  // ── Member laden ───────────────────────────────────────────────────────────
+  // ── Member laden ─────────────────────────────────────────────────────────────
 
   async function loadMembers() {
     var spinner = qs('#cvl-members-spinner');
@@ -644,8 +302,8 @@
     try {
       var result      = await edgeFetch('/get-team-members', { memberstack_id: currentMemberstackId });
       var data        = result.members    || [];
-      var planMax     = result.max_seats  != null ? result.max_seats  : 0;
-      var memberCount = result.used_seats != null ? result.used_seats : 0;
+      var planMax     = result.max_seats  ?? 0;
+      var memberCount = result.used_seats ?? 0;
 
       if (result.owner_id) currentUserId = result.owner_id;
       if (result.team_id)  currentTeamId = result.team_id;
@@ -656,12 +314,9 @@
 
       if (!data.length) {
         var empty = document.createElement('div');
-        empty.className = 'cvl-empty';
-        var icon = document.createElement('div');
-        icon.className   = 'cvl-empty-icon';
-        icon.textContent = '\uD83D\uDC65';
-        var msg = document.createTextNode('Noch keine Team-Mitglieder. Lade jemanden ein!');
-        empty.append(icon, msg);
+        empty.className   = 'cvl-empty';
+        empty.innerHTML   = '<div class="cvl-empty-icon">\uD83D\uDC65</div>';
+        empty.appendChild(document.createTextNode('Noch keine Team-Mitglieder. Lade jemanden ein!'));
         list.appendChild(empty);
         return;
       }
@@ -672,11 +327,11 @@
       console.error('[CVZ] loadMembers error:', e);
       spinner.style.display = 'none';
       list.style.display    = 'flex';
-      list.innerHTML = '<div class="cvl-empty" style="color:var(--cvl-danger)">Fehler beim Laden. Bitte erneut versuchen.</div>';
+      list.innerHTML        = '<div class="cvl-empty" style="color:var(--cvl-danger)">Fehler beim Laden. Bitte erneut versuchen.</div>';
     }
   }
 
-  // ── Pending Invites laden ──────────────────────────────────────────────────
+  // ── Pending Invites laden ────────────────────────────────────────────────────
 
   async function loadPending() {
     var spinner = qs('#cvl-pending-spinner');
@@ -689,12 +344,9 @@
     try {
       var data = [];
       if (currentTeamId) {
-        var now = new Date().toISOString();
-        data = await supabaseGet(
-          '/team_invites?team_id=eq.' + currentTeamId +
-          '&accepted_at=is.null&expires_at=gt.' + now +
-          '&select=id,email,created_at,expires_at'
-        );
+        var inviteInfo = await edgeFetch('/get-team-members', { memberstack_id: currentMemberstackId });
+        if (!inviteInfo || !Array.isArray(inviteInfo.pending_invites)) throw new Error('Einladungen nicht geladen');
+        data = inviteInfo.pending_invites;
       }
 
       spinner.style.display = 'none';
@@ -716,6 +368,7 @@
       data.forEach(function (inv) {
         var row = document.createElement('div');
         row.className = 'cvl-invite-row';
+
         row.innerHTML =
           '<div class="cvl-invite-icon">' +
             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke="#f6ad55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
@@ -729,6 +382,7 @@
             '<button class="cvl-btn-ghost cvl-btn-revoke">Zur\u00fcckziehen</button>' +
           '</div>';
 
+        // XSS-safe: textContent nach dem Bauen setzen
         row.querySelector('.cvl-invite-email').textContent = inv.email;
         row.querySelector('.cvl-invite-meta').textContent  = 'L\u00e4uft ab am ' + formatDate(inv.expires_at);
 
@@ -737,7 +391,8 @@
 
         row.querySelector('.cvl-btn-resend').addEventListener('click', async function () {
           var btn = this;
-          btn.disabled = true; btn.textContent = '\u2026';
+          btn.disabled    = true;
+          btn.textContent = '\u2026';
           try {
             await edgeFetch('/revoke-team-invite', { invite_id: inviteId, memberstack_id: currentMemberstackId });
             var res = await edgeFetch('/invite-team-member', { inviter_user_id: currentUserId, email: email });
@@ -746,17 +401,20 @@
               loadPending();
             } else {
               showToast(res.error || 'Fehler beim Senden.', 'error');
-              btn.disabled = false; btn.textContent = 'Erneut senden';
+              btn.disabled    = false;
+              btn.textContent = 'Erneut senden';
             }
           } catch (e) {
             showToast('Verbindungsfehler.', 'error');
-            btn.disabled = false; btn.textContent = 'Erneut senden';
+            btn.disabled    = false;
+            btn.textContent = 'Erneut senden';
           }
         });
 
         row.querySelector('.cvl-btn-revoke').addEventListener('click', async function () {
           var btn = this;
-          btn.disabled = true; btn.textContent = '\u2026';
+          btn.disabled    = true;
+          btn.textContent = '\u2026';
           try {
             var res = await edgeFetch('/revoke-team-invite', { invite_id: inviteId, memberstack_id: currentMemberstackId });
             if (res.success) {
@@ -764,11 +422,13 @@
               loadPending();
             } else {
               showToast(res.error || 'Fehler beim Zur\u00fcckziehen.', 'error');
-              btn.disabled = false; btn.textContent = 'Zur\u00fcckziehen';
+              btn.disabled    = false;
+              btn.textContent = 'Zur\u00fcckziehen';
             }
           } catch (e) {
             showToast('Verbindungsfehler.', 'error');
-            btn.disabled = false; btn.textContent = 'Zur\u00fcckziehen';
+            btn.disabled    = false;
+            btn.textContent = 'Zur\u00fcckziehen';
           }
         });
 
@@ -783,7 +443,7 @@
     }
   }
 
-  // ── Tabs ───────────────────────────────────────────────────────────────────
+  // ── Tabs ─────────────────────────────────────────────────────────────────────
 
   document.querySelectorAll('.cvl-tab').forEach(function (tab) {
     tab.addEventListener('click', function () {
@@ -796,17 +456,20 @@
     });
   });
 
-  // ── Invite senden ──────────────────────────────────────────────────────────
+  // ── Invite senden ─────────────────────────────────────────────────────────────
 
   qs('#cvl-invite-btn').addEventListener('click', async function () {
     var emailInput = qs('#cvl-invite-email');
     var email      = emailInput.value.trim();
     var btn        = qs('#cvl-invite-btn');
-    if (!email)               { showToast('Bitte E-Mail eingeben.', 'error'); return; }
-    if (!email.includes('@')) { showToast('Ung\u00fcltige E-Mail-Adresse.', 'error'); return; }
+
+    if (!email)              { showToast('Bitte E-Mail eingeben.', 'error'); return; }
+    if (!email.includes('@')){ showToast('Ung\u00fcltige E-Mail-Adresse.', 'error'); return; }
+
     btn.classList.add('is-loading');
     btn.disabled    = true;
     btn.textContent = 'Wird gesendet\u2026';
+
     try {
       var res = await edgeFetch('/invite-team-member', { inviter_user_id: currentUserId, email: email });
       resetInviteBtn(btn);
@@ -823,16 +486,20 @@
     }
   });
 
-  // ── Modal öffnen / schließen ───────────────────────────────────────────────
+  // ── Modal öffnen / schließen ──────────────────────────────────────────────────
 
   async function openModal() {
     if (!window.$memberstackDom) { showToast('Nicht eingeloggt.', 'error'); return; }
+
     try {
       var member = await window.$memberstackDom.getCurrentMember();
-      if (!member || !member.data || !member.data.id) { showToast('Nicht eingeloggt.', 'error'); return; }
+      if (!member?.data?.id) { showToast('Nicht eingeloggt.', 'error'); return; }
 
-      var user = await edgeFetch('/get-current-user', { memberstack_id: member.data.id });
-if (user.error) { showToast('User nicht gefunden.', 'error'); return; }
+      var info = await edgeFetch('/get-team-members', { memberstack_id: member.data.id });
+      var user = null;
+      if (info && info.user_id) {
+        user = { id: info.user_id, team_id: info.team_id, owner_user_id: info.is_owner ? null : info.owner_id };
+      }
       if (!user) { showToast('User nicht gefunden.', 'error'); return; }
 
       currentUserId        = user.owner_user_id || user.id;
@@ -871,6 +538,4 @@ if (user.error) { showToast('User nicht gefunden.', 'error'); return; }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 
   window.openTeamModal = openModal;
-
 })();
-</script>
