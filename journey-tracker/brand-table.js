@@ -140,10 +140,12 @@
       box.textContent = '';
       var input = el('input');
       input.type = 'text';
+      input.className = 'cvz-changelog-custom-input';
       input.value = draft.value;
       input.placeholder = 'Domain, z. B. beispiel.de';
       input.setAttribute('aria-label', 'Domain von ' + row.name);
-      input.style.cssText = 'display:block;margin-top:4px;font-size:16px;max-width:100%;';
+      // 16px, damit das iPhone beim Antippen nicht in die Seite zoomt.
+      input.style.cssText = 'margin-top:4px;font-size:16px;';
       input.addEventListener('input', function () { if (draft) draft.value = input.value; });
       box.appendChild(input);
       box.appendChild(chip('Hinzufügen', row.name + ' als Wettbewerber hinzufügen', function (button) {
