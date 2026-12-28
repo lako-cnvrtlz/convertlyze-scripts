@@ -26,14 +26,19 @@
     var token = await window.$memberstackDom.getMemberCookie();
     if (!token) throw new Error('Nicht angemeldet');
 
+    // Angaben zur Anzeigen-Herkunft, falls klick-merken.js geladen ist.
+    var daten = window.cvzKlick ? window.cvzKlick.angaben() : {};
+    daten.paket = paket;
+    daten.memberstack_token = token;
+
     var antwort = await fetch(ENDPUNKT, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ paket: paket, memberstack_token: token }),
+      body:    JSON.stringify(daten),
     });
-    var daten = await antwort.json();
-    if (!antwort.ok || !daten.url) throw new Error('Checkout nicht gestartet');
-    window.location.href = daten.url;
+    var ergebnis = await antwort.json();
+    if (!antwort.ok || !ergebnis.url) throw new Error('Checkout nicht gestartet');
+    window.location.href = ergebnis.url;
   }
 
   window.cvzKasse = { aktiv: aktiv, paketKaufen: paketKaufen };

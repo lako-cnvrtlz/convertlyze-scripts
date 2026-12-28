@@ -38,6 +38,12 @@ function lade(host, antwort) {
     t.gesendet[0].body.paket === 'prc_test' && t.gesendet[0].body.memberstack_token === 'test-token');
   check('Weiterleitung zum Checkout', t.fenster.location.href === 'https://pay.example.invalid/x');
 
+  var k = lade('convertlyze-2.webflow.io', { ok: true, body: { url: 'https://pay.example.invalid/y' } });
+  k.fenster.cvzKlick = { angaben: function () { return { einwilligung: 'ja', klick: { id: 'test123' } }; } };
+  await k.fenster.cvzKasse.paketKaufen('prc_test');
+  check('Einwilligung und Klick-ID gehen beim Kauf mit',
+    k.gesendet[0].body.einwilligung === 'ja' && k.gesendet[0].body.klick.id === 'test123');
+
   var f = lade('convertlyze-2.webflow.io', { ok: false, body: { error: 'x' } });
   var fehler = false;
   await f.fenster.cvzKasse.paketKaufen('prc_test').catch(function () { fehler = true; });
