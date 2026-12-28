@@ -13016,6 +13016,15 @@
         'min-height: 640px;' +
       '}' +
       '#cvz-visibility-app h3 { font-family: "Syne", sans-serif; }' +
+      // Auswahlfelder: eigener heller Pfeil, weil iPhone und Browser sonst einen dunklen zeichnen.
+      // !important, weil einige Felder ihren Hintergrund direkt am Element setzen.
+      '#cvz-visibility-app { color-scheme: dark; }' +
+      '#cvz-visibility-app select {' +
+        '-webkit-appearance: none; -moz-appearance: none; appearance: none;' +
+        'background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'8\'%3E%3Cpath d=\'M1 1.5l5 5 5-5\' fill=\'none\' stroke=\'%23e6edf3\' stroke-width=\'1.8\'/%3E%3C/svg%3E") !important;' +
+        'background-repeat: no-repeat !important; background-position: right 9px center !important;' +
+        'padding-right: 30px !important;' +
+      '}' +
 
       '@keyframes cvz-spin { to { transform: rotate(360deg); } }' +
       '.cvz-spinner {' +
@@ -13030,7 +13039,8 @@
         'padding: 10px 16px; background: #1a2133; color: #e8edf5; font-size: 14px;' +
         'border: 1px solid #4fd1c5; box-shadow: 0 8px 24px rgba(0,0,0,0.4);' +
       '}' +
-      '.cvz-loading-pill .cvz-spinner { border-color: rgba(79,209,197,0.3); border-top-color: #4fd1c5; }' +
+      // Die Anzeige hängt an document.body, dort gibt es die --cvz-Farben nicht: Rahmen mit festen Werten.
+      '.cvz-loading-pill .cvz-spinner { border: 2px solid rgba(79,209,197,0.3); border-top-color: #4fd1c5; }' +
 
       '.cvz-initial-loading {' +
         'min-height: 640px; display: flex; align-items: center; justify-content: center;' +
