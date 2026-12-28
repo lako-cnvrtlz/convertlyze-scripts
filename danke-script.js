@@ -255,8 +255,21 @@ function applyPlanData(plan) {
 
   const buyBtn = document.querySelector('[data-welcome="buy-btn"]');
   if (buyBtn) {
-    buyBtn.setAttribute('data-ms-price:update', plan.priceId);
-    buyBtn.setAttribute('data-ms-modal', 'checkout');
+    if (plan.name === 'Pay-per-Use' && window.cvzKasse && window.cvzKasse.aktiv()) {
+      // Einzelpaket direkt über Stripe (stripe-checkout.js), ohne Memberstack-Attribute.
+      buyBtn.removeAttribute('data-ms-price:update');
+      buyBtn.removeAttribute('data-ms-modal');
+      buyBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        window.cvzKasse.paketKaufen(plan.priceId).catch(function (err) {
+          console.error('[CVZ] Checkout error:', err);
+          cvzShowModal({ title: 'Checkout nicht möglich', text: 'Bitte versuche es in einem Moment erneut.' });
+        });
+      });
+    } else {
+      buyBtn.setAttribute('data-ms-price:update', plan.priceId);
+      buyBtn.setAttribute('data-ms-modal', 'checkout');
+    }
     buyBtn.style.display = 'flex';
     const buyLabel = buyBtn.querySelector('[data-welcome="buy-label"]');
     if (buyLabel) buyLabel.textContent = `${plan.name} kaufen – ${plan.price}`;

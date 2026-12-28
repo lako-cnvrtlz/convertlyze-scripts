@@ -326,7 +326,17 @@
     return 'checkout=success&plan=' + encodeURIComponent(p.plan) + '&billing=' + encodeURIComponent(p.billing);
   }
 
+  function paketUeberStripe(priceId) {
+    if (!window.cvzKasse || !window.cvzKasse.aktiv()) return false;
+    window.cvzKasse.paketKaufen(priceId).catch(function (e) {
+      console.error('[CVZ] Checkout error:', e);
+      Modal.show({ title: 'Checkout nicht möglich', text: 'Bitte versuche es in einem Moment erneut.' });
+    });
+    return true;
+  }
+
   function startPpuCheckout() {
+    if (paketUeberStripe(CONFIG.ppuPriceId)) return;
     window.$memberstackDom.purchasePlansWithCheckout({
       priceId:    CONFIG.ppuPriceId,
       successUrl: window.location.origin + '/analyse/formular?' + trackingQuery(CONFIG.ppuPriceId),
@@ -336,6 +346,7 @@
   // ── ÄNDERUNG: successUrl leitet nach Kauf direkt aufs Dashboard mit purchase=success ──
   function startCheckout(priceId) {
     var isPPU = priceId === CONFIG.ppuPriceId;
+    if (isPPU && paketUeberStripe(priceId)) return;
     window.$memberstackDom.purchasePlansWithCheckout({
       priceId:    priceId,
       successUrl: window.location.origin + (isPPU

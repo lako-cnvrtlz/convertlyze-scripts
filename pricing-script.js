@@ -490,6 +490,22 @@
 
   async function handlePlanClick(btn, memberstackId, priceId, plan, billingKey) {
     setBtnLoading(btn);
+
+    // Einzelpakete direkt über Stripe (stripe-checkout.js). Dafür braucht es keine Konto-Abfrage.
+    if (window.cvzKasse && window.cvzKasse.aktiv() && CONFIG.ppuPriceIds.indexOf(priceId) !== -1) {
+      try {
+        await window.cvzKasse.paketKaufen(priceId);
+      } catch (e) {
+        console.error('[CVZ] Checkout error:', e);
+        resetBtn(btn);
+        Modal.show({
+          title: 'Checkout nicht möglich',
+          text:  'Der Checkout konnte nicht gestartet werden. Bitte versuche es in einem Moment erneut.',
+        });
+      }
+      return;
+    }
+
     try {
       var currentPriceId = await fetchCurrentPriceId();
       var isPPU          = CONFIG.ppuPriceIds.indexOf(priceId) !== -1;
