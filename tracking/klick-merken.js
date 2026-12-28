@@ -7,7 +7,7 @@
  * Einbindung: Webflow, Website-Footer, nach dem Cookie-Skript.
  * Benötigte Webflow-Elemente: keine.
  *
- * Auf convertlyze.com ist der Weg noch ausgeschaltet.
+ * Mit LIVE_EINGESCHALTET = false bleibt das Skript auf convertlyze.com wirkungslos.
  */
 (function () {
   'use strict';
