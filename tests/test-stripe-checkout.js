@@ -49,10 +49,33 @@ function lade(host, antwort) {
   await f.fenster.cvzKasse.paketKaufen('prc_test').catch(function () { fehler = true; });
   check('Fehler wird gemeldet und nicht weitergeleitet', fehler && f.fenster.location.href === '');
 
-  var preise = fs.readFileSync(path.join(__dirname, '..', 'pricing-script.js'), 'utf8');
-  var neu = preise.indexOf('window.cvzKasse.paketKaufen(priceId)');
-  check('Preisseite ruft den neuen Weg vor der Konto-Abfrage auf',
-    neu !== -1 && neu < preise.indexOf('var currentPriceId = await fetchCurrentPriceId();'));
+  // Abos: auf der Testseite neu, auf convertlyze.com bis zur Freigabe wie bisher.
+  var ABO = 'prc_pro-yearly-l4c0gnw';
+  var live = lade('convertlyze.com', {}).fenster.cvzKasse;
+  check('Abo auf convertlyze.com noch ueber den bisherigen Weg', live.aktivFuer(ABO) === false);
+  check('Paket auf convertlyze.com ueber den neuen Weg', live.aktivFuer('prc_pay-per-use-14750y0n') === true);
+
+  var a = lade('convertlyze-2.webflow.io', { ok: true, body: { url: 'https://pay.example.invalid/abo' } });
+  check('Abo auf der Testseite neu', a.fenster.cvzKasse.aktivFuer(ABO) === true);
+  await a.fenster.cvzKasse.kaufen(ABO);
+  check('Abo wird mit Plan und Abrechnung gesendet',
+    a.gesendet[0].body.plan === 'pro' && a.gesendet[0].body.billing === 'annual' && !a.gesendet[0].body.paket);
+  check('Weiterleitung beim Abo', a.fenster.location.href === 'https://pay.example.invalid/abo');
+
+  var p = lade('convertlyze-2.webflow.io', { ok: true, body: { url: 'https://pay.example.invalid/p' } });
+  await p.fenster.cvzKasse.kaufen('prc_pay-per-use-14750y0n');
+  check('Einzelpaket ueber kaufen() bleibt ein Paket', p.gesendet[0].body.paket === 'prc_pay-per-use-14750y0n');
+
+  var m = lade('convertlyze-2.webflow.io', { ok: true, body: { team_role: 'member' } });
+  var hinweis = '';
+  await m.fenster.cvzKasse.kaufen(ABO).catch(function (e) { hinweis = m.fenster.cvzKasse.fehlerText(e); });
+  check('Team-Mitglied bekommt eine verstaendliche Meldung', /Team/.test(hinweis) && m.fenster.location.href === '');
+
+  ['pricing-script.js', 'preise-member.js', 'danke-script.js', 'dashboard.js'].forEach(function (datei) {
+    var code = fs.readFileSync(path.join(__dirname, '..', datei), 'utf8');
+    check(datei + ' fragt die neue Kasse', code.indexOf('window.cvzKasse.aktivFuer(') !== -1 &&
+      code.indexOf('window.cvzKasse.kaufen(') !== -1);
+  });
 
   if (failed > 0) { console.log('\n' + failed + ' Prüfung(en) fehlgeschlagen.'); process.exit(1); }
 })();
