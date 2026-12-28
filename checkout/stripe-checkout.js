@@ -2,7 +2,7 @@
  * stripe-checkout.js
  *
  * Zweck: Startet Käufe (Einzelpakete und Pläne) direkt bei Stripe.
- * Einbindung: Webflow, Site Settings, Footer, vor allen Skripten, die Käufe auslösen.
+ * Einbindung: Webflow, seitenweit (Footer). Seiten, die die Datei zusätzlich laden, brauchen denselben Stand.
  * Benötigte Webflow-Elemente: keine.
  *
  * Die beiden Schalter gelten nur für convertlyze.com. Steht einer auf false, kaufen die
@@ -75,6 +75,28 @@
 
   function fehlerText(fehler) {
     return (fehler && fehler.hinweis) || FEHLER_HINWEIS;
+  }
+
+  // Ältere Seiten-Skripte kaufen noch über Memberstack. Ihre Aufrufe laufen hier
+  // durch die Kasse, soweit der Schalter es vorsieht, sonst unverändert weiter.
+  function alteAufrufeUebernehmen() {
+    var dom = window.$memberstackDom;
+    if (!dom || !dom.purchasePlansWithCheckout) return false;
+    var bisher = dom.purchasePlansWithCheckout;
+    dom.purchasePlansWithCheckout = function (angaben) {
+      var priceId = angaben && angaben.priceId;
+      if (priceId && aktivFuer(priceId)) return kaufen(priceId);
+      return bisher.apply(dom, arguments);
+    };
+    return true;
+  }
+
+  if (!alteAufrufeUebernehmen()) {
+    var versuche = 0;
+    var warten = window.setInterval(function () {
+      versuche++;
+      if (alteAufrufeUebernehmen() || versuche > 300) window.clearInterval(warten);
+    }, 30);
   }
 
   // aktiv und paketKaufen: für Seiten, die noch ältere Stände der Knopf-Skripte laden.

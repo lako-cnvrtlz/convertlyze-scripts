@@ -17,13 +17,16 @@ function lade(host, antwort) {
     location: { hostname: host, href: '' },
     $memberstackDom: { getMemberCookie: function () { return Promise.resolve('test-token'); } },
   };
+  var alteAufrufe = [];
+  fenster.$memberstackDom.purchasePlansWithCheckout = function (a) { alteAufrufe.push(a); return Promise.resolve(); };
+  fenster.setInterval = function () {};
   var fetch = function (url, init) {
     gesendet.push({ url: url, body: JSON.parse(init.body) });
     return Promise.resolve({ ok: antwort.ok, json: function () { return Promise.resolve(antwort.body); } });
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'checkout', 'stripe-checkout.js'), 'utf8'),
     { window: fenster, fetch: fetch, Promise: Promise, JSON: JSON, Error: Error, String: String });
-  return { fenster: fenster, gesendet: gesendet };
+  return { fenster: fenster, gesendet: gesendet, alteAufrufe: alteAufrufe };
 }
 
 (async function () {
@@ -70,6 +73,14 @@ function lade(host, antwort) {
   var hinweis = '';
   await m.fenster.cvzKasse.kaufen(ABO).catch(function (e) { hinweis = m.fenster.cvzKasse.fehlerText(e); });
   check('Team-Mitglied bekommt eine verstaendliche Meldung', /Team/.test(hinweis) && m.fenster.location.href === '');
+
+  var u = lade('convertlyze-2.webflow.io', { ok: true, body: { url: 'https://pay.example.invalid/u' } });
+  await u.fenster.$memberstackDom.purchasePlansWithCheckout({ priceId: ABO });
+  check('Alter Kauf-Aufruf laeuft auf der Testseite ueber Stripe', u.gesendet.length === 1 && u.alteAufrufe.length === 0);
+
+  var l = lade('convertlyze.com', { ok: true, body: { url: 'https://pay.example.invalid/l' } });
+  await l.fenster.$memberstackDom.purchasePlansWithCheckout({ priceId: ABO });
+  check('Alter Abo-Aufruf bleibt auf convertlyze.com bei Memberstack', l.gesendet.length === 0 && l.alteAufrufe.length === 1);
 
   ['pricing-script.js', 'preise-member.js', 'danke-script.js', 'dashboard.js'].forEach(function (datei) {
     var code = fs.readFileSync(path.join(__dirname, '..', datei), 'utf8');
