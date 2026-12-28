@@ -2034,7 +2034,8 @@
   var loadingPillTimer = null;
   function updateLoadingPill(loading) {
     var pill = document.getElementById('cvz-loading-pill');
-    if (!loading) {
+    // Steht schon der große Lade-Kreis im Inhalt, reicht dieser.
+    if (!loading || document.querySelector('#cvz-visibility-app .cvz-spinner-lg')) {
       clearTimeout(loadingPillTimer);
       loadingPillTimer = null;
       if (pill) pill.remove();
