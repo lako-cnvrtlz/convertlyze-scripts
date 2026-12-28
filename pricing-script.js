@@ -491,16 +491,17 @@
   async function handlePlanClick(btn, memberstackId, priceId, plan, billingKey) {
     setBtnLoading(btn);
 
-    // Einzelpakete direkt über Stripe (stripe-checkout.js). Dafür braucht es keine Konto-Abfrage.
-    if (window.cvzKasse && window.cvzKasse.aktiv() && CONFIG.ppuPriceIds.indexOf(priceId) !== -1) {
+    // Direkt über Stripe (stripe-checkout.js). Ob Portal oder Checkout, entscheidet der Server.
+    if (window.cvzKasse && window.cvzKasse.aktivFuer(priceId)) {
       try {
-        await window.cvzKasse.paketKaufen(priceId);
+        await window.cvzKasse.kaufen(priceId);
+        resetBtn(btn);
       } catch (e) {
         console.error('[CVZ] Checkout error:', e);
         resetBtn(btn);
         Modal.show({
           title: 'Checkout nicht möglich',
-          text:  'Der Checkout konnte nicht gestartet werden. Bitte versuche es in einem Moment erneut.',
+          text:  window.cvzKasse.fehlerText(e),
         });
       }
       return;

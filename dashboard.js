@@ -2552,6 +2552,12 @@
       sessionStorage.removeItem('selected_plan');
       sessionStorage.removeItem('selected_billing');
 
+      if (checkoutPriceId && window.cvzKasse && window.cvzKasse.aktivFuer(checkoutPriceId)) {
+        window.cvzKasse.kaufen(checkoutPriceId)
+          .catch(function (e) { console.error('[CVZ] Checkout error:', e); document.documentElement.style.visibility = 'visible'; });
+        return;
+      }
+
       if (checkoutPriceId) {
         window.$memberstackDom.purchasePlansWithCheckout({
           priceId:    checkoutPriceId,
