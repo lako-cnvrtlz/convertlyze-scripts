@@ -5,8 +5,7 @@
  * Einbindung: Webflow, vor den Skripten mit Kaufen-Knöpfen (Preisseite, Member-Preise, Danke-Seite).
  * Benötigte Webflow-Elemente: keine.
  *
- * Auf convertlyze.com ist der Weg noch ausgeschaltet, dort kaufen die Knöpfe wie bisher.
- * So ändert eine Veröffentlichung in Webflow die Live-Seite nicht.
+ * Mit LIVE_EINGESCHALTET = false kaufen die Knöpfe auf convertlyze.com wieder über den bisherigen Weg.
  */
 (function () {
   'use strict';
@@ -15,7 +14,7 @@
 
   var ENDPUNKT = 'https://zpkifipmyeunorhtepzq.supabase.co/functions/v1/billing-redirect';
   var LIVE_HOSTS = ['convertlyze.com', 'www.convertlyze.com'];
-  var LIVE_EINGESCHALTET = false;
+  var LIVE_EINGESCHALTET = true;
 
   function aktiv() {
     var istLive = LIVE_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) !== -1;

@@ -72,7 +72,7 @@ var warte = function () { return new Promise(function (r) { setTimeout(r, 20); }
   check('Ohne Klick-ID wird nichts gesendet', t.gesendet.length === 0);
 
   t = lade({ cookiebot: JA, host: 'www.convertlyze.com' }); await warte();
-  check('Auf convertlyze.com ist der Weg noch aus', t.gesendet.length === 0 && t.fenster.cvzKlick === undefined);
+  check('Auf convertlyze.com geht der Klick ans Konto', t.gesendet.length === 1 && t.fenster.cvzKlick !== undefined);
 
   if (failed > 0) { console.log('\n' + failed + ' Prüfung(en) fehlgeschlagen.'); process.exit(1); }
 })();

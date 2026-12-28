@@ -16,7 +16,7 @@
 
   var ENDPUNKT = 'https://zpkifipmyeunorhtepzq.supabase.co/functions/v1/ad-click';
   var LIVE_HOSTS = ['convertlyze.com', 'www.convertlyze.com'];
-  var LIVE_EINGESCHALTET = false;
+  var LIVE_EINGESCHALTET = true;
   var SPEICHER = 'cvz_click_gesendet';
 
   var istLive = LIVE_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) !== -1;

@@ -1,4 +1,4 @@
-// SPEC-091 AK-1: Einzelpakete starten auf der Testseite den Stripe-Checkout, auf der Live-Seite bleibt der bisherige Weg.
+// SPEC-091 AK-1: Einzelpakete starten den Stripe-Checkout, auf der Testseite und auf convertlyze.com.
 // Aufruf: node tests/test-stripe-checkout.js
 'use strict';
 var fs = require('fs');
@@ -27,8 +27,8 @@ function lade(host, antwort) {
 }
 
 (async function () {
-  check('convertlyze.com bleibt beim bisherigen Weg', lade('convertlyze.com', {}).fenster.cvzKasse.aktiv() === false);
-  check('www.convertlyze.com bleibt beim bisherigen Weg', lade('www.convertlyze.com', {}).fenster.cvzKasse.aktiv() === false);
+  check('convertlyze.com nutzt den neuen Weg', lade('convertlyze.com', {}).fenster.cvzKasse.aktiv() === true);
+  check('www.convertlyze.com nutzt den neuen Weg', lade('www.convertlyze.com', {}).fenster.cvzKasse.aktiv() === true);
 
   var t = lade('convertlyze-2.webflow.io', { ok: true, body: { url: 'https://pay.example.invalid/x' } });
   check('Testseite nutzt den neuen Weg', t.fenster.cvzKasse.aktiv() === true);
