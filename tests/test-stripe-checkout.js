@@ -54,10 +54,10 @@ function lade(host, antwort) {
   await f.fenster.cvzKasse.paketKaufen('prc_test').catch(function () { fehler = true; });
   check('Fehler wird gemeldet und nicht weitergeleitet', fehler && f.fenster.location.href === '');
 
-  // Abos: auf der Testseite neu, auf convertlyze.com bis zur Freigabe wie bisher.
+  // Abos laufen auf allen Adressen ueber Stripe.
   var ABO = 'prc_pro-yearly-l4c0gnw';
   var live = lade('convertlyze.com', {}).fenster.cvzKasse;
-  check('Abo auf convertlyze.com noch ueber den bisherigen Weg', live.aktivFuer(ABO) === false);
+  check('Abo auf convertlyze.com ueber den neuen Weg', live.aktivFuer(ABO) === true);
   check('Paket auf convertlyze.com ueber den neuen Weg', live.aktivFuer('prc_pay-per-use-14750y0n') === true);
 
   var a = lade('convertlyze-2.webflow.io', { ok: true, body: { url: 'https://pay.example.invalid/abo' } });
@@ -82,7 +82,7 @@ function lade(host, antwort) {
 
   var l = lade('convertlyze.com', { ok: true, body: { url: 'https://pay.example.invalid/l' } });
   await l.fenster.$memberstackDom.purchasePlansWithCheckout({ priceId: ABO });
-  check('Alter Abo-Aufruf bleibt auf convertlyze.com bei Memberstack', l.gesendet.length === 0 && l.alteAufrufe.length === 1);
+  check('Alter Abo-Aufruf laeuft auch auf convertlyze.com ueber Stripe', l.gesendet.length === 1 && l.alteAufrufe.length === 0);
 
   var fehlt = { ok: false, status: 404, body: { error: 'Konto nicht gefunden' } };
   var n = lade('convertlyze-2.webflow.io', [fehlt, fehlt, { ok: true, status: 200, body: { url: 'https://pay.example.invalid/n' } }]);

@@ -16,7 +16,7 @@
   var ENDPUNKT = 'https://zpkifipmyeunorhtepzq.supabase.co/functions/v1/billing-redirect';
   var LIVE_HOSTS = ['convertlyze.com', 'www.convertlyze.com'];
   var PAKETE_LIVE = true;
-  var ABOS_LIVE = false;
+  var ABOS_LIVE = true;
 
   var ABOS = {
     'prc_starter-monthly-udf40q28':    { plan: 'starter',    billing: 'monthly' },
