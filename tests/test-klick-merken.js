@@ -29,13 +29,14 @@ function lade(opt) {
       getCurrentMember: function () { return Promise.resolve({ data: opt.token === null ? null : { id: 'mem_test' } }); },
     },
   };
+  var dok = { cookie: opt.ohneCookie ? '' : COOKIE };
   var fetch = function (url, init) {
     gesendet.push({ url: url, body: JSON.parse(init.body) });
     return Promise.resolve({ ok: true });
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'tracking', 'klick-merken.js'), 'utf8'),
-    { window: fenster, document: { cookie: opt.ohneCookie ? '' : COOKIE }, fetch: fetch, setTimeout: setTimeout, console: console });
-  return { fenster: fenster, gesendet: gesendet, hoerer: hoerer };
+    { window: fenster, document: dok, fetch: fetch, setTimeout: setTimeout, console: console });
+  return { fenster: fenster, gesendet: gesendet, hoerer: hoerer, dok: dok };
 }
 
 var JA = { hasResponse: true, consent: { marketing: true } };
@@ -54,6 +55,10 @@ var warte = function () { return new Promise(function (r) { setTimeout(r, 20); }
   t = lade({ cookiebot: NEIN }); await warte();
   check('Ablehnung wird ohne Klick-ID gemeldet', t.gesendet.length === 1 &&
     t.gesendet[0].body.einwilligung === 'nein' && !t.gesendet[0].body.klick);
+
+  check('Ablehnung löscht das Cookie', /^cvz_click=; max-age=0/.test(t.dok.cookie), t.dok.cookie);
+  t = lade({ cookiebot: NEIN, token: null }); await warte();
+  check('Ablehnung löscht das Cookie auch ohne Anmeldung', /max-age=0/.test(t.dok.cookie));
 
   t = lade({ cookiebot: OFFEN }); await warte();
   check('Ohne Entscheidung wird nichts gesendet', t.gesendet.length === 0);

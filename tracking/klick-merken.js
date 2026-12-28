@@ -2,7 +2,7 @@
  * klick-merken.js
  *
  * Zweck: Merkt die Klick-ID aus einer Google-Anzeige am Konto, wenn jemand angemeldet ist und der
- * Marketing-Einwilligung zugestimmt hat. Bei Ablehnung wird sie am Konto gelöscht.
+ * Marketing-Einwilligung zugestimmt hat. Bei Ablehnung wird sie im Browser und am Konto gelöscht.
  * Die Klick-ID selbst steht im Cookie "cvz_click", das ein Skript im Website-Footer setzt.
  * Einbindung: Webflow, Website-Footer, nach dem Cookie-Skript.
  * Benötigte Webflow-Elemente: keine.
@@ -71,8 +71,13 @@
 
   var laeuft = '';
 
+  function loescheCookie() {
+    document.cookie = 'cvz_click=; max-age=0; path=/; SameSite=Lax; Secure';
+  }
+
   async function abgleichen() {
     var daten = angaben();
+    if (daten.einwilligung === 'nein') loescheCookie();
     if (daten.einwilligung === 'offen' || (daten.einwilligung === 'ja' && !daten.klick)) return;
 
     var mitglied = await warteAufMitglied();
