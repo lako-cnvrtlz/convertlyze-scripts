@@ -1698,7 +1698,7 @@
     var kw = analysis.keyword ? truncate(analysis.keyword, 50) : '';
     metaEl.textContent = (kw ? kw + ' · ' : '') + formattedDate;
     if (analysisPhase(analysis.status) === 'failed') {
-      metaEl.textContent += ' · Analyse fehlgeschlagen, bitte neu starten';
+      metaEl.textContent += ' · ' + ((window.CVZAnalyseFehler && window.CVZAnalyseFehler.dashboard(analysis.error_message)) || 'Analyse fehlgeschlagen, bitte neu starten');
       metaEl.classList.add('cvz-p-meta-error');
     }
     main.appendChild(nameEl);

@@ -2054,7 +2054,7 @@
     text.style.cssText = 'margin:0 0 24px;font-size:14px;line-height:1.6;color:#8b98a5;';
     text.textContent = running
       ? 'Der Report erscheint hier automatisch, sobald die Analyse fertig ist. Das dauert meist ein paar Minuten. Du kannst die Seite offen lassen.'
-      : 'Bei der Analyse ist ein technischer Fehler aufgetreten, deshalb gibt es keinen Report. Bitte starte die Analyse neu. Tritt der Fehler erneut auf, melde dich beim Support.';
+      : (window.CVZAnalyseFehler && window.CVZAnalyseFehler.report(analysis.error_message)) || 'Bei der Analyse ist ein technischer Fehler aufgetreten, deshalb gibt es keinen Report. Bitte starte die Analyse neu. Tritt der Fehler erneut auf, melde dich beim Support.';
 
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;';
