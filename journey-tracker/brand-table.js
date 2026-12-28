@@ -11,9 +11,9 @@
  *
  * Benötigte Webflow-Elemente: keine.
  *
- * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide, onAdd}) gibt
+ * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide, onAdd, onRemove}) gibt
  * ein Element zurück. onDecide(name, 'excluded' | null) blendet eine Marke aus oder holt sie zurück. onAdd(domain, name)
- * übernimmt eine Domain als beobachteten Wettbewerber. Beide geben ein Promise zurück. Ohne data.can_decide
+ * übernimmt eine Domain als beobachteten Wettbewerber, onRemove(domain) nimmt sie heraus. Alle geben ein Promise zurück. Ohne data.can_decide
  * gibt es keine Schaltflächen.
  * data: journey_comparison.brand_table, slice: brand_presence-Ausschnitt {runs, brands}. Texte vom Server
  * kommen als Text in die Seite.
@@ -95,6 +95,26 @@
 
   function notSaved() { return 'Nicht gespeichert, bitte versuche es erneut.'; }
 
+  // Auswahlfeld je Marke: zeigt den Stand und bietet die Änderungen an. options: [[wert, text, aktion], …]
+  function statusSelect(label, name, options) {
+    var select = el('select', 'cvz-brand-select');
+    select.setAttribute('aria-label', 'Status von ' + name);
+    [['', label]].concat(options).forEach(function (o) {
+      var option = el('option', '', o[1]);
+      option.value = o[0];
+      select.appendChild(option);
+    });
+    // 16px, damit das iPhone beim Antippen nicht in die Seite zoomt.
+    select.style.cssText = 'display:block;margin-top:4px;max-width:100%;font-size:16px;padding:2px 4px;border-radius:0;' +
+      'background:var(--cvz-navy-raised);color:var(--cvz-text);border:1px solid var(--cvz-border);';
+    select.addEventListener('change', function () {
+      var chosen = options.filter(function (o) { return o[0] === select.value; })[0];
+      select.value = '';
+      if (chosen) chosen[2](select);
+    });
+    return select;
+  }
+
   function decideButton(label, name, decision, onDecide, errorLine) {
     return chip(label, label + ': ' + name, function (button) {
       save(button, errorLine, function () { return Promise.resolve(onDecide(name, decision)); }, function () {}, notSaved);
@@ -102,14 +122,19 @@
   }
 
   // "Wettbewerber": erst die Domain prüfen, dann speichern.
-  function competitorControl(row, onAdd, errorLine) {
-    var box = el('span');
+  function unwatchedControl(row, actions, errorLine) {
+    var box = el('div');
     function closed() {
       box.textContent = '';
-      box.appendChild(chip('Wettbewerber', 'Wettbewerber: ' + row.name, function () {
+      var options = [];
+      if (actions.add) options.push(['add', 'Beobachten', function () {
         draft = { name: row.name, value: row.suggestion };
         opened();
-      }));
+      }]);
+      options.push(['excluded', 'Kein Wettbewerber', function (select) {
+        save(select, errorLine, function () { return Promise.resolve(actions.decide(row.name, 'excluded')); }, function () {}, notSaved);
+      }]);
+      box.appendChild(statusSelect('Nicht beobachtet', row.name, options));
     }
     function opened() {
       box.textContent = '';
@@ -118,13 +143,13 @@
       input.value = draft.value;
       input.placeholder = 'Domain, z. B. beispiel.de';
       input.setAttribute('aria-label', 'Domain von ' + row.name);
-      input.style.marginLeft = '6px';
+      input.style.cssText = 'display:block;margin-top:4px;font-size:16px;max-width:100%;';
       input.addEventListener('input', function () { if (draft) draft.value = input.value; });
       box.appendChild(input);
       box.appendChild(chip('Hinzufügen', row.name + ' als Wettbewerber hinzufügen', function (button) {
         var domain = input.value.trim();
         if (!domain) { errorLine.textContent = 'Bitte gib die Domain ein.'; return; }
-        save(button, errorLine, function () { return Promise.resolve(onAdd(domain, row.name)); },
+        save(button, errorLine, function () { return Promise.resolve(actions.add(domain, row.name)); },
           function () { draft = null; closed(); },
           function (e) { return (e && e.message) || notSaved(); });
       }));
@@ -154,19 +179,34 @@
   function tableRow(row, maxRate, fmtPct, actions, errorLine) {
     var tr = el('tr', row.own ? 'own' : '');
     var name = el('td', 'name');
-    if (row.domain) name.appendChild(favicon(row.domain));
+    name.style.display = 'table-cell';   // Das Auswahlfeld steht unter dem Namen, nicht daneben (spart Breite auf dem Handy).
+    if (row.domain) {
+      var icon = favicon(row.domain);
+      icon.style.cssText = 'margin-right:8px;vertical-align:middle;';
+      name.appendChild(icon);
+    }
     var label = el('span', '', row.name);
     if (!row.watched) label.style.color = 'inherit';   // Gelb steht für beobachtete Wettbewerber
     name.appendChild(label);
-    if (row.own) name.appendChild(el('span', 'cvz-sm-badge cvz-sm-badge-own', 'Ihr'));
+    if (row.own) {
+      var ownBadge = el('span', 'cvz-sm-badge cvz-sm-badge-own', 'Ihr');
+      ownBadge.style.marginLeft = '8px';
+      name.appendChild(ownBadge);
+    }
     else if (!row.watched) {
-      var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
-      badge.style.color = 'var(--cvz-text-muted)';
-      name.appendChild(badge);
-      if (actions) {
-        if (actions.add) name.appendChild(competitorControl(row, actions.add, errorLine));
-        name.appendChild(decideButton('Kein Wettbewerber', row.name, 'excluded', actions.decide, errorLine));
+      if (actions) name.appendChild(unwatchedControl(row, actions, errorLine));
+      else {
+        var badge = el('span', 'cvz-sm-badge', 'nicht beobachtet');
+        badge.style.color = 'var(--cvz-text-muted)';
+        badge.style.marginLeft = '8px';
+        name.appendChild(badge);
       }
+    } else if (actions && actions.remove) {
+      name.appendChild(statusSelect('Beobachtet', row.name, [['remove', 'Nicht mehr beobachten', function (select) {
+        save(select, errorLine, function () { return Promise.resolve(actions.remove(row.domain)); }, function () {
+          select.disabled = false;   // nach "Abbrechen" in der Rückfrage wieder bedienbar
+        }, function (e) { return (e && e.message) || notSaved(); });
+      }]]));
     }
     tr.appendChild(name);
     var presence = el('td');
@@ -203,7 +243,7 @@
     table.appendChild(thead);
     var body = el('tbody');
     var onDecide = opts.data && opts.data.can_decide ? opts.onDecide : null;
-    var actions = onDecide ? { decide: onDecide, add: opts.onAdd } : null;
+    var actions = onDecide ? { decide: onDecide, add: opts.onAdd, remove: opts.onRemove } : null;
     var errorLine = el('p', 'cvz-brand-error');
     errorLine.setAttribute('role', 'alert');
     rows.forEach(function (row) { body.appendChild(tableRow(row, maxRate, fmtPct, actions, errorLine)); });
@@ -217,7 +257,9 @@
     var absent = (slice.brands || []).filter(function (b) { return !b.own && !b.present; }).map(function (b) { return b.domain; });
     if (absent.length) box.appendChild(el('p', 'cvz-chart-caption', absent.join(', ') + (absent.length === 1 ? ' kommt' : ' kommen') + ' in dieser Auswahl nicht vor.'));
     if (others.note) box.appendChild(el('p', 'cvz-chart-caption', others.note));
-    else if (others.rows.length) box.appendChild(el('p', 'cvz-chart-caption', 'Nicht beobachtete Marken könnt ihr unter „Beobachtete Wettbewerber“ ergänzen.'));
+    else if (others.rows.length) box.appendChild(el('p', 'cvz-chart-caption', actions
+      ? 'Welche Marken ihr beobachtet, wählt ihr im Feld unter dem Namen.'
+      : 'Nicht beobachtete Marken könnt ihr unter „Beobachtete Wettbewerber“ ergänzen.'));
     return box;
   }
 

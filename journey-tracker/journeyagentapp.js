@@ -3509,6 +3509,27 @@
     refreshTopicInPlace(topicId, true);
   }
 
+  async function removeCompetitorDomain(topicId, domain) {
+    var confirmed = await showCvzConfirm(domain + ' nicht mehr beobachten? Die Anteile werden ohne diese Marke neu berechnet.');
+    if (!confirmed) return;
+    await apiFetch('/topics/' + topicId + '/confirm-competitors', { method: 'POST', body: { remove_domain: domain } });
+    delete state.competitorDraftDomains[topicId];
+    delete state.competitorSuggestionsCache[topicId];
+    dropWatchedLocally(topicId, domain);
+    refreshTopicInPlace(topicId, true);
+  }
+
+  function dropWatchedLocally(topicId, domain) {
+    var dash = state.dashboardDataCache[topicId];
+    var presence = dash && dash.journey_comparison && dash.journey_comparison.brand_presence;
+    Object.keys((presence && presence.by_channel) || {}).forEach(function (channel) {
+      var sov = presence.by_channel[channel].sov || {};
+      Object.keys(sov).forEach(function (phase) {
+        sov[phase].brands = (sov[phase].brands || []).filter(function (b) { return b.own || b.domain !== domain; });
+      });
+    });
+  }
+
   async function submitCompetitorSelection(topicId) {
     if (state.isSubmittingCompetitors) return;
     var domains = state.competitorDraftDomains[topicId] || [];
@@ -15416,7 +15437,8 @@
       section.appendChild(window.CvzBrandTable.render({ data: dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table,
         slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct,
         onDecide: function (name, decision) { return saveBrandDecision(topicId, name, decision); },
-        onAdd: function (domain, name) { return addCompetitorDomain(topicId, domain, name); } }));
+        onAdd: function (domain, name) { return addCompetitorDomain(topicId, domain, name); },
+        onRemove: function (domain) { return removeCompetitorDomain(topicId, domain); } }));
     } else {
       var missing = document.createElement('p');
       missing.className = 'cvz-card-placeholder-text';
