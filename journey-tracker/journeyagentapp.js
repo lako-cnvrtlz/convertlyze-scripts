@@ -1967,6 +1967,7 @@
     stabilizeAppHeight(container, heightBefore);
     if (state.activeView !== 'topic-detail') { state.promptViewer = null; state.keywordViewer = null; }
     renderPromptViewer();
+    updateLoadingPill(isAnythingLoading() || Object.keys(state.promptStatsLoading).some(function (k) { return state.promptStatsLoading[k]; }));
     if (state.pendingKeywordViewerId && state.activeView === 'topic-detail') {
       var pendingKwDetail = state.topicDetailCache[state.activeTopicId];
       if (pendingKwDetail && pendingKwDetail.search_queries) {
@@ -2026,6 +2027,29 @@
       }
     }
     return false;
+  }
+
+  // Ladeanzeige am unteren Bildschirmrand. Die Spinner im Inhalt liegen auf dem Handy oft außerhalb des
+  // Bildschirms. Erst nach 300 ms, damit sie bei schnellen Antworten nicht aufblitzt.
+  var loadingPillTimer = null;
+  function updateLoadingPill(loading) {
+    var pill = document.getElementById('cvz-loading-pill');
+    if (!loading) {
+      clearTimeout(loadingPillTimer);
+      loadingPillTimer = null;
+      if (pill) pill.remove();
+      return;
+    }
+    if (pill || loadingPillTimer) return;
+    loadingPillTimer = setTimeout(function () {
+      loadingPillTimer = null;
+      var el = document.createElement('div');
+      el.id = 'cvz-loading-pill';
+      el.className = 'cvz-loading-pill';
+      el.setAttribute('role', 'status');
+      el.innerHTML = '<span class="cvz-spinner"></span>Wird geladen …';
+      document.body.appendChild(el);
+    }, 300);
   }
 
   function stabilizeAppHeight(container, heightBefore) {
@@ -3412,25 +3436,77 @@
     render();
   }
 
+  // Die Marke verschwindet sofort aus den geladenen Zahlen, ohne dass etwas neu geladen wird. hidden: merken
+  // unter "Ausgeblendet".
+  function dropBrandLocally(topicId, name, hidden) {
+    var dash = state.dashboardDataCache[topicId];
+    var table = dash && dash.journey_comparison && dash.journey_comparison.brand_table;
+    if (!table) return;
+    var without = function (part) {
+      if (part && part.others) part.others = part.others.filter(function (r) { return r.name !== name; });
+    };
+    Object.keys(table).forEach(function (key) {
+      var part = table[key];
+      if (!part || typeof part !== 'object') return;
+      without(part);
+      Object.keys(part.phases || {}).forEach(function (phase) { without(part.phases[phase]); });
+    });
+    if (hidden) table.hidden = (table.hidden || []).concat(name);
+  }
+
+  // Neue Zahlen holen, während die alten stehen bleiben. Ein Neuaufbau über openTopicDetail würde die ganze
+  // Seite durch den Spinner ersetzen und die Leseposition verlieren.
+  async function refreshTopicInPlace(topicId, withDetail) {
+    var token = (state.dashboardLoadToken[topicId] || 0) + 1;
+    state.dashboardLoadToken[topicId] = token;
+    state.isLoadingRefresh = true;
+    render();
+    try {
+      var results = await Promise.all([loadDashboardData(topicId), withDetail ? loadTopicDetail(topicId) : null]);
+      var newest = token === state.dashboardLoadToken[topicId];
+      if (results[1]) {
+        if (newest) purgeTopicCaches(topicId);
+        state.topicDetailCache[topicId] = results[1];
+      }
+      if (newest) state.dashboardDataCache[topicId] = results[0];
+    } catch (e) {
+      console.error('[CVZ Visibility] Zahlen konnten nach dem Speichern nicht neu geladen werden:', e);
+      showExportToast('Gespeichert. Die neuen Zahlen konnten nicht geladen werden, bitte lade die Seite neu.', 'error');
+    }
+    if (token === state.dashboardLoadToken[topicId]) state.isLoadingDashboard = false;
+    state.isLoadingRefresh = false;
+    render();
+
+    var detail = state.topicDetailCache[topicId];
+    if (!withDetail || !detail || state.activeView !== 'topic-detail' || state.activeTopicId !== topicId) return;
+    if (detail.topic && isPendingStatus(detail.topic.status)) maybeStartPolling();
+    else if ((detail.step_status || []).some(function (s) { return s.state === 'running'; })) startStepPolling(topicId);
+    loadTabData(topicId);
+  }
+
   // Eigene Markenentscheidung (SPEC-090). Ein Fehler beim Speichern geht an die Tabelle, die ihn anzeigt.
+  // Zurückholen braucht neue Zahlen, weil der Server ausgeblendete Zeilen nicht mitschickt.
   async function saveBrandDecision(topicId, name, decision) {
     var path = '/topics/' + topicId + '/brand-decisions';
-    if (decision) await apiFetch(path, { method: 'PUT', body: { name: name, decision: decision } });
-    else await apiFetch(path + '?name=' + encodeURIComponent(name), { method: 'DELETE' });
-    purgeTopicCaches(topicId);
-    await openTopicDetail(topicId, false);
-    render();
+    if (decision) {
+      await apiFetch(path, { method: 'PUT', body: { name: name, decision: decision } });
+      dropBrandLocally(topicId, name, true);
+      render();
+    } else {
+      await apiFetch(path + '?name=' + encodeURIComponent(name), { method: 'DELETE' });
+      await refreshTopicInPlace(topicId, false);
+    }
   }
 
   // Marke aus der Tabelle als Wettbewerber übernehmen (SPEC-090). Fehler zeigt die Tabelle an.
-  async function addCompetitorDomain(topicId, domain) {
+  // Die Zeile verschwindet sofort und kommt mit den neuen Zahlen als beobachtete Marke zurück.
+  async function addCompetitorDomain(topicId, domain, name) {
     var result = await apiFetch('/topics/' + topicId + '/confirm-competitors', { method: 'POST', body: { add_domain: domain } });
     if (result && result.reanalysis === 'unchanged') throw new Error('Diese Domain wird schon beobachtet.');
-    purgeTopicCaches(topicId);
     delete state.competitorDraftDomains[topicId];
     delete state.competitorSuggestionsCache[topicId];
-    await openTopicDetail(topicId, false);
-    render();
+    dropBrandLocally(topicId, name, false);
+    refreshTopicInPlace(topicId, true);
   }
 
   async function submitCompetitorSelection(topicId) {
@@ -12927,6 +13003,14 @@
         'animation: cvz-spin 0.8s linear infinite;' +
       '}' +
 
+      '.cvz-loading-pill {' +
+        'position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));' +
+        'z-index: 99998; display: flex; align-items: center; white-space: nowrap; pointer-events: none;' +
+        'padding: 10px 16px; background: #1a2133; color: #e8edf5; font-size: 14px;' +
+        'border: 1px solid #4fd1c5; box-shadow: 0 8px 24px rgba(0,0,0,0.4);' +
+      '}' +
+      '.cvz-loading-pill .cvz-spinner { border-color: rgba(79,209,197,0.3); border-top-color: #4fd1c5; }' +
+
       '.cvz-initial-loading {' +
         'min-height: 640px; display: flex; align-items: center; justify-content: center;' +
       '}' +
@@ -14209,9 +14293,11 @@
       '<div class="cvz-initial-loading">' +
         '<div class="cvz-spinner-lg" role="status" aria-label="Convertlyze Visibility Tracker lädt"></div>' +
       '</div>';
+    updateLoadingPill(true);
   }
 
   function showNoUserMessage() {
+    updateLoadingPill(false);
     var container = document.getElementById('cvz-visibility-app');
     if (container) {
       container.innerHTML =
@@ -14222,6 +14308,7 @@
   function showErrorMessage(message) {
     var container = document.getElementById('cvz-visibility-app');
     if (container) {
+      updateLoadingPill(false);
       container.innerHTML =
         '<div class="cvz-initial-loading"><p class="cvz-card-placeholder-text">' + escapeHtml(message) + '</p></div>';
     }
@@ -15329,7 +15416,7 @@
       section.appendChild(window.CvzBrandTable.render({ data: dashData && dashData.journey_comparison && dashData.journey_comparison.brand_table,
         slice: slice, channel: ch, phase: phase, ownDomain: ownDomain, fmtPct: fmtPct,
         onDecide: function (name, decision) { return saveBrandDecision(topicId, name, decision); },
-        onAdd: function (domain) { return addCompetitorDomain(topicId, domain); } }));
+        onAdd: function (domain, name) { return addCompetitorDomain(topicId, domain, name); } }));
     } else {
       var missing = document.createElement('p');
       missing.className = 'cvz-card-placeholder-text';
