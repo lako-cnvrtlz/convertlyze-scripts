@@ -1141,7 +1141,7 @@
     var ppuCredits   = Math.round(Number(user.ppu_credits || 0));
     var ppuReserved  = Math.round(Number(user.reserved_ppu_credits || 0));
     var ppuAvailable = Math.max(ppuCredits - ppuReserved, 0);
-    var team = user.ppu_hinweise || {}; // Server: Mitglieder sehen eigene plus Inhaber-Pakete in user.ppu_*
+    var team = user.ppu_hinweise || {}; // Hinweistexte je Karte liefert der Server
     var ppuAufbauCredits   = Math.round(Number(user.ppu_aufbau_credits || 0));
     var ppuAufbauReserved  = Math.round(Number(user.reserved_ppu_aufbau_credits || 0));
     var ppuAufbauAvailable = Math.max(ppuAufbauCredits - ppuAufbauReserved, 0);
