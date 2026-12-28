@@ -12,7 +12,7 @@
  * Benötigte Webflow-Elemente: keine.
  *
  * Schnittstelle: window.CvzBrandTable.render({data, slice, channel, phase, ownDomain, fmtPct, onDecide, onAdd}) gibt
- * ein Element zurück. onDecide(name, 'excluded' | null) blendet eine Marke aus oder holt sie zurück. onAdd(domain)
+ * ein Element zurück. onDecide(name, 'excluded' | null) blendet eine Marke aus oder holt sie zurück. onAdd(domain, name)
  * übernimmt eine Domain als beobachteten Wettbewerber. Beide geben ein Promise zurück. Ohne data.can_decide
  * gibt es keine Schaltflächen.
  * data: journey_comparison.brand_table, slice: brand_presence-Ausschnitt {runs, brands}. Texte vom Server
@@ -25,6 +25,7 @@
 
   var MIN_COVERAGE = 0.9;
   var draft = null;   // offene Domain-Eingabe {name, value}, übersteht das Neuzeichnen der Seite
+  var hiddenOpen = false;   // "Ausgeblendet" bleibt nach dem Neuzeichnen offen
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -123,7 +124,7 @@
       box.appendChild(chip('Hinzufügen', row.name + ' als Wettbewerber hinzufügen', function (button) {
         var domain = input.value.trim();
         if (!domain) { errorLine.textContent = 'Bitte gib die Domain ein.'; return; }
-        save(button, errorLine, function () { return Promise.resolve(onAdd(domain)); },
+        save(button, errorLine, function () { return Promise.resolve(onAdd(domain, row.name)); },
           function () { draft = null; closed(); },
           function (e) { return (e && e.message) || notSaved(); });
       }));
@@ -140,6 +141,8 @@
   function hiddenList(names, onDecide, errorLine) {
     var details = el('details', 'cvz-chart-caption');
     details.appendChild(el('summary', '', 'Ausgeblendet (' + names.length + ')'));
+    details.open = hiddenOpen;
+    details.addEventListener('toggle', function () { hiddenOpen = details.open; });
     names.forEach(function (name) {
       var line = el('p', '', name);
       line.appendChild(decideButton('Zurückholen', name, null, onDecide, errorLine));
