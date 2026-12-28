@@ -20,9 +20,11 @@ function lade(host, antwort) {
   var alteAufrufe = [];
   fenster.$memberstackDom.purchasePlansWithCheckout = function (a) { alteAufrufe.push(a); return Promise.resolve(); };
   fenster.setInterval = function () {};
+  fenster.setTimeout = function (fn) { fn(); };
   var fetch = function (url, init) {
     gesendet.push({ url: url, body: JSON.parse(init.body) });
-    return Promise.resolve({ ok: antwort.ok, json: function () { return Promise.resolve(antwort.body); } });
+    var a = Array.isArray(antwort) ? antwort[Math.min(gesendet.length, antwort.length) - 1] : antwort;
+    return Promise.resolve({ ok: a.ok, status: a.status, json: function () { return Promise.resolve(a.body); } });
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'checkout', 'stripe-checkout.js'), 'utf8'),
     { window: fenster, fetch: fetch, Promise: Promise, JSON: JSON, Error: Error, String: String });
@@ -81,6 +83,17 @@ function lade(host, antwort) {
   var l = lade('convertlyze.com', { ok: true, body: { url: 'https://pay.example.invalid/l' } });
   await l.fenster.$memberstackDom.purchasePlansWithCheckout({ priceId: ABO });
   check('Alter Abo-Aufruf bleibt auf convertlyze.com bei Memberstack', l.gesendet.length === 0 && l.alteAufrufe.length === 1);
+
+  var fehlt = { ok: false, status: 404, body: { error: 'Konto nicht gefunden' } };
+  var n = lade('convertlyze-2.webflow.io', [fehlt, fehlt, { ok: true, status: 200, body: { url: 'https://pay.example.invalid/n' } }]);
+  await n.fenster.cvzKasse.kaufen(ABO);
+  check('Neues Konto noch nicht angelegt: Kasse versucht es erneut',
+    n.gesendet.length === 3 && n.fenster.location.href === 'https://pay.example.invalid/n');
+
+  var nie = lade('convertlyze-2.webflow.io', fehlt);
+  var gescheitert = false;
+  await nie.fenster.cvzKasse.kaufen(ABO).catch(function () { gescheitert = true; });
+  check('Bleibt das Konto weg, endet der Versuch mit einem Fehler', gescheitert && nie.gesendet.length === 8);
 
   ['pricing-script.js', 'preise-member.js', 'danke-script.js', 'dashboard.js'].forEach(function (datei) {
     var code = fs.readFileSync(path.join(__dirname, '..', datei), 'utf8');

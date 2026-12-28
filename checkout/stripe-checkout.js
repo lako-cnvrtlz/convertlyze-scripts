@@ -31,6 +31,22 @@
   var FEHLER_HINWEIS = 'Der Checkout konnte nicht gestartet werden. Bitte versuche es in einem Moment erneut.';
   var laeuft = false;
 
+  // Direkt nach der Registrierung ist das Konto manchmal noch nicht angelegt.
+  var VERSUCHE = 8;
+  var PAUSE_MS = 1200;
+
+  async function senden(daten) {
+    for (var versuch = 1; ; versuch++) {
+      var antwort = await fetch(ENDPUNKT, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(daten),
+      });
+      if (antwort.status !== 404 || versuch >= VERSUCHE) return antwort;
+      await new Promise(function (weiter) { window.setTimeout(weiter, PAUSE_MS); });
+    }
+  }
+
   // Ohne Angabe gilt der Schalter für Einzelpakete.
   function aktivFuer(priceId) {
     var istLive = LIVE_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) !== -1;
@@ -50,11 +66,7 @@
       Object.assign(daten, auswahl);
       daten.memberstack_token = token;
 
-      var antwort = await fetch(ENDPUNKT, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(daten),
-      });
+      var antwort = await senden(daten);
       var ergebnis = await antwort.json();
       if (ergebnis.team_role === 'member') {
         var fehler = new Error('Team-Mitglied');
