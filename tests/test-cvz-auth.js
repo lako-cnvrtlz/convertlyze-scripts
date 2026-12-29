@@ -57,6 +57,7 @@ async function lade(opt) {
   };
   w.supabase = { createClient: function () { return { auth: auth }; } };
   w.cvzGeheZu = function (ziel) { u.ziele.push(ziel); };
+  w.cvzErsetze = function (ziel) { u.ziele.push(ziel); };
   w.eval(lies('cvz-auth.js'));
   if (opt.html) w.eval(lies('anmeldung.js'));
   await warte();
@@ -144,6 +145,37 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   u.w.document.querySelector('[data-ms-action="logout"]').click(); await warte();
   check('Abmelden nur auf diesem Gerät', u.aufrufe.some(function (a) { return a.name === 'signOut' && a.body.scope === 'local'; }));
   check('Nach dem Abmelden zur Startseite', u.ziele[0] === '/');
+
+  // AK-12: jede Seite der Soll-Liste
+  var ADR = 'https://convertlyze-2.webflow.io';
+  var verdeckt = function (s) { return s.w.getComputedStyle(s.w.document.body).visibility === 'hidden'; };
+  var ZU = ['/member/dashboard', '/analyse/formular', '/analyse/in-arbeit', '/analyse/optimization-agent', '/analyse/resultat',
+    '/member/einstellungen', '/member/danke?checkout=success', '/member/customer-journey-tracker', '/member/content-strategie',
+    '/member/aufbau', '/member/seitenplaner', '/member/willkommen'];
+  var OFFEN = ['/', '/login', '/register', '/preise', '/einladung', '/invite', '/analyse-beispiel', '/mitglieder', '/loesungen/analyse'];
+  var falsch = [];
+  for (var i = 0; i < ZU.length; i++) {
+    var zu = await lade({ url: ADR + ZU[i] });
+    if (zu.ziele[0] !== '/login' || !verdeckt(zu)) falsch.push('Gast ' + ZU[i]);
+    var rein = await lade({ url: ADR + ZU[i], sitzung: SITZUNG(), antworten: { 'auth-session': [200, { kennung: 'mem_test' }] } });
+    if (rein.ziele.length || verdeckt(rein)) falsch.push('Mitglied ' + ZU[i]);
+  }
+  for (var j = 0; j < OFFEN.length; j++) {
+    var offen = await lade({ url: ADR + OFFEN[j] });
+    if (offen.ziele.length || verdeckt(offen)) falsch.push('Offen ' + OFFEN[j]);
+  }
+  check('Jede Seite der Soll-Liste verhält sich richtig (AK-12)', !falsch.length, falsch.join(', '));
+
+  var konto = await lade({ url: ADR + '/member/dashboard', sitzung: SITZUNG(), antworten: { 'auth-session': [500, {}] } });
+  check('Ausfall beim Konto wirft Angemeldete nicht hinaus', !konto.ziele.length && !verdeckt(konto));
+  var login = await lade({ url: ADR + '/login', sitzung: SITZUNG(), antworten: { 'auth-session': [200, { kennung: 'mem_test' }] } });
+  check('Angemeldete gehen von der Anmeldeseite ins Dashboard', login.ziele[0] === '/member/dashboard', login.ziele.join());
+  var mitEinladung = await lade({ url: ADR + '/login?invite=abc', sitzung: SITZUNG(), antworten: { 'auth-session': [200, { kennung: 'mem_test' }] } });
+  check('Mit Einladung bleibt die Anmeldeseite stehen', !mitEinladung.ziele.length);
+  var anderer = await lade({ url: ADR + '/member/dashboard', sitzung: SITZUNG(), antworten: { 'auth-session': [200, { kennung: 'mem_test' }] } });
+  anderer.sitzung = null;
+  anderer.hoerer.forEach(function (cb) { cb('SIGNED_OUT', null); });
+  check('Abmelden in einem anderen Tab sperrt die Seite (AK-12)', anderer.ziele[0] === '/login' && verdeckt(anderer));
 
   console.log(fehler ? fehler + ' FEHLER' : 'Alles OK');
   process.exit(fehler ? 1 : 0);

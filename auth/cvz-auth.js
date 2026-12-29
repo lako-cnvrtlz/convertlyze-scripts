@@ -10,6 +10,8 @@
  * Lädt anmeldung.js aus demselben Ordner selbst nach.
  * Benötigte Webflow-Elemente: keine. Abmelden-Knöpfe tragen data-ms-action="logout".
  *
+ * Schützt außerdem alle Seiten unter /member und /analyse.
+ *
  * Auf convertlyze.com tut das Skript nichts, solange AKTIV_LIVE false ist.
  */
 (function () {
@@ -26,11 +28,47 @@
   var BIBLIOTHEK_PRUEFSUMME = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
   var SPEICHER = 'cvz_konto';
   var MERKEN_MS = 5000;
+  // Alles unterhalb dieser Pfade gibt es nur mit Anmeldung.
+  var GESCHUETZT = /^\/(member|analyse)(\/|$)/i;
+  var ANMELDESEITE = '/login';
+  var NACH_ANMELDUNG = '/member/dashboard';
 
   if (!AKTIV_LIVE && LIVE_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) !== -1) return;
 
   var dokument = window.document;
   var eigeneAdresse = (dokument.currentScript && dokument.currentScript.src) || '';
+
+  // ── Geschützte Seiten ────────────────────────────────────────────────────────
+  // Sofort verdecken, damit Gäste nichts aufblitzen sehen. Die Daten selbst schützt der Server.
+  var pfad = String(window.location.pathname);
+  var geschuetzt = GESCHUETZT.test(pfad);
+  var vorhang = null;
+  var meldetAb = false;
+  if (geschuetzt) verdecke();
+
+  function verdecke() {
+    if (vorhang) return;
+    vorhang = dokument.createElement('style');
+    vorhang.textContent = 'body{visibility:hidden!important}';
+    (dokument.head || dokument.documentElement).appendChild(vorhang);
+  }
+  function zeigeSeite() {
+    if (vorhang && vorhang.parentNode) vorhang.parentNode.removeChild(vorhang);
+    vorhang = null;
+  }
+  function zurAnmeldung() {
+    if (window.cvzErsetze) return window.cvzErsetze(ANMELDESEITE);
+    window.location.replace(ANMELDESEITE);
+  }
+  // Maßstab ist die Sitzung, nicht das Konto: Ein Ausfall beim Konto darf nicht zu
+  // einer Schleife zwischen Anmeldeseite und Dashboard führen.
+  function pruefeZugang() {
+    if (!geschuetzt) return;
+    aktuelleSitzung().then(function (s) {
+      if (s) zeigeSeite();
+      else zurAnmeldung();
+    }, zurAnmeldung);
+  }
 
   // ── Memberstack nicht starten lassen ─────────────────────────────────────────
   function istMemberstack(el) {
@@ -54,6 +92,7 @@
   var stil = dokument.createElement('style');
   stil.textContent =
     'html:not([data-cvz-wer]) [data-ms-content="members"],html:not([data-cvz-wer]) [data-ms-content="!members"],' +
+    'html:not([data-cvz-wer]) [data-ms-content="guests"],html[data-cvz-wer="mitglied"] [data-ms-content="guests"],' +
     'html[data-cvz-wer="gast"] [data-ms-content="members"],html[data-cvz-wer="mitglied"] [data-ms-content="!members"]' +
     '{display:none!important}';
   (dokument.head || dokument.documentElement).appendChild(stil);
@@ -88,6 +127,11 @@
     });
     client.auth.onAuthStateChange(function (ereignis, neu) {
       sitzung = neu;
+      // Abgemeldet in einem anderen Tab oder Sitzung abgelaufen.
+      if (ereignis === 'SIGNED_OUT' && geschuetzt && !meldetAb) {
+        verdecke();
+        zurAnmeldung();
+      }
       if (ereignis !== 'SIGNED_IN' && ereignis !== 'SIGNED_OUT') return;
       // Erst nach dem Rückruf weiterarbeiten, sonst blockiert die Bibliothek.
       window.setTimeout(function () {
@@ -177,6 +221,7 @@
 
   // Nur dieses Gerät abmelden, andere Geräte bleiben angemeldet.
   function abmelden() {
+    meldetAb = true;
     try { window.localStorage.removeItem(SPEICHER); } catch (e) {}
     return bereit.then(function () { return client.auth.signOut({ scope: 'local' }); });
   }
@@ -214,7 +259,20 @@
   };
 
   hoerer.push(zeigeFuer);
-  mitglied().then(zeigeFuer, function () { zeigeFuer(null); });
+  mitglied().then(function (m) {
+    zeigeFuer(m);
+    // Wer schon angemeldet ist, braucht die Anmeldeseite nicht. Einladungen nimmt
+    // die Seite selbst an und bleibt deshalb stehen.
+    var einladung = /[?&]invite=/.test(window.location.search) || /(^|; )cvz_invite=/.test(dokument.cookie);
+    if (m && pfad.replace(/\/$/, '') === ANMELDESEITE && !einladung) geheZu(NACH_ANMELDUNG);
+  }, function () { zeigeFuer(null); });
+  pruefeZugang();
+  // Zurück-Knopf: Der Browser zeigt sonst eine gespeicherte Seite nach dem Abmelden.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    meldetAb = false;
+    pruefeZugang();
+  });
 
   window.addEventListener('click', function (e) {
     var knopf = e.target && e.target.closest && e.target.closest('[data-ms-action="logout"]');
