@@ -99,6 +99,18 @@
     return data;
   }
 
+  // Gespeicherte Angaben aus der Datenbank. Wirft, wenn sie nicht geladen werden konnten.
+  async function loadProfile(memberstackId) {
+    var res = await fetch(CONFIG.supabaseUrl + '/functions/v1/get-user-billing', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ memberstackId, memberstack_token: await getMemberToken() }),
+    });
+    var json = await res.json();
+    if (!res.ok || !json.data) throw new Error('Profil konnte nicht geladen werden');
+    return json.data;
+  }
+
   // ── App ──────────────────────────────────────────────────────────────────────
 
   async function run() {
@@ -106,13 +118,13 @@
     var memberstackId = member?.data?.id;
     if (!memberstackId) throw new Error('No member ID');
 
-    var email        = member?.data?.auth?.email || '';
-    var customFields = member?.data?.customFields || {};
+    var email = member?.data?.auth?.email || '';
+    var profil = await loadProfile(memberstackId);
 
     // Formular befüllen
-    setFieldValue('profile-salutation', customFields.salutation);
-    setFieldValue('profile-firstname',  customFields['first-name']);
-    setFieldValue('profile-lastname',   customFields['last-name']);
+    setFieldValue('profile-salutation', profil.salutation);
+    setFieldValue('profile-firstname',  profil.firstname);
+    setFieldValue('profile-lastname',   profil.lastname);
 
     // E-Mail als read-only setzen
     var emailField = document.getElementById('profile-email');
@@ -144,7 +156,14 @@
     });
   }
 
+  // Solange nichts geladen ist, darf ein Klick weder speichern noch das Formular abschicken.
+  function sperreBisGeladen() {
+    var btn = document.getElementById('profile-save');
+    if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); });
+  }
+
   function init() {
+    sperreBisGeladen();
     retry(depsReady, 30, 300)
       .then(function () { return run(); })
       .catch(function (err) { console.error('[CVZ] Profile init failed:', err); });
