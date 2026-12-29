@@ -1,0 +1,137 @@
+// SPEC-096 AK-1, AK-2, AK-3, AK-5: Zwischenschicht, Anmeldung und Registrierung.
+// Aufruf: node tests/test-cvz-auth.js  (braucht jsdom, zum Beispiel: npm i --no-save jsdom)
+'use strict';
+var fs = require('fs');
+var path = require('path');
+var JSDOM = require('jsdom').JSDOM;
+
+var fehler = 0;
+function check(name, ok, detail) {
+  console.log((ok ? 'OK     ' : 'FEHLER ') + name + (ok ? '' : '  ' + (detail || '')));
+  if (!ok) fehler++;
+}
+var warte = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); };
+var lies = function (datei) { return fs.readFileSync(path.join(__dirname, '..', 'auth', datei), 'utf8'); };
+
+var LOGIN = '<form data-ms-form="passwordless-login">' +
+  '<input data-ms-member="email" type="email">' +
+  '<div data-ms-passwordless="step-2"><input data-ms-member="token" type="text"></div>' +
+  '<input type="submit" value="Weiter"></form><a data-ms-action="logout" href="#">Abmelden</a>';
+var REGISTER = '<form data-ms-form="passwordless-signup">' +
+  '<input data-ms-member="first-name"><input data-ms-member="last-name"><input data-ms-member="email" type="email">' +
+  '<div data-ms-passwordless="step-2"><input data-ms-member="token"></div>' +
+  '<input type="checkbox" data-ms-member="agb-accepted"><input type="checkbox" data-ms-member="double-opt-in">' +
+  '<input type="submit" value="Account erstellen"></form>';
+
+// Seite mit nachgebautem Anmeldedienst.
+async function lade(opt) {
+  var dom = new JSDOM('<!doctype html><html><head></head><body>' + (opt.html || '') + '</body></html>',
+    { url: opt.url || 'https://convertlyze-2.webflow.io/login', runScripts: 'outside-only' });
+  var w = dom.window;
+  var u = { dom: dom, w: w, aufrufe: [], ziele: [], sitzung: opt.sitzung || null, hoerer: [] };
+  var antworten = opt.antworten || {};
+  w.fetch = function (url, init) {
+    var name = String(url).split('/functions/v1/')[1];
+    u.aufrufe.push({ name: name, body: init.body ? JSON.parse(init.body) : null, headers: init.headers });
+    var a = antworten[name] || [500, {}];
+    return Promise.resolve({ status: a[0], ok: a[0] < 300, json: function () { return Promise.resolve(a[1]); } });
+  };
+  var auth = {
+    getSession: function () { return Promise.resolve({ data: { session: u.sitzung } }); },
+    onAuthStateChange: function (cb) { u.hoerer.push(cb); return { data: {} }; },
+    signInWithOtp: function (a) { u.aufrufe.push({ name: 'otp', body: a }); return Promise.resolve({ error: opt.otpFehler || null }); },
+    verifyOtp: function (a) {
+      u.aufrufe.push({ name: 'verify', body: a });
+      if (a.token !== '123456') return Promise.resolve({ data: {}, error: { status: 403 } });
+      u.sitzung = SITZUNG();
+      u.hoerer.forEach(function (cb) { cb('SIGNED_IN', u.sitzung); });
+      return Promise.resolve({ data: { session: u.sitzung }, error: null });
+    },
+    signOut: function (a) {
+      u.aufrufe.push({ name: 'signOut', body: a });
+      u.sitzung = null;
+      u.hoerer.forEach(function (cb) { cb('SIGNED_OUT', null); });
+      return Promise.resolve({ error: null });
+    },
+  };
+  w.supabase = { createClient: function () { return { auth: auth }; } };
+  w.cvzGeheZu = function (ziel) { u.ziele.push(ziel); };
+  w.eval(lies('cvz-auth.js'));
+  if (opt.html) w.eval(lies('anmeldung.js'));
+  await warte();
+  return u;
+}
+function SITZUNG() {
+  return { access_token: 'token-abc', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'auth-1', email: 'test@beispiel.de' } };
+}
+function setze(u, feld, wert) {
+  var el = u.w.document.querySelector('[data-ms-member="' + feld + '"]');
+  if (el.type === 'checkbox') el.checked = wert; else el.value = wert;
+}
+async function klick(u) { u.w.document.querySelector('[type="submit"]').click(); await warte(); }
+var text = function (u) { return u.w.document.body.textContent; };
+var namen = function (u) { return u.aufrufe.map(function (a) { return a.name; }).join(','); };
+var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwordless="step-2"]').style.display; };
+
+(async function () {
+  var live = await lade({ url: 'https://www.convertlyze.com/login', html: LOGIN });
+  check('Live: Zwischenschicht bleibt aus', !live.w.$memberstackDom && !live.w.cvzAuth);
+  check('Live: Formular bleibt unverändert', schritt2(live) === '');
+
+  var aus = await lade({});
+  var m = await aus.w.$memberstackDom.getCurrentMember();
+  check('Ohne Sitzung kein Mitglied', m.data === null);
+  check('Ohne Sitzung kein Token', !(await aus.w.$memberstackDom.getMemberCookie()));
+
+  var an = await lade({ sitzung: SITZUNG(), antworten: { 'auth-session': [200, { verbunden: true, kennung: 'mem_test' }] } });
+  var ms = an.w.$memberstackDom;
+  var beide = await Promise.all([ms.getCurrentMember(), ms.getCurrentMember()]);
+  check('Mitglied trägt die bisherige Kennung (AK-1)', beide[0].data && beide[0].data.id === 'mem_test' && beide[0].data.auth.email === 'test@beispiel.de');
+  check('Die Kennung wird nur einmal geholt', namen(an) === 'auth-session', namen(an));
+  check('Token steht ohne Warten bereit', ms.getMemberCookie() === 'token-abc');
+  an.w.$memberstackDom = { fremd: true };
+  check('Memberstack kann die Zwischenschicht nicht überschreiben', an.w.$memberstackDom === ms);
+
+  var u = await lade({ html: LOGIN, antworten: { 'auth-code': [200, { bekannt: false }] } });
+  check('Code-Feld ist zuerst versteckt', schritt2(u) === 'none');
+  setze(u, 'email', 'neu@beispiel.de'); await klick(u);
+  check('Unbekannte Adresse: kein Code (AK-2)', namen(u) === 'auth-code', namen(u));
+  var link = u.w.document.querySelector('[data-cvz-meldung] a');
+  check('Unbekannte Adresse: Link zur Registrierung (AK-2)', link && link.getAttribute('href').indexOf('/register?email=neu%40beispiel.de') === 0);
+
+  u = await lade({ html: LOGIN, antworten: { 'auth-code': [200, { bekannt: true }], 'auth-session': [200, { verbunden: true, kennung: 'mem_test' }] } });
+  setze(u, 'email', ' Test@Beispiel.de '); await klick(u);
+  check('Bekannte Adresse: Code wird angefordert', namen(u) === 'auth-code,otp' && u.aufrufe[1].body.options.shouldCreateUser === false, namen(u));
+  check('Code-Feld erscheint', schritt2(u) === '');
+  setze(u, 'token', '000000'); await klick(u);
+  check('Falscher Code: keine Anmeldung (AK-3)', u.ziele.length === 0 && /falsch oder abgelaufen/.test(text(u)));
+  var neu = u.w.document.querySelector('[data-cvz-meldung] button');
+  check('Falscher Code: neuer Code wird angeboten (AK-3)', !!neu);
+  neu.click(); await warte();
+  check('Neuer Code wird verschickt', u.aufrufe.filter(function (a) { return a.name === 'otp'; }).length === 2);
+  setze(u, 'token', '123456'); await klick(u);
+  check('Richtiger Code: weiter zum Dashboard', u.ziele[0] === '/member/dashboard', u.ziele.join());
+
+  u = await lade({ url: 'https://convertlyze-2.webflow.io/register?plan=pro&billing=annual', html: REGISTER,
+    antworten: { 'auth-code': [200, { bekannt: false }], 'auth-register': [200, { neu: true, team: false }], 'auth-session': [200, { verbunden: true, kennung: 'sb_auth-1' }] } });
+  setze(u, 'first-name', 'Erika'); setze(u, 'last-name', 'Muster'); setze(u, 'email', 'erika@beispiel.de');
+  await klick(u);
+  check('Ohne AGB wird nichts verschickt', u.aufrufe.length === 0 && /AGB/.test(text(u)));
+  setze(u, 'agb-accepted', true); await klick(u);
+  check('Registrierung fordert Code an', namen(u) === 'auth-code,otp' && u.aufrufe[0].body.registrierung === true, namen(u));
+  setze(u, 'token', '123456'); await klick(u);
+  var reg = u.aufrufe.filter(function (a) { return a.name === 'auth-register'; })[0];
+  check('Konto wird mit AGB und Name angelegt (AK-4)', reg && reg.body.agb === true && reg.body.vorname === 'Erika' && reg.body.newsletter === false);
+  check('Kein auth-session vor dem Anlegen', namen(u).indexOf('auth-session') === -1 || namen(u).indexOf('auth-session') > namen(u).indexOf('auth-register'), namen(u));
+  check('Gewählter Plan bleibt für den Checkout gemerkt (AK-5)', /cvz_plan=pro/.test(u.w.document.cookie) && /cvz_billing=annual/.test(u.w.document.cookie));
+  check('Weiter zur Willkommensseite', u.ziele[0] === '/member/willkommen', u.ziele.join());
+  check('sign_up geht an den Tag Manager', (u.w.dataLayer || []).some(function (e) { return e.event === 'sign_up' && e.plan === 'pro'; }));
+
+  u = await lade({ sitzung: SITZUNG(), html: LOGIN });
+  u.w.document.querySelector('[data-ms-action="logout"]').click(); await warte();
+  check('Abmelden nur auf diesem Gerät', u.aufrufe.some(function (a) { return a.name === 'signOut' && a.body.scope === 'local'; }));
+  check('Nach dem Abmelden zur Startseite', u.ziele[0] === '/');
+
+  console.log(fehler ? fehler + ' FEHLER' : 'Alles OK');
+  process.exit(fehler ? 1 : 0);
+})();
