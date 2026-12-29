@@ -45,6 +45,12 @@
     ['ENGAGEMENT & INTENT (Micro-Conversions)', ['Pricing-Seite besucht', 'Produktvergleich angesehen', 'Interaktives Tool / Calculator genutzt', 'Video Completion', 'Ressourcen- oder Blog-Seite besucht', 'Externe Weiterleitung (Partner, Marketplace, App Store)']]
   ];
 
+  var TEXTE = {
+    anmelden: 'Deine Anmeldung wurde nicht angenommen. Bitte melde dich neu an.',
+    voll: 'Gerade sind sehr viele Analysen in Arbeit. Bitte versuche es in ein paar Minuten erneut.',
+    start: 'Die Analyse wurde nicht gestartet. Bitte versuche es in ein paar Minuten erneut.'
+  };
+
   var STEPS = ['Seite', 'Ziel', 'Wettbewerber', 'Start'];
   var state = { step: 0, url: '', keyword: '', goal: '', audience: '', competitor: '', credits: null, creditsFailed: false, busy: false, error: '' };
   var member = null;
@@ -97,6 +103,16 @@
     setTimeout(go, 1500);
   }
 
+  // Bei einem Fehler bleibt man im Formular: Die Eingaben stehen noch da und man sieht, was los ist.
+  function zeigeFehler(text) { state.busy = false; state.error = text; render(); }
+  function fehlerText(res, data) {
+    if (res.status === 401) return TEXTE.anmelden;
+    if (res.status === 503) return (data && data.message) || TEXTE.voll;
+    if (data && data.status === 'license_block') return 'Dein Plan ist abgelaufen. Bitte buche einen neuen Plan, um weiter zu analysieren.';
+    if (res.ok && data && data.success === false) return 'Du hast keine Analysen mehr verfügbar.';
+    return TEXTE.start;
+  }
+
   async function submit() {
     state.busy = true; state.error = ''; render();
     try {
@@ -104,18 +120,18 @@
       if (!credits) { state.busy = false; state.creditsFailed = true; state.credits = null; render(); return; }
       if (calcCredits(credits) <= 0) { state.busy = false; state.credits = 0; render(); return; }
       var token = await getToken();
-      if (!token) { window.location.href = '/analyse/fehler'; return; }
+      if (!token) { zeigeFehler(TEXTE.anmelden); return; }
       var f = CONFIG.fields, payload = { memberstack_id: member.id, email: member.email || '' };
       payload[f.url] = normalizeUrl(state.url); payload[f.keyword] = state.keyword.trim(); payload[f.goal] = state.goal;
       payload[f.audience] = state.audience.trim(); payload[f.competitor] = normalizeUrl(state.competitor);
       var res = await fetch(CONFIG.workerUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(payload) });
       var data = null; try { data = await res.json(); } catch (e) {}
       if (res.ok && data && data.success === true) { clearDraft(); track(credits, function () { window.location.href = '/analyse/in-arbeit'; }); return; }
-      if (res.status === 503) { state.busy = false; state.error = (data && data.message) || 'Gerade sind sehr viele Analysen in Arbeit. Bitte versuche es in ein paar Minuten erneut.'; render(); return; }
-      window.location.href = '/analyse/fehler';
+      zeigeFehler(fehlerText(res, data));
     } catch (e) {
       console.error('[CVZ] Submit error:', e);
-      window.location.href = '/analyse/fehler';
+      // Ohne Antwort ist offen, ob die Analyse angekommen ist.
+      zeigeFehler('Die Verbindung wurde unterbrochen. Bitte sieh in deinem Dashboard nach, ob die Analyse läuft, bevor du sie erneut startest.');
     }
   }
 
@@ -205,7 +221,7 @@
     root = document.getElementById(CONFIG.mountId);
     if (!root) { console.warn('[CVZ] Mount #' + CONFIG.mountId + ' fehlt'); return; }
     member = await getMember();
-    if (!member.id) { window.location.href = '/analyse/fehler'; return; }
+    if (!member.id) { window.location.href = '/login'; return; }
     loadDraft(); render();
     root.addEventListener('input', onInput); root.addEventListener('change', onInput);
     root.addEventListener('click', onClick); root.addEventListener('keydown', onKey);
