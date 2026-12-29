@@ -13,10 +13,11 @@ function check(name, ok, detail) {
 var warte = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); };
 var lies = function (datei) { return fs.readFileSync(path.join(__dirname, '..', 'auth', datei), 'utf8'); };
 
-var LOGIN = '<form data-ms-form="passwordless-login">' +
+var LOGIN = '<div><div class="w-form"><form data-ms-form="passwordless-login">' +
   '<input data-ms-member="email" type="email">' +
   '<div data-ms-passwordless="step-2"><input data-ms-member="token" type="text"></div>' +
-  '<input type="submit" value="Weiter"></form><a data-ms-action="logout" href="#">Abmelden</a>';
+  '<input type="submit" value="Weiter"></form></div><div id="hinweis">Noch kein Konto? <a href="/register">Jetzt registrieren.</a></div></div>' +
+  '<a data-ms-action="logout" href="#">Abmelden</a>';
 var REGISTER = '<form data-ms-form="passwordless-signup">' +
   '<input data-ms-member="first-name"><input data-ms-member="last-name"><input data-ms-member="email" type="email">' +
   '<div data-ms-passwordless="step-2"><input data-ms-member="token"></div>' +
@@ -96,6 +97,7 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   check('Code-Feld ist zuerst versteckt', schritt2(u) === 'none');
   setze(u, 'email', 'neu@beispiel.de'); await klick(u);
   check('Unbekannte Adresse: kein Code (AK-2)', namen(u) === 'auth-code', namen(u));
+  check('Fester Registrierungshinweis ist dann ausgeblendet', u.w.document.getElementById('hinweis').style.display === 'none');
   var link = u.w.document.querySelector('[data-cvz-meldung] a');
   check('Unbekannte Adresse: Link zur Registrierung (AK-2)', link && link.getAttribute('href').indexOf('/register?email=neu%40beispiel.de') === 0);
 

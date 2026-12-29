@@ -58,7 +58,17 @@
     ';border-left:3px solid ' + TEAL + ';text-align:center;';
   formular.appendChild(meldung);
 
+  // Der feste Hinweis auf die Registrierung unter dem Formular wäre neben dem Knopf in der Meldung doppelt.
+  function zeigeFestenHinweis(sichtbar) {
+    var huelle = formular.closest('.w-form');
+    if (!huelle || !huelle.parentElement) return;
+    Array.prototype.forEach.call(huelle.parentElement.querySelectorAll('a[href^="/register"]'), function (link) {
+      if (!formular.contains(link)) link.parentElement.style.display = sichtbar ? '' : 'none';
+    });
+  }
+
   function melde(text, zusatz) {
+    zeigeFestenHinweis(!(zusatz && zusatz.tagName === 'A'));
     meldung.textContent = '';
     meldung.style.display = text ? 'block' : 'none';
     if (!text) return;
