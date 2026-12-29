@@ -29,9 +29,7 @@
   var DEFAULT_CONFIG = {
     apiBaseUrl: 'https://YOUR-API-DOMAIN.example',
     containerId: 'cvly-white-label',
-    // TODO: echten Anker/Pfad zum Plan-Upgrade eintragen (analog zu den anderen TODO-Platzhaltern
-    // im Projekt, z.B. landingpageAssistantUrl in contentStrategyAgent.app.js).
-    upgradeUrl: '/member/einstellungen#plan',
+    upgradeUrl: '/preise',
   };
   var CONFIG = Object.assign({}, DEFAULT_CONFIG, window.CVZ_WHITE_LABEL_CONFIG || {});
 
