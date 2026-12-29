@@ -39,6 +39,17 @@
   var schritte = formular.querySelectorAll('[data-ms-passwordless="step-2"]');
   var WARTEN = knopf.getAttribute('data-wait') || 'Bitte warten ...';
 
+  function zeigeSchritt2(sichtbar) {
+    Array.prototype.forEach.call(schritte, function (el) { el.style.display = sichtbar ? '' : 'none'; });
+    var code = feld('token');
+    if (code) {
+      code.required = false;
+      code.setAttribute('inputmode', 'numeric');
+      code.setAttribute('autocomplete', 'one-time-code');
+      code.setAttribute('aria-label', 'Code aus der E-Mail');
+    }
+  }
+
   // ── Meldungen ────────────────────────────────────────────────────────────────
   var meldung = dokument.createElement('div');
   meldung.setAttribute('data-cvz-meldung', '');
