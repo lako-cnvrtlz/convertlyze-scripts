@@ -2525,13 +2525,7 @@
       try {
         var member    = await window.$memberstackDom.getCurrentMember();
         memberstackId = (member && member.data && member.data.id) ? member.data.id : null;
-        // Echtes, signiertes JWT fuer die Node/Railway-API (Content-Strategie-
-        // und Aufbau-Tab) - siehe SICHERHEITS-FIX-Kommentar bei
-        // fetchPageProjects/fetchContentStrategySessions weiter oben. Wird
-        // hier unconditional geholt (wie im bisherigen page-projects-
-        // embed.html), auch wenn der User am Ende gar keinen der beiden
-        // Tabs sieht - guenstiger lokaler SDK-Call, kein Grund fuer
-        // bedingte Sonderlogik an dieser Stelle.
+        // Signiertes Token für die Node-API (Tabs Content-Strategie und Aufbau), immer geholt.
         state.memberToken = await window.$memberstackDom.getMemberCookie();
       } catch (e) {
         console.error('[CVZ] Memberstack Fehler:', e);
