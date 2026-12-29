@@ -7582,6 +7582,11 @@
     dataWindowNote.textContent = 'Neue Domains zeigen Daten erst, wenn ein Lauf sie als Quelle verlinkt sieht.';
     section.appendChild(dataWindowNote);
 
+    var monthlyNote = document.createElement('p');
+    monthlyNote.className = 'cvz-card-placeholder-text';
+    monthlyNote.textContent = 'Zahlen ändern sich sofort. KI-Texte entstehen ab der zweiten Auswahl erst im Monatslauf.';
+    section.appendChild(monthlyNote);
+
     // Speichern nur bei echter \u00c4nderung (Reihenfolge, www. und Schreibweise z\u00e4hlen nicht), sonst rechnet der Server
     // umsonst neu. Schlie\u00dfen klappt ohne Speichern zu, wie der Knopf oben.
     var domKey = function (list) { return list.map(function (d) { return String(d).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''); }).filter(Boolean).sort().filter(function (d, i, a) { return a.indexOf(d) === i; }).join(' '); };
