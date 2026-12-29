@@ -84,6 +84,15 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   check('Ohne Sitzung kein Mitglied', m.data === null);
   check('Ohne Sitzung kein Token', !(await aus.w.$memberstackDom.getMemberCookie()));
 
+  var NAV = '<nav id="g" data-ms-content="!members">Login</nav><nav id="m" data-ms-content="members">Logout</nav>';
+  var sichtbar = function (s, id) { return s.w.getComputedStyle(s.w.document.getElementById(id)).display !== 'none'; };
+  var gast = await lade({ html: NAV });
+  check('Gast sieht nur die Gast-Navigation', sichtbar(gast, 'g') && !sichtbar(gast, 'm'));
+  var drin = await lade({ html: NAV, sitzung: SITZUNG(), antworten: { 'auth-session': [200, { verbunden: true, kennung: 'mem_test' }] } });
+  check('Mitglied sieht nur die Member-Navigation', !sichtbar(drin, 'g') && sichtbar(drin, 'm'));
+  await drin.w.cvzAuth.abmelden(); await warte();
+  check('Nach dem Abmelden wieder die Gast-Navigation', sichtbar(drin, 'g') && !sichtbar(drin, 'm'));
+
   var an = await lade({ sitzung: SITZUNG(), antworten: { 'auth-session': [200, { verbunden: true, kennung: 'mem_test' }] } });
   var ms = an.w.$memberstackDom;
   var beide = await Promise.all([ms.getCurrentMember(), ms.getCurrentMember()]);

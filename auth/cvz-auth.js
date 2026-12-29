@@ -48,6 +48,18 @@
     }).observe(dokument.documentElement, { childList: true, subtree: true });
   }
 
+  // ── Inhalte für Gäste und Mitglieder ─────────────────────────────────────────
+  // Bis feststeht, wer da ist, bleibt beides aus. Die Regeln wirken auch auf Elemente,
+  // die erst später in die Seite kommen.
+  var stil = dokument.createElement('style');
+  stil.textContent =
+    'html:not([data-cvz-wer]) [data-ms-content="members"],html:not([data-cvz-wer]) [data-ms-content="!members"],' +
+    'html[data-cvz-wer="gast"] [data-ms-content="members"],html[data-cvz-wer="mitglied"] [data-ms-content="!members"]' +
+    '{display:none!important}';
+  (dokument.head || dokument.documentElement).appendChild(stil);
+
+  function zeigeFuer(m) { dokument.documentElement.setAttribute('data-cvz-wer', m ? 'mitglied' : 'gast'); }
+
   // ── Sitzung ──────────────────────────────────────────────────────────────────
   var client = null;
   var sitzung = null;
@@ -200,6 +212,9 @@
       return function () { sperre = Promise.resolve(); frei(); };
     },
   };
+
+  hoerer.push(zeigeFuer);
+  mitglied().then(zeigeFuer, function () { zeigeFuer(null); });
 
   window.addEventListener('click', function (e) {
     var knopf = e.target && e.target.closest && e.target.closest('[data-ms-action="logout"]');
