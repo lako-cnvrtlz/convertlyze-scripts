@@ -12,14 +12,14 @@
  *
  * Schützt außerdem alle Seiten unter /member und /analyse.
  *
- * Auf convertlyze.com tut das Skript nichts, solange AKTIV_LIVE false ist.
+ * AKTIV_LIVE schaltet das Skript auf convertlyze.com ein oder aus.
  */
 (function () {
   'use strict';
   if (window._cvlyAuthInit) return;
   window._cvlyAuthInit = true;
 
-  var AKTIV_LIVE = false;
+  var AKTIV_LIVE = true;
   var LIVE_HOSTS = ['convertlyze.com', 'www.convertlyze.com'];
   // Außerhalb der Live-Adresse leitet umgebung.js diese Werte auf Staging um.
   var SUPABASE_URL = 'https://zpkifipmyeunorhtepzq.supabase.co';

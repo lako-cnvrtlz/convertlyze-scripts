@@ -77,8 +77,8 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
 
 (async function () {
   var live = await lade({ url: 'https://www.convertlyze.com/login', html: LOGIN });
-  check('Live: Zwischenschicht bleibt aus', !live.w.$memberstackDom && !live.w.cvzAuth);
-  check('Live: Formular bleibt unverändert', schritt2(live) === '');
+  check('Live: Zwischenschicht ist aktiv', !!live.w.$memberstackDom && !!live.w.cvzAuth);
+  check('Live: zweiter Schritt ist vor dem Absenden verborgen', schritt2(live) === 'none');
 
   var aus = await lade({});
   var m = await aus.w.$memberstackDom.getCurrentMember();
