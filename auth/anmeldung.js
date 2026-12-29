@@ -37,6 +37,7 @@
   function wert(name) { var el = feld(name); return el ? el.value.trim() : ''; }
   var knopf = formular.querySelector('[type="submit"]');
   var schritte = formular.querySelectorAll('[data-ms-passwordless="step-2"]');
+  var WARTEN = knopf.getAttribute('data-wait') || 'Bitte warten ...';
 
   function zeigeSchritt2(sichtbar) {
     Array.prototype.forEach.call(schritte, function (el) { el.style.display = sichtbar ? '' : 'none'; });
@@ -54,7 +55,9 @@
   meldung.setAttribute('data-cvz-meldung', '');
   meldung.setAttribute('role', 'status');
   meldung.style.cssText = 'display:none;margin:0 0 20px;padding:16px 20px;background:' + DUNKEL + ';color:' + SCHRIFT +
-    ';border-left:3px solid ' + TEAL + ';text-align:center;';
+    ';border-left:3px solid ' + TEAL + ';text-align:center;' +
+    // Der Text darf die Breite des Formulars nicht bestimmen, er bricht stattdessen um.
+    'box-sizing:border-box;width:0;min-width:100%;';
   // Über dem Knopf, damit die Meldung auch auf dem Smartphone im Bild ist.
   knopf.parentNode.insertBefore(meldung, knopf);
 
@@ -219,6 +222,8 @@
     if (laeuft) return;
     laeuft = true;
     knopf.disabled = true;
+    var beschriftung = knopf.value;
+    knopf.value = WARTEN;
     try {
       await schritt();
     } catch (e) {
@@ -227,6 +232,8 @@
     } finally {
       laeuft = false;
       knopf.disabled = false;
+      // Hat der Schritt selbst eine neue Beschriftung gesetzt, bleibt sie stehen.
+      if (knopf.value === WARTEN) knopf.value = beschriftung;
     }
   }
 

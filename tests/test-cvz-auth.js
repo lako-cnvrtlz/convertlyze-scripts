@@ -177,6 +177,17 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   anderer.hoerer.forEach(function (cb) { cb('SIGNED_OUT', null); });
   check('Abmelden in einem anderen Tab sperrt die Seite (AK-12)', anderer.ziele[0] === '/login' && verdeckt(anderer));
 
+  var rueck = await lade({ url: ADR + '/login', html: LOGIN, antworten: { 'auth-code': [200, { bekannt: true }] } });
+  var k = rueck.w.document.querySelector('[type="submit"]');
+  setze(rueck, 'email', 'test@beispiel.de');
+  k.click();
+  check('Während des Wartens zeigt der Knopf einen Hinweis', k.value === 'Bitte warten ...' && k.disabled, k.value);
+  await warte();
+  check('Danach wieder bedienbar mit neuem Text', k.value === 'Anmelden' && !k.disabled, k.value);
+
+  var kasten = rueck.w.document.querySelector('[data-cvz-meldung]');
+  check('Meldung macht das Formular nicht breiter', kasten.style.width === '0px' && kasten.style.minWidth === '100%' && kasten.style.boxSizing === 'border-box', kasten.style.cssText);
+
   var KONTO = { 'auth-session': [200, { kennung: 'mem_test' }] };
   var gemerktesZiel = await lade({ url: ADR + '/member/content-strategie?id=7' });
   check('Zielseite wird für Gäste gemerkt', gemerktesZiel.w.sessionStorage.getItem('cvz_ziel') === '/member/content-strategie?id=7');
