@@ -113,6 +113,8 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   u = await lade({ html: LOGIN, antworten: { 'auth-code': [200, { bekannt: true }], 'auth-session': [200, { verbunden: true, kennung: 'mem_test' }] } });
   setze(u, 'email', ' Test@Beispiel.de '); await klick(u);
   check('Bekannte Adresse: Code wird angefordert', namen(u) === 'auth-code,otp' && u.aufrufe[1].body.options.shouldCreateUser === false, namen(u));
+  var box = u.w.document.querySelector('[data-cvz-meldung]');
+  check('Meldung steht über dem Absende-Knopf', box.nextElementSibling === u.w.document.querySelector('[type="submit"]'));
   check('Code-Feld erscheint', schritt2(u) === '');
   setze(u, 'token', '000000'); await klick(u);
   check('Falscher Code: keine Anmeldung (AK-3)', u.ziele.length === 0 && /falsch oder abgelaufen/.test(text(u)));

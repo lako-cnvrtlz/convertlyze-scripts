@@ -54,9 +54,10 @@
   var meldung = dokument.createElement('div');
   meldung.setAttribute('data-cvz-meldung', '');
   meldung.setAttribute('role', 'status');
-  meldung.style.cssText = 'display:none;margin-top:20px;padding:16px 20px;background:' + DUNKEL + ';color:' + SCHRIFT +
+  meldung.style.cssText = 'display:none;margin:0 0 20px;padding:16px 20px;background:' + DUNKEL + ';color:' + SCHRIFT +
     ';border-left:3px solid ' + TEAL + ';text-align:center;';
-  formular.appendChild(meldung);
+  // Über dem Knopf, damit die Meldung auch auf dem Smartphone im Bild ist.
+  knopf.parentNode.insertBefore(meldung, knopf);
 
   // Der feste Hinweis auf die Registrierung unter dem Formular wäre neben dem Knopf in der Meldung doppelt.
   function zeigeFestenHinweis(sichtbar) {
@@ -77,10 +78,13 @@
     p.style.margin = '0';
     meldung.appendChild(p);
     if (zusatz) {
-      zusatz.style.cssText = 'display:inline-block;margin-top:12px;padding:10px 24px;background:' + TEAL + ';color:' +
-        DUNKELBLAU + ';border:0;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;';
+      var zweitrangig = zusatz.tagName === 'BUTTON';
+      zusatz.style.cssText = 'display:inline-block;margin-top:12px;padding:10px 24px;font:inherit;font-weight:600;' +
+        'text-decoration:none;cursor:pointer;border:1px solid ' + TEAL + ';background:' +
+        (zweitrangig ? 'transparent' : TEAL) + ';color:' + (zweitrangig ? TEAL : DUNKELBLAU) + ';';
       meldung.appendChild(zusatz);
     }
+    if (meldung.scrollIntoView) meldung.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function neuerCodeKnopf() {
@@ -141,7 +145,7 @@
     feld('token').value = '';
     knopf.value = registrierung ? 'Konto erstellen' : 'Anmelden';
     melde('Wir haben dir einen Code mit 6 Ziffern per E-Mail geschickt.', neuerCodeKnopf());
-    feld('token').focus();
+    feld('token').focus({ preventScroll: true });
   }
 
   // ── Schritt 2: Code prüfen ───────────────────────────────────────────────────
