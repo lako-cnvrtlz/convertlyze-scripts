@@ -39,29 +39,14 @@
   var schritte = formular.querySelectorAll('[data-ms-passwordless="step-2"]');
   var WARTEN = knopf.getAttribute('data-wait') || 'Bitte warten ...';
 
-  // Sichtbare Rückmeldung am Knopf: beim Darüberfahren und per Tastatur dunkler.
-  function hebeHervor(an) { knopf.style.filter = an ? 'brightness(0.85)' : ''; }
-  knopf.style.cursor = 'pointer';
-  ['mouseenter', 'focus'].forEach(function (art) { knopf.addEventListener(art, function () { hebeHervor(true); }); });
-  ['mouseleave', 'blur'].forEach(function (art) { knopf.addEventListener(art, function () { hebeHervor(false); }); });
-
-  function zeigeSchritt2(sichtbar) {
-    Array.prototype.forEach.call(schritte, function (el) { el.style.display = sichtbar ? '' : 'none'; });
-    var code = feld('token');
-    if (code) {
-      code.required = false;
-      code.setAttribute('inputmode', 'numeric');
-      code.setAttribute('autocomplete', 'one-time-code');
-      code.setAttribute('aria-label', 'Code aus der E-Mail');
-    }
-  }
-
   // ── Meldungen ────────────────────────────────────────────────────────────────
   var meldung = dokument.createElement('div');
   meldung.setAttribute('data-cvz-meldung', '');
   meldung.setAttribute('role', 'status');
   meldung.style.cssText = 'display:none;margin:0 0 20px;padding:16px 20px;background:' + DUNKEL + ';color:' + SCHRIFT +
-    ';border-left:3px solid ' + TEAL + ';text-align:center;';
+    ';border-left:3px solid ' + TEAL + ';text-align:center;' +
+    // Der Text darf die Breite des Formulars nicht bestimmen, er bricht stattdessen um.
+    'box-sizing:border-box;width:0;min-width:100%;';
   // Über dem Knopf, damit die Meldung auch auf dem Smartphone im Bild ist.
   knopf.parentNode.insertBefore(meldung, knopf);
 
@@ -228,7 +213,6 @@
     knopf.disabled = true;
     var beschriftung = knopf.value;
     knopf.value = WARTEN;
-    knopf.style.cursor = 'progress';
     try {
       await schritt();
     } catch (e) {
@@ -237,7 +221,6 @@
     } finally {
       laeuft = false;
       knopf.disabled = false;
-      knopf.style.cursor = 'pointer';
       // Hat der Schritt selbst eine neue Beschriftung gesetzt, bleibt sie stehen.
       if (knopf.value === WARTEN) knopf.value = beschriftung;
     }

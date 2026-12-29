@@ -179,15 +179,14 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
 
   var rueck = await lade({ url: ADR + '/login', html: LOGIN, antworten: { 'auth-code': [200, { bekannt: true }] } });
   var k = rueck.w.document.querySelector('[type="submit"]');
-  k.dispatchEvent(new rueck.w.Event('mouseenter'));
-  check('Knopf zeigt Zeiger und Hervorhebung beim Darüberfahren', k.style.cursor === 'pointer' && k.style.filter !== '');
-  k.dispatchEvent(new rueck.w.Event('mouseleave'));
-  check('Hervorhebung verschwindet wieder', k.style.filter === '');
   setze(rueck, 'email', 'test@beispiel.de');
   k.click();
-  check('Während des Wartens: Text und Wartezeiger', k.value === 'Bitte warten ...' && k.style.cursor === 'progress' && k.disabled, k.value);
+  check('Während des Wartens zeigt der Knopf einen Hinweis', k.value === 'Bitte warten ...' && k.disabled, k.value);
   await warte();
-  check('Danach wieder bedienbar mit neuem Text', k.value === 'Anmelden' && k.style.cursor === 'pointer' && !k.disabled, k.value);
+  check('Danach wieder bedienbar mit neuem Text', k.value === 'Anmelden' && !k.disabled, k.value);
+
+  var kasten = rueck.w.document.querySelector('[data-cvz-meldung]');
+  check('Meldung macht das Formular nicht breiter', kasten.style.width === '0px' && kasten.style.minWidth === '100%' && kasten.style.boxSizing === 'border-box', kasten.style.cssText);
 
   var KONTO = { 'auth-session': [200, { kennung: 'mem_test' }] };
   var gemerktesZiel = await lade({ url: ADR + '/member/content-strategie?id=7' });
