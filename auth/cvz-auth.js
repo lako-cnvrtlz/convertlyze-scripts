@@ -32,6 +32,7 @@
   var GESCHUETZT = /^\/(member|analyse)(\/|$)/i;
   var ANMELDESEITE = '/login';
   var NACH_ANMELDUNG = '/member/dashboard';
+  var ZIEL_SPEICHER = 'cvz_ziel';
 
   if (!AKTIV_LIVE && LIVE_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) !== -1) return;
 
@@ -60,14 +61,31 @@
     if (window.cvzErsetze) return window.cvzErsetze(ANMELDESEITE);
     window.location.replace(ANMELDESEITE);
   }
+  // Die gewünschte Seite merken, damit sie nach der Anmeldung geöffnet wird. Nur in diesem Tab.
+  function merkeZiel() {
+    try { window.sessionStorage.setItem(ZIEL_SPEICHER, pfad + window.location.search + window.location.hash); } catch (e) {}
+  }
+  // Liefert die gemerkte Seite genau einmal. Nur Mitgliederseiten dieser Website gelten.
+  function zielNachAnmeldung() {
+    var ziel = null;
+    try {
+      ziel = window.sessionStorage.getItem(ZIEL_SPEICHER);
+      window.sessionStorage.removeItem(ZIEL_SPEICHER);
+    } catch (e) {}
+    return ziel && GESCHUETZT.test(ziel.split(/[?#]/)[0]) ? ziel : NACH_ANMELDUNG;
+  }
   // Maßstab ist die Sitzung, nicht das Konto: Ein Ausfall beim Konto darf nicht zu
   // einer Schleife zwischen Anmeldeseite und Dashboard führen.
   function pruefeZugang() {
     if (!geschuetzt) return;
     aktuelleSitzung().then(function (s) {
-      if (s) zeigeSeite();
-      else zurAnmeldung();
-    }, zurAnmeldung);
+      if (s) return zeigeSeite();
+      merkeZiel();
+      zurAnmeldung();
+    }, function () {
+      merkeZiel();
+      zurAnmeldung();
+    });
   }
 
   // ── Memberstack nicht starten lassen ─────────────────────────────────────────
@@ -250,6 +268,7 @@
     mitglied: mitglied,
     abmelden: abmelden,
     geheZu: geheZu,
+    zielNachAnmeldung: zielNachAnmeldung,
     // Hält Abfragen nach dem Mitglied zurück, bis die Anmeldeseite fertig ist.
     sperren: function () {
       var frei;
@@ -264,7 +283,7 @@
     // Wer schon angemeldet ist, braucht die Anmeldeseite nicht. Einladungen nimmt
     // die Seite selbst an und bleibt deshalb stehen.
     var einladung = /[?&]invite=/.test(window.location.search) || /(^|; )cvz_invite=/.test(dokument.cookie);
-    if (m && pfad.replace(/\/$/, '') === ANMELDESEITE && !einladung) geheZu(NACH_ANMELDUNG);
+    if (m && pfad.replace(/\/$/, '') === ANMELDESEITE && !einladung) geheZu(zielNachAnmeldung());
   }, function () { zeigeFuer(null); });
   pruefeZugang();
   // Zurück-Knopf: Der Browser zeigt sonst eine gespeicherte Seite nach dem Abmelden.

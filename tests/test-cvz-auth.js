@@ -177,6 +177,22 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   anderer.hoerer.forEach(function (cb) { cb('SIGNED_OUT', null); });
   check('Abmelden in einem anderen Tab sperrt die Seite (AK-12)', anderer.ziele[0] === '/login' && verdeckt(anderer));
 
+  var KONTO = { 'auth-session': [200, { kennung: 'mem_test' }] };
+  var gemerktesZiel = await lade({ url: ADR + '/member/content-strategie?id=7' });
+  check('Zielseite wird für Gäste gemerkt', gemerktesZiel.w.sessionStorage.getItem('cvz_ziel') === '/member/content-strategie?id=7');
+  async function anmeldenMitZiel(ziel) {
+    var s = await lade({ url: ADR + '/login', html: LOGIN, antworten: { 'auth-code': [200, { bekannt: true }], 'auth-session': KONTO['auth-session'] } });
+    s.w.sessionStorage.setItem('cvz_ziel', ziel);
+    setze(s, 'email', 'test@beispiel.de'); await klick(s);
+    setze(s, 'token', '123456'); await klick(s);
+    return s;
+  }
+  var z = await anmeldenMitZiel('/member/content-strategie?id=7');
+  check('Nach der Anmeldung weiter zur Zielseite', z.ziele[0] === '/member/content-strategie?id=7', z.ziele.join());
+  check('Das Ziel gilt nur einmal', z.w.sessionStorage.getItem('cvz_ziel') === null);
+  var fremd = await anmeldenMitZiel('https://example.com/member/x');
+  check('Fremde Ziele werden nicht angesteuert', fremd.ziele[0] === '/member/dashboard', fremd.ziele.join());
+
   console.log(fehler ? fehler + ' FEHLER' : 'Alles OK');
   process.exit(fehler ? 1 : 0);
 })();

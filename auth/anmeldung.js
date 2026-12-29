@@ -20,7 +20,6 @@
   var SCHRIFT = '#e8edf5';
   var TEAL = '#4fd1c5';
   var DUNKELBLAU = '#0d1117';
-  var ZIEL_ANMELDUNG = '/member/dashboard';
   var ZIEL_REGISTRIERUNG = '/member/willkommen';
   var COOKIE_MINUTEN = 30;
   var CODE = /^\d{6}$/;
@@ -197,17 +196,19 @@
     if (/(^|; )cvz_invite=/.test(dokument.cookie)) {
       // login.js nimmt die Einladung an und leitet weiter.
       window.dispatchEvent(new window.CustomEvent('memberstack:auth:login', { detail: { member: mitglied } }));
-      window.setTimeout(function () { auth.geheZu(ZIEL_ANMELDUNG); }, 6000);
+      var ziel = auth.zielNachAnmeldung();
+      window.setTimeout(function () { auth.geheZu(ziel); }, 6000);
       return;
     }
-    auth.geheZu(ZIEL_ANMELDUNG);
+    auth.geheZu(auth.zielNachAnmeldung());
   }
 
   function nachRegistrierung(neu) {
     if (!neu && einladung) {
       return auth.geheZu('/invite?invite=' + encodeURIComponent(einladung) + '&email=' + encodeURIComponent(codeAngefordert));
     }
-    if (!neu) return auth.geheZu(ZIEL_ANMELDUNG);
+    if (!neu) return auth.geheZu(auth.zielNachAnmeldung());
+    auth.zielNachAnmeldung(); // neue Konten starten auf der Willkommensseite, ein altes Ziel verfällt
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ event: 'sign_up', plan: plan || 'free', billing: plan ? billing : undefined });
     auth.geheZu(ZIEL_REGISTRIERUNG);
