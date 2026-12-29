@@ -177,6 +177,18 @@ var schritt2 = function (u) { return u.w.document.querySelector('[data-ms-passwo
   anderer.hoerer.forEach(function (cb) { cb('SIGNED_OUT', null); });
   check('Abmelden in einem anderen Tab sperrt die Seite (AK-12)', anderer.ziele[0] === '/login' && verdeckt(anderer));
 
+  var rueck = await lade({ url: ADR + '/login', html: LOGIN, antworten: { 'auth-code': [200, { bekannt: true }] } });
+  var k = rueck.w.document.querySelector('[type="submit"]');
+  k.dispatchEvent(new rueck.w.Event('mouseenter'));
+  check('Knopf zeigt Zeiger und Hervorhebung beim Darüberfahren', k.style.cursor === 'pointer' && k.style.filter !== '');
+  k.dispatchEvent(new rueck.w.Event('mouseleave'));
+  check('Hervorhebung verschwindet wieder', k.style.filter === '');
+  setze(rueck, 'email', 'test@beispiel.de');
+  k.click();
+  check('Während des Wartens: Text und Wartezeiger', k.value === 'Bitte warten ...' && k.style.cursor === 'progress' && k.disabled, k.value);
+  await warte();
+  check('Danach wieder bedienbar mit neuem Text', k.value === 'Anmelden' && k.style.cursor === 'pointer' && !k.disabled, k.value);
+
   var KONTO = { 'auth-session': [200, { kennung: 'mem_test' }] };
   var gemerktesZiel = await lade({ url: ADR + '/member/content-strategie?id=7' });
   check('Zielseite wird für Gäste gemerkt', gemerktesZiel.w.sessionStorage.getItem('cvz_ziel') === '/member/content-strategie?id=7');

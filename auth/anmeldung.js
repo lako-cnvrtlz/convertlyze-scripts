@@ -37,6 +37,13 @@
   function wert(name) { var el = feld(name); return el ? el.value.trim() : ''; }
   var knopf = formular.querySelector('[type="submit"]');
   var schritte = formular.querySelectorAll('[data-ms-passwordless="step-2"]');
+  var WARTEN = knopf.getAttribute('data-wait') || 'Bitte warten ...';
+
+  // Sichtbare Rückmeldung am Knopf: beim Darüberfahren und per Tastatur dunkler.
+  function hebeHervor(an) { knopf.style.filter = an ? 'brightness(0.85)' : ''; }
+  knopf.style.cursor = 'pointer';
+  ['mouseenter', 'focus'].forEach(function (art) { knopf.addEventListener(art, function () { hebeHervor(true); }); });
+  ['mouseleave', 'blur'].forEach(function (art) { knopf.addEventListener(art, function () { hebeHervor(false); }); });
 
   function zeigeSchritt2(sichtbar) {
     Array.prototype.forEach.call(schritte, function (el) { el.style.display = sichtbar ? '' : 'none'; });
@@ -219,6 +226,9 @@
     if (laeuft) return;
     laeuft = true;
     knopf.disabled = true;
+    var beschriftung = knopf.value;
+    knopf.value = WARTEN;
+    knopf.style.cursor = 'progress';
     try {
       await schritt();
     } catch (e) {
@@ -227,6 +237,9 @@
     } finally {
       laeuft = false;
       knopf.disabled = false;
+      knopf.style.cursor = 'pointer';
+      // Hat der Schritt selbst eine neue Beschriftung gesetzt, bleibt sie stehen.
+      if (knopf.value === WARTEN) knopf.value = beschriftung;
     }
   }
 
