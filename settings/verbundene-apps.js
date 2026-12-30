@@ -13,6 +13,12 @@
   if (window._cvlyVerbundeneAppsInit) return;
   window._cvlyVerbundeneAppsInit = true;
 
+  // umgebung.js setzt cvlyUmgebung. Die Testseite fragt nie die Produktion.
+  var API = window.cvlyUmgebung === 'staging' ? 'https://app-staging.convertlyze.com' : 'https://app.convertlyze.com';
+  // So lange bewahrt der Server die Aufrufe auf, und so viele Apps beantwortet er auf einmal.
+  var PROTOKOLL_TAGE = 90;
+  var HOECHSTENS = 50;
+
   // Dieselben Farben wie die Plan-Karte (.cvly-card) auf der Einstellungsseite.
   var DUNKELBLAU = '#0d1117';
   var TEAL = '#4fd1c5';
@@ -30,6 +36,8 @@
   var auth = null;
   var oauth = null;
   var namen = {};
+  var nutzung = null; // Kennung der App: Zeitpunkt oder null. Ohne Auskunft bleibt es leer.
+  var nutzungsFelder = [];
 
   function el(tag, text, stil) {
     var e = dokument.createElement(tag);
@@ -51,7 +59,22 @@
       d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
   }
 
+  function nutzungstext(app) {
+    if (!nutzung || !(app.client.id in nutzung)) return '';
+    var zuletzt = nutzung[app.client.id];
+    if (zuletzt) {
+      var text = zeitpunkt(zuletzt);
+      return 'Zuletzt genutzt: ' + (new Date(zuletzt).toDateString() === new Date().toDateString() ? 'heute, ' + text.split(', ')[1] : text);
+    }
+    var alter = Date.now() - new Date(app.granted_at).getTime();
+    return alter > PROTOKOLL_TAGE * 86400000 ? 'Seit über ' + PROTOKOLL_TAGE + ' Tagen nicht genutzt' : 'Noch nicht genutzt';
+  }
+  function zeigeNutzung() {
+    nutzungsFelder.forEach(function (f) { f.feld.textContent = nutzungstext(f.app); });
+  }
+
   function zeichne(apps, meldung) {
+    nutzungsFelder = [];
     if (!box) {
       box = dokument.getElementById('cvz-verbundene-apps') || el('section');
       box.id = 'cvz-verbundene-apps';
@@ -86,6 +109,9 @@
     var text = el('div', '', 'min-width:0;overflow-wrap:anywhere;');
     text.appendChild(el('strong', name, 'display:block;'));
     text.appendChild(el('span', (eigener ? 'App: ' + appName + ', verbunden am ' : 'Verbunden am ') + wann));
+    var genutzt = el('span', nutzungstext(app), 'display:block;');
+    nutzungsFelder.push({ app: app, feld: genutzt });
+    text.appendChild(genutzt);
     li.appendChild(text);
     var rechts = el('div', '', 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;');
     li.appendChild(rechts);
@@ -154,6 +180,19 @@
     await lade(name + ' ist getrennt und kann dein Konto nicht mehr lesen.');
   }
 
+  // Kommt nach der Liste, damit Trennen nie darauf wartet.
+  async function ladeNutzung(apps) {
+    if (!apps.length) return;
+    try {
+      var sitzung = (await auth.getSession()).data.session;
+      var kennungen = apps.slice(0, HOECHSTENS).map(function (a) { return a.client.id; });
+      var antwort = await window.fetch(API + '/api/user/verbundene-apps/nutzung?apps=' + kennungen.join(','), { headers: { Authorization: 'Bearer ' + sitzung.access_token } });
+      if (!antwort.ok) throw new Error('Status ' + antwort.status);
+      nutzung = (await antwort.json()).nutzung;
+      zeigeNutzung();
+    } catch (e) { window.console.warn('[CVZ] Nutzung der Verbindungen nicht geladen:', e); }
+  }
+
   async function lade(meldung) {
     var antwort;
     try { antwort = await oauth.listGrants(); } catch (e) { antwort = { error: e }; }
@@ -168,6 +207,7 @@
     try { namen = (await auth.getUser()).data.user.user_metadata || {}; } catch (e) { window.console.warn('[CVZ] Namen der Verbindungen nicht geladen:', e); }
     var status = zeichne(antwort.data || [], meldung);
     if (meldung) status.focus();
+    ladeNutzung(antwort.data || []);
   }
 
   async function start() {
