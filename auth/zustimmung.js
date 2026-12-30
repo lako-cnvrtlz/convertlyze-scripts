@@ -1,7 +1,7 @@
 /**
  * zustimmung.js
  *
- * Zweck: Seite, auf der man einer KI-App erlaubt, das eigene Convertlyze-Konto zu lesen.
+ * Zweck: Seite, auf der man einer KI-App erlaubt, das eigene Convertlyze-Konto zu nutzen.
  * Einbindung: Webflow-Seite /member/app-verbinden, Feld vor </body>:
  *   <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@HASH/auth/zustimmung.js"></script>
  * Benötigt: cvz-auth.js (Site Settings, Head). Es schützt die Seite und bringt nach der Anmeldung hierher zurück.
@@ -153,7 +153,8 @@
         ['Zurück an', lokal ? 'Programm auf diesem Rechner (' + new URL(d.redirect_uri).host + ')' : new URL(d.redirect_uri).hostname],
         ['Convertlyze-Konto', (d.user && d.user.email) || 'unbekannt'],
       ]),
-      'Die App kann lesen: deinen Plan, dein Kontingent und die Analysen deines Teams. Sie kann nichts starten, ändern oder löschen.',
+      'Die App kann deinen Plan, dein Kontingent, deine Ergebnisse und die deines Teams lesen.',
+      'Nach deiner Bestätigung in der App kann sie Analysen starten. Jede Analyse verbraucht dein Kontingent. Kaufen, kündigen oder löschen kann sie nichts.',
       lokal
         ? 'Die Anfrage kommt von einem Programm auf diesem Rechner, zum Beispiel Claude Code. Den Namen gibt das Programm selbst an, wir können ihn nicht prüfen. Erlaube den Zugriff nur, wenn du die Verbindung gerade selbst gestartet hast.'
         : 'Verbunden wird das Claude-Konto, das gerade in diesem Browser angemeldet ist.',
