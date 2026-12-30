@@ -16,7 +16,11 @@ async function oeffne(o) {
   const w = dom.window;
   let apps = o.apps || [];
   const log = [];
-  w.cvzAuth = { client: async () => ({ auth: { oauth: {
+  const namen = Object.assign({}, o.namen);
+  w.cvzAuth = { client: async () => ({ auth: {
+    getUser: async () => (o.namenFehler ? { data: { user: null }, error: { status: 500 } } : { data: { user: { user_metadata: Object.assign({}, namen) } }, error: null }),
+    updateUser: async ({ data }) => { log.push('name ' + JSON.stringify(data)); if (o.speicherFehler) return { data: null, error: { status: 500 } }; Object.assign(namen, data); return { data: {}, error: null }; },
+    oauth: {
     listGrants: async () => { log.push('liste'); return o.listeFehler ? { data: null, error: o.listeFehler } : { data: apps, error: null }; },
     revokeGrant: async ({ clientId }) => { log.push('trennen ' + clientId); if (o.trennFehler) return { data: null, error: { status: 500 } }; apps = apps.filter((a) => a.client.id !== clientId); return { data: {}, error: null }; },
   } } }) };
@@ -50,6 +54,26 @@ async function oeffne(o) {
   s.knoepfe('Trennen')[0].click(); await warte();
   s.knoepfe('Ja, trennen')[0].click(); await warte();
   check('Fehler beim Trennen: sagt, dass die Verbindung noch besteht', /besteht noch/.test(s.text()) && s.knoepfe('Trennen').length === 1, s.text());
+
+  const ZWEI = [APP('a', 'Claude', '2026-12-30T11:07:40Z'), APP('b', 'Claude', '2026-12-29T11:27:05Z')];
+  s = await oeffne({ apps: ZWEI, namen: { cvz_app_b: 'Claude Arbeit' } });
+  check('AK-39: zeigt den eigenen Namen und die App', /Claude Arbeit/.test(s.text()) && /App: Claude/.test(s.text()), s.text());
+  s.knoepfe('Umbenennen')[0].click(); await warte();
+  let feld = s.d.querySelector('#cvz-verbundene-apps input');
+  check('AK-39: Umbenennen öffnet ein beschriftetes Feld', feld && feld.getAttribute('aria-label') && s.d.activeElement === feld);
+  feld.value = ' Claude privat '; s.knoepfe('Speichern')[0].click(); await warte();
+  check('AK-39: speichert nur diese Verbindung', s.log.includes('name {"cvz_app_a":"Claude privat"}') && /Claude privat/.test(s.text()) && /Claude Arbeit/.test(s.text()), s.log.join());
+  s.knoepfe('Umbenennen')[1].click(); await warte();
+  s.d.querySelector('#cvz-verbundene-apps input').value = ''; s.knoepfe('Speichern')[0].click(); await warte();
+  check('AK-39: leeres Feld entfernt den Namen', s.log.includes('name {"cvz_app_b":null}') && !/Claude Arbeit/.test(s.text()), s.log.join());
+  s.knoepfe('Trennen')[0].click(); await warte(); s.knoepfe('Ja, trennen')[0].click(); await warte();
+  check('AK-39: Trennen räumt den Namen auf und nennt ihn', s.log.includes('name {"cvz_app_a":null}') && /Claude privat ist getrennt/.test(s.text()), s.text());
+  s = await oeffne({ apps: ZWEI, speicherFehler: true });
+  s.knoepfe('Umbenennen')[0].click(); await warte();
+  s.d.querySelector('#cvz-verbundene-apps input').value = 'x'; s.knoepfe('Speichern')[0].click(); await warte();
+  check('AK-39: Fehler beim Speichern wird gemeldet', /Name wurde nicht gespeichert/.test(s.text()) && s.knoepfe('Trennen').length === 2, s.text());
+  s = await oeffne({ apps: ZWEI, namenFehler: true });
+  check('AK-39: ohne Namen bleibt Trennen möglich', s.knoepfe('Trennen').length === 2, s.text());
 
   s = await oeffne({ apps: [] });
   check('Keine App: kurzer Hinweis', /noch keine App/.test(s.text()), s.text());

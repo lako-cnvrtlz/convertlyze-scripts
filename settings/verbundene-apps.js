@@ -1,7 +1,7 @@
 /**
  * verbundene-apps.js
  *
- * Zweck: Zeigt in den Einstellungen, welche KI-Apps mit dem Konto verbunden sind, und trennt sie.
+ * Zweck: Zeigt in den Einstellungen, welche KI-Apps mit dem Konto verbunden sind, benennt und trennt sie.
  * Einbindung: Webflow-Seite /member/einstellungen, Feld vor </body>:
  *   <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@HASH/settings/verbundene-apps.js"></script>
  * Benötigt: cvz-auth.js (Site Settings, Head).
@@ -17,9 +17,15 @@
   var TEAL = '#4fd1c5';
   var SCHRIFT = '#e8edf5';
 
+  // Eigene Namen der Verbindungen liegen am Konto, je Verbindung ein Eintrag (auch in auth/zustimmung.js).
+  var NAME_SCHLUESSEL = 'cvz_app_';
+  var NAME_LAENGE = 40;
+
   var dokument = window.document;
   var box = null;
+  var auth = null;
   var oauth = null;
+  var namen = {};
 
   function el(tag, text, stil) {
     var e = dokument.createElement(tag);
@@ -68,22 +74,41 @@
   }
 
   function zeile(app, apps) {
-    var name = (app.client && app.client.name) || 'Unbekannte App';
+    var appName = (app.client && app.client.name) || 'Unbekannte App';
+    var eigener = namen[NAME_SCHLUESSEL + app.client.id];
+    var name = eigener || appName;
     var wann = zeitpunkt(app.granted_at);
     var li = el('li', '', 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid ' + TEAL + ';');
     var text = el('div', '', 'min-width:0;overflow-wrap:anywhere;');
     text.appendChild(el('strong', name, 'display:block;'));
-    text.appendChild(el('span', 'Verbunden am ' + wann));
+    text.appendChild(el('span', (eigener ? 'App: ' + appName + ', verbunden am ' : 'Verbunden am ') + wann));
     li.appendChild(text);
     var rechts = el('div', '', 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;');
     li.appendChild(rechts);
 
     function normal() {
       rechts.textContent = '';
+      var u = knopf('Umbenennen', false, benenne);
+      u.setAttribute('aria-label', name + ', verbunden am ' + wann + ', umbenennen');
+      rechts.appendChild(u);
       var b = knopf('Trennen', false, frage);
       b.setAttribute('aria-label', name + ', verbunden am ' + wann + ', trennen');
       rechts.appendChild(b);
       return b;
+    }
+    function benenne() {
+      rechts.textContent = '';
+      var feld = el('input', '', 'font:inherit;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 12px;background:transparent;color:inherit;border:1px solid ' + TEAL + ';');
+      feld.type = 'text';
+      feld.maxLength = NAME_LAENGE;
+      feld.value = eigener || '';
+      feld.setAttribute('aria-label', 'Name für die Verbindung vom ' + wann);
+      var sichern = knopf('Speichern', true, function () { sichern.disabled = true; speichere(app, feld.value.trim(), apps); });
+      feld.addEventListener('keydown', function (e) { if (e.key === 'Enter') sichern.click(); });
+      rechts.appendChild(feld);
+      rechts.appendChild(sichern);
+      rechts.appendChild(knopf('Abbrechen', false, function () { normal().focus(); }));
+      feld.focus();
     }
     function frage() {
       rechts.textContent = '';
@@ -97,6 +122,22 @@
     return li;
   }
 
+  // Ein leerer Name entfernt den Eintrag.
+  async function setzeName(app, name) {
+    var daten = {};
+    daten[NAME_SCHLUESSEL + app.client.id] = name || null;
+    var fehler;
+    try { fehler = (await auth.updateUser({ data: daten })).error; } catch (e) { fehler = e; }
+    if (fehler) window.console.error('[CVZ] Name der Verbindung:', fehler);
+    else namen[NAME_SCHLUESSEL + app.client.id] = name || null;
+    return !fehler;
+  }
+
+  async function speichere(app, name, apps) {
+    var ok = await setzeName(app, name);
+    zeichne(apps, ok ? 'Der Name ist gespeichert.' : 'Der Name wurde nicht gespeichert, bitte versuche es erneut.').focus();
+  }
+
   async function trenne(app, name, apps) {
     var fehler = null;
     try { fehler = (await oauth.revokeGrant({ clientId: app.client.id })).error; } catch (e) { fehler = e; }
@@ -105,6 +146,7 @@
       zeichne(apps, 'Das hat nicht geklappt. Die Verbindung besteht noch, bitte versuche es erneut.').focus();
       return;
     }
+    if (namen[NAME_SCHLUESSEL + app.client.id]) await setzeName(app, '');
     await lade(name + ' ist getrennt und kann dein Konto nicht mehr lesen.');
   }
 
@@ -118,6 +160,8 @@
       zeichne(null, (meldung ? meldung + ' ' : '') + 'Deine verbundenen Apps konnten nicht geladen werden. Bitte lade die Seite neu.');
       return;
     }
+    // Ohne Namen bleibt die Liste nutzbar, Trennen muss immer gehen.
+    try { namen = (await auth.getUser()).data.user.user_metadata || {}; } catch (e) { window.console.warn('[CVZ] Namen der Verbindungen nicht geladen:', e); }
     var status = zeichne(antwort.data || [], meldung);
     if (meldung) status.focus();
   }
@@ -126,7 +170,8 @@
     if (!dokument.getElementById('cvz-verbundene-apps') && !dokument.getElementById('cvly-settings')) return;
     if (!window.cvzAuth) return;
     try {
-      oauth = (await window.cvzAuth.client()).auth.oauth;
+      auth = (await window.cvzAuth.client()).auth;
+      oauth = auth.oauth;
     } catch (e) { return; } // Die Anmeldung meldet ihren Fehler selbst.
     await lade('');
   }

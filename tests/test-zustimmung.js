@@ -24,9 +24,9 @@ async function oeffne(o) {
     approveAuthorization: async (id, opt) => { log.aufrufe.push('erlauben ' + id + ' ' + opt.skipBrowserRedirect); return o.antwort || { data: { redirect_url: CLAUDE + '?code=abc' } }; },
     denyAuthorization: async (id, opt) => { log.aufrufe.push('ablehnen ' + id + ' ' + opt.skipBrowserRedirect); return { data: { redirect_url: CLAUDE + '?error=access_denied' } }; },
   };
-  w.cvzAuth = { client: async () => ({ auth: { oauth, getSession: async () => ({ data: { session: sitzung } }) } }), abmelden: async () => { log.abgemeldet++; } };
+  w.cvzAuth = { client: async () => ({ auth: { oauth, getSession: async () => ({ data: { session: sitzung } }), updateUser: async (x) => { log.aufrufe.push('name ' + JSON.stringify(x.data)); if (o.nameHaengt) return new Promise(() => {}); return o.nameFehler ? { data: null, error: { status: 500 } } : { data: {}, error: null }; } } }), abmelden: async () => { log.abgemeldet++; } };
   // jsdom laesst sich nicht weiterleiten, deshalb ersetzt der Test nur den letzten Schritt.
-  w.cvzZustimmungTest = { gehe: (z) => { log.ziel = z; }, neuLaden: () => { log.neuGeladen++; } };
+  w.cvzZustimmungTest = { gehe: (z) => { log.ziel = z; }, neuLaden: () => { log.neuGeladen++; }, nameWarteMs: 10 };
   if (o.imRahmen) w.cvzZustimmungTest.imRahmen = true;
   w.eval(CODE);
   await warte();
@@ -61,12 +61,45 @@ async function oeffne(o) {
   await s.klick('Ablehnen');
   check('Ablehnen leitet zurück', s.log.ziel === CLAUDE + '?error=access_denied' && !s.log.aufrufe.some((a) => a.startsWith('erlauben')), JSON.stringify(s.log));
 
-  for (const adresse of ['https://boese.test/cb', 'http://claude.ai/api/mcp/auth_callback', 'https://claude.ai.boese.test/api/mcp/auth_callback', 'https://claude.ai/anderer-pfad', 'https://claude.ai@boese.test/api/mcp/auth_callback', 'http://localhost:1234/callback', 'javascript:alert(1)', '', undefined]) {
+  for (const adresse of ['https://boese.test/cb', 'http://claude.ai/api/mcp/auth_callback', 'https://claude.ai.boese.test/api/mcp/auth_callback', 'https://claude.ai/anderer-pfad', 'https://claude.ai@boese.test/api/mcp/auth_callback', 'http://localhost/callback', 'http://localhost:1234/anders', 'https://localhost:1234/callback', 'http://localhost.boese.test:1234/callback', 'http://127.0.0.2:1234/callback', 'http://localhost:1234@boese.test/callback', 'javascript:alert(1)', '', undefined]) {
     s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: adresse } } });
     check('AK-3: Zieladresse abgelehnt: ' + adresse, !s.knopf('Erlauben') && /nicht möglich/.test(s.text()), s.text());
   }
   s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: 'https://claude.com/api/mcp/auth_callback' } } });
   check('AK-3: claude.com ist erlaubt', Boolean(s.knopf('Erlauben')));
+
+  for (const lokal of ['http://localhost:54321/callback', 'http://127.0.0.1:54321/callback']) {
+    s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: lokal, client: { id: 'app-2', name: 'Claude Code' } } }, antwort: { data: { redirect_url: lokal + '?code=abc' } } });
+    check('AK-3: Programm auf dem eigenen Rechner ist erlaubt: ' + lokal, Boolean(s.knopf('Erlauben')), s.text());
+    check('AK-38: warnt, dass der Name nicht geprüft ist', /Programm auf diesem Rechner/.test(s.text()) && /nicht prüfen/.test(s.text()) && /gerade selbst gestartet/.test(s.text()), s.text());
+    check('AK-38: kein Hinweis auf das Claude-Konto im Browser', !/Claude-Konto, das gerade/.test(s.text()) && !/Anbieter von Claude/.test(s.text()), s.text());
+    await s.klick('Erlauben');
+    check('AK-3: leitet an das Programm zurück', s.log.ziel === lokal + '?code=abc', JSON.stringify(s.log));
+  }
+  s = await oeffne({ angemeldetVor: 5, antwort: { data: { redirect_url: 'http://localhost:54321/callback?code=abc' } } });
+  await s.klick('Erlauben');
+  check('AK-3: Rückleitung muss zum angezeigten Ziel passen', s.log.ziel === null && /nicht möglich/.test(s.text()), JSON.stringify(s.log));
+
+  s = await oeffne({ angemeldetVor: 5 });
+  const feld = () => s.d.querySelector('#cvz-zustimmung input');
+  check('AK-39: Namensfeld mit Beschriftung', feld() && s.d.querySelector('label[for="' + feld().id + '"]') && feld().maxLength === 40);
+  check('AK-2: ohne den Hinweis für lokale Programme', !/Programm auf diesem Rechner/.test(s.text()));
+  if (feld()) feld().value = '  Claude Arbeit ';
+  await s.klick('Erlauben');
+  check('AK-39: Name wird nach der Zustimmung gespeichert', s.log.aufrufe.slice(-2).join('|') === 'erlauben anfrage-1 true|name {"cvz_app_app-1":"Claude Arbeit"}' && s.log.ziel, JSON.stringify(s.log));
+  s = await oeffne({ angemeldetVor: 5 });
+  await s.klick('Erlauben');
+  check('AK-39: ohne Namen wird nichts gespeichert', !s.log.aufrufe.some((a) => a.startsWith('name')) && s.log.ziel);
+  s = await oeffne({ angemeldetVor: 5 });
+  if (feld()) feld().value = 'x';
+  await s.klick('Ablehnen');
+  check('AK-39: beim Ablehnen wird nichts gespeichert', !s.log.aufrufe.some((a) => a.startsWith('name')));
+  for (const stoerung of ['nameFehler', 'nameHaengt']) {
+    s = await oeffne({ angemeldetVor: 5, [stoerung]: true });
+    if (feld()) feld().value = 'x';
+    await s.klick('Erlauben');
+    check('AK-39: Verbindung klappt trotzdem: ' + stoerung, s.log.ziel === CLAUDE + '?code=abc', JSON.stringify(s.log));
+  }
 
   s = await oeffne({ angemeldetVor: 5, antwort: { data: { redirect_url: 'https://boese.test/?code=abc' } } });
   await s.klick('Erlauben');
