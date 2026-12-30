@@ -115,16 +115,14 @@
   // ── API Config ──────────────────────────────────────────────────────────────
   const API_BASE = 'https://convertlyze-agent-api-production.up.railway.app';
 
-  // ── PDF-Zugriffsprüfung (UX-Ebene) ──────────────────────────────────────────
-  // Identische Liste/Logik wie dashboard-v6.js CONFIG.PDF_ACCESS_SOURCES.
-  // Die eigentliche Sperre liegt serverseitig in der generate-pdf-report
-  // Edge Function - hier geht es nur darum, den Button gar nicht erst
-  // klickbar zu machen und einen erklärenden Tooltip zu zeigen.
-  const PDF_ACCESS_SOURCES = ['starter', 'pro', 'enterprise', 'pay-per-use', 'beta', 'agency'];
+  // ── PDF-Button ──────────────────────────────────────────────────────────────
+  // Ob ein PDF erlaubt ist, sagt der Server je Analyse (pdf_erlaubt). Fehlt die Angabe, bleibt der
+  // Button aktiv, und die Antwort beim Klick entscheidet.
+  const PDF_GESPERRT = 'PDFs bekommst du mit einem bezahlten Plan, dann auch für diese Analyse.';
+  const PDF_FEHLER = 'Das PDF konnte nicht erstellt werden. Versuche es in ein paar Minuten noch einmal.';
 
   function canAccessPdf(analysis) {
-    const source = (analysis.analysis_source || '').toLowerCase();
-    return PDF_ACCESS_SOURCES.indexOf(source) !== -1;
+    return analysis.pdf_erlaubt !== false;
   }
 
   // ── CSS injizieren ──────────────────────────────────────────────────────────
@@ -1215,7 +1213,7 @@
 
     requestAnimationFrame(() => { hint.classList.add('cvz-click-hint-visible'); });
 
-    cvzClickHintTimer = setTimeout(hideClickHint, 3000);
+    cvzClickHintTimer = setTimeout(hideClickHint, Math.max(3000, text.length * 80)); // längere Texte bleiben länger stehen
     // WHY setTimeout(...,0): verhindert, dass der Klick, der showClickHint
     // ausgeloest hat, den Listener sofort wieder selbst feuert.
     setTimeout(() => { document.addEventListener('click', handleDocClickForHint, true); }, 0);
@@ -1288,14 +1286,9 @@
         pdfBtn.innerHTML = CVZ_PDF_ICON + ' PDF-Report';
       } catch (err) {
         console.error('[CVZ] PDF-Download:', err);
-        // WHY code statt Text-Match: err.code kommt direkt aus der Edge
-        // Function (PLAN_RESTRICTED) - stabil gegen spaetere Aenderungen am
-        // Fehlertext, anders als ein Regex auf err.message es waere.
-        const isPlanError = err.code === 'PLAN_RESTRICTED';
-        pdfBtn.innerHTML = isPlanError
-          ? '⚠ Nur mit bezahltem Plan verfügbar'
-          : '⚠ Fehler – erneut versuchen';
-        setTimeout(() => { pdfBtn.innerHTML = origText; }, 3000);
+        // err.code ist stabil gegen spaetere Aenderungen am Fehlertext.
+        pdfBtn.innerHTML = origText;
+        showClickHint(pdfBtn, err.code === 'PLAN_RESTRICTED' ? PDF_GESPERRT : PDF_FEHLER);
       } finally {
         pdfBtn.disabled = false;
         pdfBtn.classList.remove('loading');
@@ -1816,15 +1809,10 @@
     // ── KI-Agent Buttons ──────────────────────────────────────────────────────
     // KI-Agent-Button NUR fuer den Ersteller. Team-Mitglieder sehen
     // nur den PDF-Button + einen Hinweis. Backend erzwingt dies ohnehin (403),
-    // hier nur UX. PDF-Download steht dem ganzen Team offen (sofern der Plan
-    // der Analyse den Zugriff erlaubt, siehe canAccessPdf/pdfAllowed unten).
+    // hier nur UX. PDF-Download steht dem ganzen Team offen (siehe canAccessPdf).
     const isCreator = !!currentUserId && analysis.user_id === currentUserId;
 
     document.querySelectorAll('.section-ki-agent-btn').forEach(el => {
-      // NEU: PDF-Button ist bei Analysen ohne Plan-Zugriff (z.B. Free)
-      // deaktiviert und zeigt einen erklärenden Tooltip statt aktiv zu sein.
-      // Die eigentliche Sperre liegt in der generate-pdf-report Edge Function -
-      // das hier verhindert nur den unnötigen Klick/Request im Normalfall.
       const pdfAllowed = canAccessPdf(analysis);
       const pdfBtnHtml = pdfAllowed
         ? `<button class="cvz-pdf-btn"
@@ -1837,7 +1825,7 @@
                    data-analysis-id="${analysisId}"
                    aria-label="PDF-Report nicht verfügbar"
                    aria-disabled="true"
-                   title="PDF-Report nur für Analysen aus kostenpflichtigen Plänen verfügbar"
+                   title="${PDF_GESPERRT}"
                    style="opacity:.5;cursor:not-allowed;">
              ${CVZ_PDF_ICON} PDF-Report
            </button>`;
