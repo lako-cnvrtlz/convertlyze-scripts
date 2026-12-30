@@ -13,8 +13,12 @@
   if (window._cvlyVerbundeneAppsInit) return;
   window._cvlyVerbundeneAppsInit = true;
 
+  // Dieselben Farben wie die Plan-Karte (.cvly-card) auf der Einstellungsseite.
   var DUNKELBLAU = '#0d1117';
   var TEAL = '#4fd1c5';
+  var KARTE = '#1a2133';
+  var RAND = '#2a3550';
+  var KNOPF = '#252d3d';
   var SCHRIFT = '#e8edf5';
 
   // Eigene Namen der Verbindungen liegen am Konto, je Verbindung ein Eintrag.
@@ -34,8 +38,8 @@
     return e;
   }
   function knopf(text, haupt, tun) {
-    var b = el('button', text, 'font:inherit;font-weight:600;padding:8px 16px;cursor:pointer;border:1px solid ' + TEAL + ';' +
-      (haupt ? 'background:' + TEAL + ';color:' + DUNKELBLAU + ';' : 'background:transparent;color:inherit;'));
+    var b = el('button', text, 'font:inherit;font-weight:600;padding:8px 16px;cursor:pointer;border:1px solid ' + (haupt ? TEAL : RAND) + ';' +
+      (haupt ? 'background:' + TEAL + ';color:' + DUNKELBLAU + ';' : 'background:' + KNOPF + ';color:inherit;'));
     b.type = 'button';
     b.addEventListener('click', tun);
     return b;
@@ -51,11 +55,11 @@
     if (!box) {
       box = dokument.getElementById('cvz-verbundene-apps') || el('section');
       box.id = 'cvz-verbundene-apps';
-      box.style.cssText = 'margin:24px 0;padding:24px;box-sizing:border-box;background:' + DUNKELBLAU + ';color:' + SCHRIFT + ';border:1px solid ' + TEAL + ';';
+      box.style.cssText = 'margin:16px 0;padding:24px;box-sizing:border-box;text-align:left;background:' + KARTE + ';color:' + SCHRIFT + ';border:1px solid ' + RAND + ';';
       if (!box.parentNode) dokument.getElementById('cvly-settings').insertAdjacentElement('afterend', box);
     }
     box.textContent = '';
-    box.appendChild(el('h2', 'Verbundene Apps', 'margin:0 0 8px;font-size:20px;color:inherit;'));
+    box.appendChild(el('h2', 'Verbundene Apps', 'margin:0 0 8px;font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;text-align:left;color:inherit;'));
     var status = el('p', meldung || '', 'margin:0 0 12px;');
     status.setAttribute('role', 'status');
     status.tabIndex = -1;
@@ -63,7 +67,7 @@
     box.appendChild(status);
     if (!apps) return status;
     if (!apps.length) {
-      box.appendChild(el('p', 'Du hast noch keine App verbunden.', 'margin:0;'));
+      box.appendChild(el('p', 'Zurzeit ist keine App verbunden.', 'margin:0;'));
       return status;
     }
     box.appendChild(el('p', 'Diese Apps können deinen Plan und die Analysen deines Teams lesen.', 'margin:0 0 12px;'));
@@ -78,7 +82,7 @@
     var eigener = namen[NAME_SCHLUESSEL + app.client.id];
     var name = eigener || appName;
     var wann = zeitpunkt(app.granted_at);
-    var li = el('li', '', 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid ' + TEAL + ';');
+    var li = el('li', '', 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid ' + RAND + ';');
     var text = el('div', '', 'min-width:0;overflow-wrap:anywhere;');
     text.appendChild(el('strong', name, 'display:block;'));
     text.appendChild(el('span', (eigener ? 'App: ' + appName + ', verbunden am ' : 'Verbunden am ') + wann));
