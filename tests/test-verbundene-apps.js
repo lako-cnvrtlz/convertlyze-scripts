@@ -17,7 +17,15 @@ async function oeffne(o) {
   let apps = o.apps || [];
   const log = [];
   const namen = Object.assign({}, o.namen);
+  if (o.staging) w.cvlyUmgebung = 'staging';
+  w.fetch = async (url, init) => {
+    log.push('nutzung ' + url + ' ' + init.headers.Authorization);
+    if (o.nutzungHaengt) return new Promise(() => {});
+    if (!o.nutzung) return { ok: false, status: 500, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ nutzung: o.nutzung }) };
+  };
   w.cvzAuth = { client: async () => ({ auth: {
+    getSession: async () => ({ data: { session: { access_token: 'zugang-1' } } }),
     getUser: async () => (o.namenFehler ? { data: { user: null }, error: { status: 500 } } : { data: { user: { user_metadata: Object.assign({}, namen) } }, error: null }),
     updateUser: async ({ data }) => { log.push('name ' + JSON.stringify(data)); if (o.speicherFehler) return { data: null, error: { status: 500 } }; Object.assign(namen, data); return { data: {}, error: null }; },
     oauth: {
@@ -75,7 +83,27 @@ async function oeffne(o) {
   s = await oeffne({ apps: ZWEI, namenFehler: true });
   check('AK-39: ohne Namen bleibt Trennen möglich', s.knoepfe('Trennen').length === 2, s.text());
 
+  const vor = (tage) => new Date(Date.now() - tage * 86400000).toISOString();
+  const heute = new Date(); heute.setHours(0, 5, 0, 0);
+  s = await oeffne({ apps: [APP('a', 'Claude', vor(3)), APP('b', 'Claude', vor(4)), APP('c', 'Claude', vor(200))], nutzung: { a: heute.toISOString(), b: null, c: null } });
+  check('AK-41: fragt nur nach den eigenen Verbindungen, mit Anmeldung', s.log.includes('nutzung https://app.convertlyze.com/api/user/verbundene-apps/nutzung?apps=a,b,c Bearer zugang-1'), s.log.join());
+  check('AK-41: letzte Nutzung heute', /Zuletzt genutzt: heute, 00:05 Uhr/.test(s.text()), s.text());
+  check('AK-41: noch nicht genutzt', (s.text().match(/Noch nicht genutzt/g) || []).length === 1, s.text());
+  check('AK-41: das Protokoll reicht nur 90 Tage zurück', (s.text().match(/Seit über 90 Tagen nicht genutzt/g) || []).length === 1, s.text());
+  s.knoepfe('Umbenennen')[0].click(); await warte();
+  s.knoepfe('Speichern')[0].click(); await warte();
+  check('AK-41: bleibt nach dem Umbenennen stehen', /Zuletzt genutzt: heute/.test(s.text()), s.text());
+  s = await oeffne({ apps: ZWEI, nutzung: { a: '2026-01-02T10:00:00Z', b: null } });
+  check('AK-41: ältere Nutzung mit Datum', /Zuletzt genutzt: 02\.01\.2026, \d\d:00 Uhr/.test(s.text()), s.text());
+  for (const stoerung of [{}, { nutzungHaengt: true }]) {
+    s = await oeffne(Object.assign({ apps: ZWEI }, stoerung));
+    check('AK-41: ohne Auskunft keine Aussage zur Nutzung, Trennen geht', !/genutzt/i.test(s.text()) && s.knoepfe('Trennen').length === 2, s.text());
+  }
+  s = await oeffne({ apps: ZWEI, staging: true, nutzung: {} });
+  check('Staging fragt nie die Produktion', s.log.some((l) => l.startsWith('nutzung https://app-staging.convertlyze.com/')) && !s.log.some((l) => l.includes('//app.convertlyze.com')), s.log.join());
+
   s = await oeffne({ apps: [] });
+  check('Ohne Verbindung keine Abfrage der Nutzung', !s.log.some((l) => l.startsWith('nutzung')));
   check('Keine App: Hinweis stimmt auch nach dem Trennen', /Zurzeit ist keine App verbunden/.test(s.text()), s.text());
   check('Überschrift steht links wie in den Nachbarkarten', s.d.querySelector('#cvz-verbundene-apps h2').style.textAlign === 'left');
   s = await oeffne({ listeFehler: { status: 404 } });
