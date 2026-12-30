@@ -17,7 +17,7 @@
   var TEAL = '#4fd1c5';
   var SCHRIFT = '#e8edf5';
 
-  // Eigene Namen der Verbindungen liegen am Konto, je Verbindung ein Eintrag (auch in auth/zustimmung.js).
+  // Eigene Namen der Verbindungen liegen am Konto, je Verbindung ein Eintrag.
   var NAME_SCHLUESSEL = 'cvz_app_';
   var NAME_LAENGE = 40;
 

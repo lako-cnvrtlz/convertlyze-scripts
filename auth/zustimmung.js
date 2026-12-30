@@ -17,10 +17,6 @@
   // Programme wie Claude Code nehmen die Antwort auf dem eigenen Rechner entgegen, mit wechselndem Port.
   var LOKALE_RECHNER = ['localhost', '127.0.0.1'];
   var LOKALER_PFAD = '/callback';
-  // Unter diesem Namen plus Kennung der App liegt der eigene Name der Verbindung am Konto (auch in settings/verbundene-apps.js).
-  var NAME_SCHLUESSEL = 'cvz_app_';
-  var NAME_LAENGE = 40;
-  var NAME_WARTE_MS = 3000;
   var GERADE_ANGEMELDET_MS = 3 * 60 * 1000;
   var EINSTELLUNGEN = '/member/einstellungen';
   var DATENSCHUTZ = '/unternehmen/datenschutz';
@@ -32,7 +28,6 @@
   var test = window.cvzZustimmungTest || {};
   var anfrage = new URLSearchParams(window.location.search).get('authorization_id');
   var box;
-  var auth;
   var oauth;
   var gezeigtesZiel = null;
 
@@ -152,7 +147,6 @@
     hinweis.appendChild(link('Datenschutz', DATENSCHUTZ));
     var trennen = absatz('Du kannst die Verbindung jederzeit trennen: ');
     trennen.appendChild(link('Einstellungen, Verbundene Apps', EINSTELLUNGEN));
-    var name = namensfeld();
     zeige(app + ' möchte auf dein Convertlyze-Konto zugreifen', [
       liste([
         ['App', app],
@@ -165,47 +159,15 @@
         : 'Verbunden wird das Claude-Konto, das gerade in diesem Browser angemeldet ist.',
       hinweis,
       trennen,
-      name.zeile,
     ], [
-      { text: 'Erlauben', haupt: true, tun: function () { return entscheide('approveAuthorization', d.client && d.client.id, name.feld.value.trim()); } },
+      { text: 'Erlauben', haupt: true, tun: function () { return entscheide('approveAuthorization'); } },
       { text: 'Ablehnen', tun: function () { return entscheide('denyAuthorization'); } },
     ]);
   }
 
-  function namensfeld() {
-    var zeile = el('div', '', 'margin:16px 0 0;');
-    var beschriftung = el('label', 'Name für diese Verbindung (freiwillig)', 'display:block;margin:0 0 6px;font-weight:600;');
-    beschriftung.htmlFor = 'cvz-verbindung-name';
-    var feld = el('input', '', 'font:inherit;width:100%;box-sizing:border-box;padding:10px 12px;background:transparent;color:inherit;border:1px solid ' + TEAL + ';');
-    feld.id = 'cvz-verbindung-name';
-    feld.type = 'text';
-    feld.maxLength = NAME_LAENGE;
-    feld.autocomplete = 'off';
-    feld.setAttribute('aria-describedby', 'cvz-verbindung-hilfe');
-    var hilfe = el('p', 'Zum Beispiel „Claude Arbeit“. Hilft dir, wenn du mehrere Claude-Konten verbindest.', 'margin:6px 0 0;font-size:14px;opacity:.8;');
-    hilfe.id = 'cvz-verbindung-hilfe';
-    [beschriftung, feld, hilfe].forEach(function (e) { zeile.appendChild(e); });
-    return { zeile: zeile, feld: feld };
-  }
-
-  // Der Name ist eine Beigabe. Klappt das Speichern nicht oder dauert es zu lange, geht es ohne ihn weiter.
-  async function speichereName(appId, name) {
-    var daten = {};
-    daten[NAME_SCHLUESSEL + appId] = name;
-    try {
-      var antwort = await Promise.race([
-        auth.updateUser({ data: daten }),
-        new Promise(function (r) { window.setTimeout(function () { r({ error: 'Zeit abgelaufen' }); }, test.nameWarteMs || NAME_WARTE_MS); }),
-      ]);
-      if (antwort.error) throw antwort.error;
-    } catch (e) { window.console.warn('[CVZ] Name der Verbindung nicht gespeichert:', e); }
-  }
-
-  async function entscheide(wie, appId, name) {
+  async function entscheide(wie) {
     var d = pruefe(await oauth[wie](anfrage, { skipBrowserRedirect: true }));
-    if (!d) return;
-    if (appId && name) await speichereName(appId, name);
-    weiterleiten(d.redirect_url);
+    if (d) weiterleiten(d.redirect_url);
   }
 
   async function start() {
@@ -224,8 +186,7 @@
     try {
       if (!window.cvzAuth) throw new Error('cvz-auth.js fehlt');
       var client = await window.cvzAuth.client();
-      auth = client.auth;
-      oauth = auth.oauth;
+      oauth = client.auth.oauth;
       var sitzung = (await client.auth.getSession()).data.session;
       if (!sitzung) return; // cvz-auth.js führt zur Anmeldung
       var seit = Date.now() - new Date(sitzung.user.last_sign_in_at).getTime();
