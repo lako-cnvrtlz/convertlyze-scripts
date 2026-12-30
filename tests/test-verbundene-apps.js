@@ -76,15 +76,16 @@ async function oeffne(o) {
   check('AK-39: ohne Namen bleibt Trennen möglich', s.knoepfe('Trennen').length === 2, s.text());
 
   s = await oeffne({ apps: [] });
-  check('Keine App: kurzer Hinweis', /noch keine App/.test(s.text()), s.text());
+  check('Keine App: Hinweis stimmt auch nach dem Trennen', /Zurzeit ist keine App verbunden/.test(s.text()), s.text());
+  check('Überschrift steht links wie in den Nachbarkarten', s.d.querySelector('#cvz-verbundene-apps h2').style.textAlign === 'left');
   s = await oeffne({ listeFehler: { status: 404 } });
   check('Funktion nicht verfügbar: Bereich bleibt weg', !s.box());
   s = await oeffne({ listeFehler: { status: 500 } });
-  check('Störung: Hinweis statt falscher leerer Liste', /nicht geladen/.test(s.text()) && !/noch keine App/.test(s.text()), s.text());
+  check('Störung: Hinweis statt falscher leerer Liste', /nicht geladen/.test(s.text()) && !/keine App verbunden/.test(s.text()), s.text());
   s = await oeffne({ apps: [APP('a', '<b>x</b>', '2026-12-30T11:07:40Z')] });
   check('Name der App wird nie als HTML gelesen', !s.d.querySelector('#cvz-verbundene-apps b') && s.text().includes('<b>x</b>'));
   s = await oeffne({ html: '<div id="cvz-verbundene-apps"></div><div id="cvly-settings"></div>', apps: [] });
-  check('Nutzt ein vorhandenes Element', s.d.querySelectorAll('#cvz-verbundene-apps').length === 1 && /noch keine App/.test(s.text()));
+  check('Nutzt ein vorhandenes Element', s.d.querySelectorAll('#cvz-verbundene-apps').length === 1 && /keine App verbunden/.test(s.text()));
   s = await oeffne({ html: '<p>andere Seite</p>', apps: [] });
   check('Auf anderen Seiten passiert nichts', !s.box() && s.log.length === 0);
   process.exit(fehler ? 1 : 0);
