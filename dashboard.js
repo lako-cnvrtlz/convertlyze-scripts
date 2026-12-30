@@ -140,11 +140,6 @@
  * orientiert, gab es keine "Chat-Nachrichten"-Karte. Falls die doch irgendwo
  * gebraucht wird, bitte Bescheid geben.
  *
- * WHY PDF_ACCESS_SOURCES dupliziert: Dieselbe Liste liegt zusaetzlich in
- * report.js (PDF_ACCESS_SOURCES) und in der generate-pdf-report Edge
- * Function (dort der eigentliche Sicherheits-Check). Bei Aenderung (neuer
- * Plan-Name o.ae.) IMMER alle drei Stellen synchron halten.
- *
  * WHY get_recent_page_projects als eigene RPC statt der Page-Agent-API (wie
  * in page-projects-embed.html): Fuer die "Zuletzt aktiv"-Vorschau reichen 5
  * Datensaetze mit 3 Feldern - ein zusaetzlicher API-Roundtrip waere hier
@@ -183,7 +178,8 @@
     PAGE_SIZE:         10,
     POLL_INTERVAL_MS:  10000,
     RECENT_ACTIVITY_LIMIT: 5,
-    PDF_ACCESS_SOURCES: ['starter', 'pro', 'enterprise', 'pay-per-use', 'beta', 'agency'],
+    PDF_GESPERRT:      'PDFs bekommst du mit einem bezahlten Plan, dann auch für diese Analyse.',
+    PDF_FEHLER:        'Das PDF konnte nicht erstellt werden. Versuche es in ein paar Minuten noch einmal.',
     PAID_PLANS:        ['Starter', 'Pro', 'Enterprise'],
     NEW_ANALYSIS_URL:  '/analyse/formular',
     // TODO: echten Pfad eintragen, sobald die Chat-Seite unter convertlyze.com liegt.
@@ -229,7 +225,6 @@
     supabaseUserId:  null,
     memberstackId:   null,
     licenseType:     null,
-    hasPdfAccess:    false,
     container:       null, // #cvz-a-body - Elternelement der Analyse-Zeilen
     realtimeChannel: null,
     pollingTimer:    null,
@@ -381,20 +376,10 @@
 
   // WHY _billingUser: Bei Team-Members laeuft Billing ueber den Owner.
   // Plan-Felder muessen vom Owner geholt werden, nicht vom Member selbst.
-  function checkPdfAccess(user) {
-    var bu     = user._billingUser || user;
-    var type   = bu.license_type   || '';
-    var status = bu.license_status || '';
-    if (CONFIG.PAID_PLANS.concat(['Agency']).indexOf(type) === -1) return false;
-    if (status === 'active') return true;
-    // WHY canceling-Check: Gekuendigte User behalten PDF-Zugang bis license_expires_at.
-    if (status === 'canceling' && bu.license_expires_at && new Date(bu.license_expires_at) > new Date()) return true;
-    return false;
-  }
-
+  // Ob ein PDF erlaubt ist, sagt der Server je Analyse (pdf_erlaubt). Fehlt die Angabe, bleibt der
+  // Button aktiv, und die Antwort beim Klick entscheidet.
   function canAccessPdf(analysis) {
-    var source = (analysis.analysis_source || '').toLowerCase();
-    return CONFIG.PDF_ACCESS_SOURCES.indexOf(source) !== -1 || state.hasPdfAccess;
+    return analysis.pdf_erlaubt !== false;
   }
 
   function getInitials(name) {
@@ -1606,7 +1591,7 @@
 
     requestAnimationFrame(function () { hint.classList.add('cvz-click-hint-visible'); });
 
-    cvzClickHintTimer = setTimeout(hideClickHint, 3000);
+    cvzClickHintTimer = setTimeout(hideClickHint, Math.max(3000, text.length * 80)); // laengere Texte bleiben laenger stehen
     // WHY setTimeout(...,0): verhindert, dass der Klick, der showClickHint
     // ausgeloest hat, den Listener sofort wieder selbst feuert.
     setTimeout(function () { document.addEventListener('click', handleDocClickForHint, true); }, 0);
@@ -1771,14 +1756,9 @@
     }
     side.appendChild(agentBtn);
 
-    var isFreeAnalysis = (analysis.analysis_source || '').toLowerCase() === 'free';
     var downloadTitle = !isCompleted
       ? 'Analyse muss abgeschlossen sein'
-      : !canAccessPdf(analysis)
-        ? (isFreeAnalysis
-            ? 'PDF-Report ist im Free Plan nicht enthalten'
-            : 'PDF-Report nur für kostenpflichtige Pläne oder Pay-per-Use verfügbar')
-        : 'Report herunterladen';
+      : canAccessPdf(analysis) ? 'Report herunterladen' : CONFIG.PDF_GESPERRT;
     var dlBtn = document.createElement('button');
     dlBtn.type = 'button';
     dlBtn.className = 'cvz-a-icon-btn' + (canDownload ? '' : ' cvz-a-disabled');
@@ -1789,6 +1769,7 @@
       dlBtn.addEventListener('click', function (e) { e.stopPropagation(); handleReportDownload(dlBtn, analysis.id); });
     } else {
       // Klick auf den deaktivierten Button zeigt denselben Text wie der Hover-Tooltip.
+      dlBtn.setAttribute('aria-disabled', 'true');
       dlBtn.addEventListener('click', function (e) { e.stopPropagation(); showClickHint(dlBtn, downloadTitle); });
     }
     side.appendChild(dlBtn);
@@ -2416,11 +2397,9 @@
     } catch (err) {
       console.error('[CVZ] Report-Download Fehler:', err);
       btn.classList.remove('cvz-a-loading-btn');
-      // WHY code statt Text-Match: err.code kommt direkt aus der Edge
-      // Function (PLAN_RESTRICTED) - stabil gegen spaetere Aenderungen am
-      // Fehlertext. Gleiche Logik wie in report.js.
-      var isPlanError = err.code === 'PLAN_RESTRICTED';
-      btn.title = isPlanError ? 'Nur mit bezahltem Plan verfügbar' : 'Fehler - erneut versuchen';
+      // err.code ist stabil gegen spaetere Aenderungen am Fehlertext. Gleiche Logik wie in report.js.
+      btn.title = err.code === 'PLAN_RESTRICTED' ? CONFIG.PDF_GESPERRT : CONFIG.PDF_FEHLER;
+      showClickHint(btn, btn.title);
       btn.style.backgroundColor = '#3a1a1e';
       setTimeout(function () { btn.style.backgroundColor = ''; }, 2500);
     }
@@ -2580,7 +2559,6 @@
 
       state.supabaseUserId = currentUser.id;
       state.licenseType    = (currentUser._billingUser || currentUser).license_type || '';
-      state.hasPdfAccess   = checkPdfAccess(currentUser);
 
       if (isPurchaseSuccess) {
         showPurchaseSuccessModal(state.licenseType);
@@ -2626,7 +2604,6 @@
       }
       // Plan-Daten aus dem (ggf. neu geladenen) User uebernehmen
       state.licenseType  = (currentUser._billingUser || currentUser).license_type || '';
-      state.hasPdfAccess = checkPdfAccess(currentUser);
 
       // Credit-Reset
       if (await triggerCreditResetIfPaid(currentUser)) {
