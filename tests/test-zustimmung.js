@@ -49,7 +49,7 @@ async function oeffne(o) {
   await s.klick('Weiter mit diesem Konto');
   const t = s.text();
   check('AK-2: App, Ziel, Konto', /Claude/.test(t) && /claude\.ai/.test(t) && /anna@example\.com/.test(t), t);
-  check('AK-2: Rechte in einfachen Worten', /lesen/.test(t) && /nichts starten, ändern oder löschen/.test(t), t);
+  check('AK-2: Rechte in einfachen Worten', /deine Ergebnisse und die deines Teams lesen/.test(t) && /Nach deiner Bestätigung in der App kann sie Analysen starten/.test(t) && /verbraucht dein Kontingent/.test(t) && /Kaufen, kündigen oder löschen kann sie nichts/.test(t), t);
   check('AK-35: Hinweis auf das Claude-Konto im Browser', /Verbunden wird das Claude-Konto, das gerade in diesem Browser angemeldet ist/.test(t), t);
   check('AK-2: beide Knöpfe', s.knopf('Erlauben') && s.knopf('Ablehnen'));
   check('Bedienung: Überschrift hat den Fokus', s.d.activeElement && s.d.activeElement.tagName === 'H1', s.d.activeElement && s.d.activeElement.tagName);

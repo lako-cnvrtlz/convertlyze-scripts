@@ -93,7 +93,7 @@
       box.appendChild(el('p', 'Zurzeit ist keine App verbunden.', 'margin:0;'));
       return status;
     }
-    box.appendChild(el('p', 'Diese Apps können deinen Plan und die Analysen deines Teams lesen.', 'margin:0 0 12px;'));
+    box.appendChild(el('p', 'Diese Apps können deinen Plan und die Ergebnisse deines Teams lesen und nach deiner Bestätigung Analysen starten.', 'margin:0 0 12px;'));
     var ul = el('ul', '', 'list-style:none;margin:0;padding:0;');
     apps.slice().sort(function (a, b) { return new Date(b.granted_at) - new Date(a.granted_at); }).forEach(function (a) { ul.appendChild(zeile(a, apps)); });
     box.appendChild(ul);
@@ -177,7 +177,7 @@
       return;
     }
     if (namen[NAME_SCHLUESSEL + app.client.id]) await setzeName(app, '');
-    await lade(name + ' ist getrennt und kann dein Konto nicht mehr lesen.');
+    await lade(name + ' ist getrennt und hat keinen Zugriff mehr auf dein Konto.');
   }
 
   // Kommt nach der Liste, damit Trennen nie darauf wartet.
