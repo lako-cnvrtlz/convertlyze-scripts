@@ -429,7 +429,7 @@
         color:#e2e8f0!important;
       }
       .cvz-info-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#4a5568!important;}
-      .cvz-info-value{font-size:14px;color:#c4cdd6!important;line-height:1.5;word-break:break-all;}
+      .cvz-info-value{font-size:14px;color:#c4cdd6!important;line-height:1.5;word-break:normal;overflow-wrap:anywhere;}
       .cvz-info-row{
         padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);
         display:flex;flex-direction:column;gap:4px;padding-right:24px;
@@ -1570,10 +1570,22 @@
       const spacer = document.createElement('div');
       spacer.style.display = 'none';
 
+      // Mobil ist die Webflow-Nav position:fixed und liegt deshalb über dem Seitenanfang. Der Platzhalter hält genau
+      // ihre Höhe frei, sonst verdeckt sie die Anker-Leiste und die Überschrift "Deine Analyse". Auf größeren
+      // Breiten ist die Nav sticky und braucht keinen Platzhalter.
+      const navSpacer = document.createElement('div');
+      function updateNavSpacer() {
+        const webflowNav = document.querySelector('.w-nav');
+        const isOverlay = !!webflowNav && getComputedStyle(webflowNav).position === 'fixed';
+        navSpacer.style.cssText = 'width:100%;flex-shrink:0;height:' + (isOverlay ? getNavHeight() : 0) + 'px';
+      }
+
       // Vor dem ersten Section-Wrapper einfügen
       const firstSection = document.querySelector('.section-hero-analyse') ||
                            document.querySelector('.section-executive-summary');
       if (firstSection) {
+        updateNavSpacer();
+        firstSection.parentNode.insertBefore(navSpacer, firstSection);
         firstSection.parentNode.insertBefore(sentinel, firstSection);
         firstSection.parentNode.insertBefore(nav, firstSection);
         firstSection.parentNode.insertBefore(spacer, firstSection);
@@ -1620,6 +1632,7 @@
       // Observer mit aktualisiertem Offset neu aufsetzen und, falls die
       // Nav gerade fixed ist, deren top-Wert nachziehen.
       function refreshOnResize() {
+        updateNavSpacer();
         if (nav.classList.contains('cvz-anchor-nav--fixed')) {
           nav.style.top = getNavHeight() + 'px';
         }
