@@ -12,6 +12,8 @@
   if (window._cvlyZustimmungInit) return;
   window._cvlyZustimmungInit = true;
 
+  // Ein Zugang ist nur für diesen Dienst gedacht, Zeichen für Zeichen gleich.
+  var UNSER_DIENST = 'https://mcp.convertlyze.com/mcp';
   // Nur an diese Adressen wird zurückgeleitet, Zeichen für Zeichen gleich.
   var ERLAUBTE_ZIELE = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback'];
   // Programme wie Claude Code nehmen die Antwort auf dem eigenen Rechner entgegen, mit wechselndem Port.
@@ -28,6 +30,7 @@
   var test = window.cvzZustimmungTest || {};
   var anfrage = new URLSearchParams(window.location.search).get('authorization_id');
   var box;
+  var datenbank;
   var oauth;
   var gezeigtesZiel = null;
 
@@ -85,6 +88,12 @@
   function nichtMoeglich() {
     zeige('Verbindung nicht möglich', ['Diese App ist für Convertlyze nicht freigegeben. Zurzeit kannst du Claude verbinden.']);
   }
+  function fremdesZiel() {
+    zeige('Diese Anfrage gehört nicht zu Convertlyze', [
+      'Sie soll Zugang zu deinem Konto für einen anderen Server holen. Es wurde nichts freigegeben.',
+      'Verbinde Convertlyze nur mit der Adresse aus unserer Anleitung.',
+    ]);
+  }
   function abgelaufen() {
     zeige('Die Anfrage ist abgelaufen', ['Eine Anfrage gilt nur wenige Minuten und nur für ein Konto. Starte die Verbindung in Claude noch einmal.']);
   }
@@ -131,6 +140,12 @@
 
   async function ladeAnfrage() {
     zeige('Einen Moment', ['Die Anfrage wird geladen.']);
+    // Die Reihenfolge ist wichtig: erst die Zieladresse prüfen, dann die Anfrage laden.
+    var ziel = await datenbank.rpc('mcp_ziel_passt', { p_anfrage: anfrage, p_adresse: UNSER_DIENST });
+    if (ziel.error) throw ziel.error;
+    if (ziel.data === null) return abgelaufen();
+    if (ziel.data === false) return fremdesZiel();
+    if (ziel.data !== true) throw new Error('Zieladresse nicht prüfbar');
     var d = pruefe(await oauth.getAuthorizationDetails(anfrage));
     if (!d) return;
     // Hat dieses Konto der App schon zugestimmt, geht es ohne neue Frage zurück.
@@ -187,6 +202,7 @@
     try {
       if (!window.cvzAuth) throw new Error('cvz-auth.js fehlt');
       var client = await window.cvzAuth.client();
+      datenbank = client;
       oauth = client.auth.oauth;
       var sitzung = (await client.auth.getSession()).data.session;
       if (!sitzung) return; // cvz-auth.js führt zur Anmeldung
