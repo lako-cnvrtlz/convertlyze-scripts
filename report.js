@@ -429,7 +429,7 @@
         color:#e2e8f0!important;
       }
       .cvz-info-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#4a5568!important;}
-      .cvz-info-value{font-size:14px;color:#c4cdd6!important;line-height:1.5;word-break:break-all;}
+      .cvz-info-value{font-size:14px;color:#c4cdd6!important;line-height:1.5;word-break:normal;overflow-wrap:anywhere;}
       .cvz-info-row{
         padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);
         display:flex;flex-direction:column;gap:4px;padding-right:24px;
