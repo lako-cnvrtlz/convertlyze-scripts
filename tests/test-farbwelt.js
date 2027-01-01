@@ -32,7 +32,8 @@ function kontrast(a, b) {
   return (hell + 0.05) / (dunkel + 0.05);
 }
 
-const alle = dateien(ROOT).map((p) => ({ name: path.relative(ROOT, p), text: fs.readFileSync(p, 'utf8') }));
+// farbwelt.js sucht die alten Farben in Webflow-Embeds und ersetzt sie dort, sie stehen nur in Suchmustern.
+const alle = dateien(ROOT).filter((p) => path.basename(p) !== 'farbwelt.js').map((p) => ({ name: path.relative(ROOT, p), text: fs.readFileSync(p, 'utf8') }));
 
 const mitAlt = alle.filter((d) => ALT.test(d.text)).map((d) => d.name + ' (' + d.text.match(ALT)[0] + ')');
 check('AK-4, AK-13: keine alten Farben', mitAlt.length === 0, mitAlt.join(', '));
@@ -43,6 +44,13 @@ check('AK-5: Apricot nur über var(--cvz-cta)', lose.length === 0, lose.join(', 
 // Erlaubt ist die Variable nur als Fläche oder Rand eines Buttons, nie als Schriftfarbe.
 const alsSchrift = alle.filter((d) => /(^|[^-])color\s*:\s*var\(--cvz-cta/i.test(d.text)).map((d) => d.name);
 check('AK-5: Apricot nie als Schriftfarbe', alsSchrift.length === 0, alsSchrift.join(', '));
+
+{
+  const text = fs.readFileSync(path.join(ROOT, 'farbwelt.js'), 'utf8').replace(/\\"/g, "'");
+  const ohneSuche = text.replace(/\[(?:style|fill|stroke|stop-color)[^\]]*\]/g, '');
+  check('AK-2: farbwelt.js setzt keine alten Farben', !ALT.test(ohneSuche), (ohneSuche.match(ALT) || [''])[0]);
+  check('AK-1: Apricot in farbwelt.js nur als Fläche oder Rand', !/[{;]color:#FF/i.test(text));
+}
 
 for (const [datei, name] of [['dashboard.js', 'score'], ['report.js', 's'], ['beispielanalyse.js', 's']]) {
   const text = alle.find((d) => d.name === datei).text;
