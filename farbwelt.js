@@ -56,6 +56,14 @@
     [["/loesungen/b2b-ki-sichtbarkeit-tracken", "/lp/b2b-ki-sichtbarkeit-tracken"], "html body .cvz-jt{--rs:#10282C}html body .cvz-jt [style*=\"--c:#4fd1c5\"]{--c:#A9C9C4!important}html body .cvz-jt td[style*=\"rgba(79,209,197,0.0\"]{background:rgba(169,201,196,.10)!important}html body .cvz-jt td[style*=\"rgba(79,209,197,0.1\"]{background:rgba(169,201,196,.16)!important}html body .cvz-jt td[style*=\"rgba(79,209,197,0.2\"]{background:rgba(169,201,196,.22)!important}html body .cvz-jt td[style*=\"rgba(79,209,197,0.3\"]{background:rgba(169,201,196,.28)!important}html body .cvz-jt td[style*=\"rgba(79,209,197,0.4\"]{background:rgba(169,201,196,.34)!important}html body .cvz-jt td[style*=\"rgba(79,209,197,0.5\"]{background:rgba(169,201,196,.40)!important}"],
     [["/"], "@keyframes cvzFarbS1{0%,28%{color:#A9C9C4;border-color:#A9C9C4}29%,100%{color:#B7CAC6;border-color:transparent}}@keyframes cvzFarbS2{0%,28%{color:#B7CAC6;border-color:transparent}29%,54%{color:#A9C9C4;border-color:#A9C9C4}55%,100%{color:#B7CAC6;border-color:transparent}}@keyframes cvzFarbS3{0%,54%{color:#B7CAC6;border-color:transparent}55%,98%{color:#A9C9C4;border-color:#A9C9C4}99%,100%{color:#B7CAC6;border-color:transparent}}@media (prefers-reduced-motion:no-preference){html body .cvz-s1{animation-name:cvzFarbS1}html body .cvz-s2{animation-name:cvzFarbS2}html body .cvz-s3{animation-name:cvzFarbS3}}"],
     [["/loesungen/b2b-content-strategie-erstellen"], "html body #cvz-sd-arr-l path{fill:#A9C9C4}"],
+    [["/", "/loesungen/*"], "html body .cz-video,html body .cz-video video{background:#0B1F22}html body .cvcta-b-plabel div{color:#A9C9C4}html body .cvcta-b-pcard-icon{background:#1F5A5E}html body .cvh .cvh-item[style]{border-left-color:#A99CE0}html body .cvz-pg-btn{background:#0B1F22;color:#EDF3F1}"],
+    [["/loesungen/b2b-landingpage-optimieren"], "html body .cvsv-pin{border-color:#0B1F22}"],
+    [["/anleitungen/landingpage-analyse"], "html body .cvab-pv-pin{border-color:#0B1F22}html body .cvab-pv-lg,html body .cvab-pv-meta{color:#B7CAC6}html body .cvab-pv-item.cvab-pv-c1.cvab-pv-on{border-color:#A9C9C4;background:rgba(169,201,196,.1)}html body .cvab-pv-solb{color:#A9C9C4}"],
+    [["/blog/a-b-tests-im-b2b"], "html body .abt-calc{background:#0B1F22;--teal:#A9C9C4;--text-dim:#B7CAC6}html body .abt-calc .field{height:auto;border:0;padding:0;line-height:1.5}html body .abt-calc label,html body .abt-calc .sub,html body .abt-calc .footer{color:#B7CAC6}html body .abt-calc .result{background:#17343A}html body .abt-calc input:not([type=range]){background:#17343A!important}html body .abt-calc input{accent-color:#A9C9C4}html body .abt-calc .eyebrow,html body .abt-calc .footer span{color:#A9C9C4}html body .abt-calc button{background:#FF8A5C;color:#0B1F22}"],
+    [["/dokumentation/*"], "html body .cvdoc-crumb-link{color:#B7CAC6}"],
+    [["/content-hub/content-strategie-check"], "html body .pcv-row p{color:#B7CAC6}"],
+    [["/onboarding", "/register"], "html body .nav-bar-button-copy.w--current{color:#0B1F22;border-color:#FF8A5C;-webkit-text-stroke-color:#0B1F22}html body .cta-hero:not(.login){background-color:#FF8A5C;color:#0B1F22}"],
+    [["/loesungen/b2b-ki-sichtbarkeit-tracken", "/lp/b2b-ki-sichtbarkeit-tracken"], "html body .cvz-jt .chip.p{color:#A99CE0;border-color:rgba(169,156,224,.45)}html body .cvz-jt .up{background:rgba(169,201,196,.16)}html body .cvz-jt .pd{background:#A99CE0}"],
     [["/onboarding"], "html body .navbar_link{color:#EDF3F1}"]
   ];
 
@@ -70,4 +78,44 @@
   style.id = 'cvz-farbwelt';
   style.textContent = css;
   document.head.appendChild(style);
+
+  // Manche Embeds (zum Beispiel der Rundgang) setzen Farben erst beim Klicken direkt am Element.
+  // Die erreicht kein Stylesheet, deshalb werden sie hier nachgefärbt. Die Tools hinter dem Login
+  // bringen ihre Farben selbst mit und bleiben außen vor.
+  if (/^\/(member|analyse)(\/|$)/.test(pfad)) return;
+  var PAARE = [ // alt (nur Suchmuster) und neu
+    [/#4fd1c5|#5eead4|#3dd9b3|#0d9488/gi, '#A9C9C4'],
+    [/#0d1117|#0b0f12/gi, '#0B1F22'],
+    [/#141b24|#161b22/gi, '#17343A'],
+    [/#232b36/gi, '#35565C'],
+    [/#8b98a5|#a3b5c4/gi, '#B7CAC6'],
+    [/#8878ca/gi, '#A99CE0'],
+    [/\b79,\s*209,\s*197\b/g, '169,201,196'],
+    [/\b13,\s*148,\s*136\b/g, '169,201,196'],
+    [/\b136,\s*120,\s*202\b/g, '169,156,224'],
+    [/\b13,\s*17,\s*23\b/g, '11,31,34'],
+    [/\b20,\s*27,\s*36\b/g, '23,52,58'],
+    [/\b163,\s*181,\s*196\b/g, '183,202,198']
+  ];
+  var MERKMALE = ['style', 'fill', 'stroke'];
+  function faerbe(el) {
+    MERKMALE.forEach(function (name) {
+      var alt = el.getAttribute(name);
+      if (!alt || !/#|rgb/i.test(alt)) return;
+      var neu = PAARE.reduce(function (t, p) { return t.replace(p[0], p[1]); }, alt);
+      if (neu !== alt) el.setAttribute(name, neu);
+    });
+  }
+  function faerbeAlle(el) {
+    if (el.nodeType !== 1) return;
+    faerbe(el);
+    el.querySelectorAll('[style],[fill],[stroke]').forEach(faerbe);
+  }
+  faerbeAlle(document.documentElement);
+  new MutationObserver(function (liste) {
+    liste.forEach(function (m) {
+      if (m.type === 'attributes') faerbe(m.target);
+      else m.addedNodes.forEach(faerbeAlle);
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: MERKMALE });
 })();
