@@ -16,10 +16,10 @@
   if (!formular) return;
   window._cvlyAnmeldungInit = true;
 
-  var DUNKEL = '#1a2133';
-  var SCHRIFT = '#e8edf5';
-  var TEAL = '#4fd1c5';
-  var DUNKELBLAU = '#0d1117';
+  var DUNKEL = '#17343A';
+  var SCHRIFT = '#EDF3F1';
+  var TEAL = '#A9C9C4';
+  var DUNKELBLAU = '#0B1F22';
   var ZIEL_REGISTRIERUNG = '/member/willkommen';
   var COOKIE_MINUTEN = 30;
   var CODE = /^\d{6}$/;
@@ -82,8 +82,8 @@
     if (zusatz) {
       var zweitrangig = zusatz.tagName === 'BUTTON';
       zusatz.style.cssText = 'display:inline-block;margin-top:12px;padding:10px 24px;font:inherit;font-weight:600;' +
-        'text-decoration:none;cursor:pointer;border:1px solid ' + TEAL + ';background:' +
-        (zweitrangig ? 'transparent' : TEAL) + ';color:' + (zweitrangig ? TEAL : DUNKELBLAU) + ';';
+        'text-decoration:none;cursor:pointer;border:1px solid ' + (zweitrangig ? TEAL : 'var(--cvz-cta,#FF8A5C)') + ';background:' +
+        (zweitrangig ? 'transparent' : 'var(--cvz-cta,#FF8A5C)') + ';color:' + (zweitrangig ? TEAL : DUNKELBLAU) + ';';
       meldung.appendChild(zusatz);
     }
     if (meldung.scrollIntoView) meldung.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

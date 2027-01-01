@@ -57,13 +57,13 @@
     if (existing) existing.remove();
     var div = document.createElement('div');
     div.className = 'memberstack-custom-message';
-    div.style.cssText = 'margin-top:20px;padding:16px 20px;background:#1a2133;border:1px solid #2a3550;border-left:3px solid #f87171;border-radius:10px;text-align:center;font-family:inherit;';
+    div.style.cssText = 'margin-top:20px;padding:16px 20px;background:#17343A;border:1px solid #35565C;border-left:3px solid #F47C88;border-radius:10px;text-align:center;font-family:inherit;';
     var registerHref = '/register?email=' + encodeURIComponent(email);
     if (inviteToken) registerHref += '&invite=' + inviteToken;
     if (plan)        registerHref += '&plan=' + plan + '&billing=' + billing;
     div.innerHTML =
-      '<p style="margin:0 0 12px;color:#e8edf5;font-size:14px;line-height:1.5">Diese E-Mail-Adresse ist noch nicht registriert.</p>' +
-      '<a href="' + registerHref + '" style="display:inline-block;padding:10px 24px;background:#4fd1c5;color:#0d1117;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Jetzt registrieren →</a>';
+      '<p style="margin:0 0 12px;color:#EDF3F1;font-size:14px;line-height:1.5">Diese E-Mail-Adresse ist noch nicht registriert.</p>' +
+      '<a href="' + registerHref + '" style="display:inline-block;padding:10px 24px;background:var(--cvz-cta,#FF8A5C);color:#0B1F22;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Jetzt registrieren →</a>';
     formElement.parentElement.appendChild(div);
   }
 

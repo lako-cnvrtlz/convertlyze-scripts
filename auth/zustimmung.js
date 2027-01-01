@@ -22,9 +22,9 @@
   var GERADE_ANGEMELDET_MS = 3 * 60 * 1000;
   var EINSTELLUNGEN = '/member/einstellungen';
   var DATENSCHUTZ = '/unternehmen/datenschutz';
-  var DUNKELBLAU = '#0d1117';
-  var TEAL = '#4fd1c5';
-  var SCHRIFT = '#e8edf5';
+  var DUNKELBLAU = '#0B1F22';
+  var TEAL = '#A9C9C4';
+  var SCHRIFT = '#EDF3F1';
 
   var dokument = window.document;
   var test = window.cvzZustimmungTest || {};
@@ -72,7 +72,7 @@
       var reihe = el('div', '', 'display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;');
       knoepfe.forEach(function (k) {
         var b = el('button', k.text, 'font:inherit;font-weight:600;padding:12px 22px;cursor:pointer;border:1px solid ' + TEAL + ';' +
-          (k.haupt ? 'background:' + TEAL + ';color:' + DUNKELBLAU + ';' : 'background:transparent;color:inherit;'));
+          (k.haupt ? 'background:var(--cvz-cta,#FF8A5C);color:' + DUNKELBLAU + ';border-color:var(--cvz-cta,#FF8A5C);' : 'background:transparent;color:inherit;'));
         b.type = 'button';
         b.addEventListener('click', function () {
           Array.prototype.forEach.call(reihe.querySelectorAll('button'), function (x) { x.disabled = true; });

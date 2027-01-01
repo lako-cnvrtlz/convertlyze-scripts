@@ -83,7 +83,7 @@
       'padding:14px 16px',
       'background:#fffbeb',
       'border:1px solid #fde68a',
-      'border-left:3px solid #f59e0b',
+      'border-left:3px solid #E8CB6A',
       'border-radius:8px',
       'font-size:13px',
       'color:#92400e',
@@ -100,7 +100,7 @@
     resendBtn.style.cssText = [
       'display:inline-block',
       'padding:8px 16px',
-      'background:#f59e0b',
+      'background:#E8CB6A',
       'color:#ffffff',
       'border:none',
       'border-radius:6px',
@@ -134,11 +134,11 @@
       } catch (err) {
         console.error('[CVZ] Resend DOI error:', err);
         resendBtn.textContent      = '\u2717 Fehler \u2013 bitte erneut versuchen';
-        resendBtn.style.background = '#ef4444';
+        resendBtn.style.background = '#F47C88';
         resendBtn.style.opacity    = '1';
         setTimeout(function () {
           resendBtn.textContent      = 'Bestätigungs-E-Mail erneut senden';
-          resendBtn.style.background = '#f59e0b';
+          resendBtn.style.background = '#E8CB6A';
           resendBtn.disabled         = false;
           isSending                  = false;
         }, 3000);

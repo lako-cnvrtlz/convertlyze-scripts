@@ -10,19 +10,19 @@
   if (window.CVZ_DIAGRAMM_STYLE) return;
 
   var FARBEN = {
-    hintergrund: '#0d1117',
-    text: '#e6edf3',
-    gedaempft: '#8b98a5',
-    akzent: '#4fd1c5',
-    topic: '#e6edf3',
-    conversion: '#4fd1c5',
+    hintergrund: '#0B1F22',
+    text: '#EDF3F1',
+    gedaempft: '#8FAFAB',
+    akzent: '#A9C9C4',
+    topic: '#EDF3F1',
+    conversion: '#A9C9C4',
     erforschung: '#3b82f6',
     bewertung: '#f59e0b',
     vergleich: '#a78bfa',
     entscheidung: '#34d399',
-    leer: '#6e7681',
-    hierarchie: '#8b98a5',
-    link: '#4fd1c5'
+    leer: '#8FAFAB',
+    hierarchie: '#8FAFAB',
+    link: '#A9C9C4'
   };
 
   var CSS = [

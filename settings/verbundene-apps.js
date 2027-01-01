@@ -20,12 +20,12 @@
   var HOECHSTENS = 50;
 
   // Dieselben Farben wie die Plan-Karte (.cvly-card) auf der Einstellungsseite.
-  var DUNKELBLAU = '#0d1117';
-  var TEAL = '#4fd1c5';
-  var KARTE = '#1a2133';
-  var RAND = '#2a3550';
-  var KNOPF = '#252d3d';
-  var SCHRIFT = '#e8edf5';
+  var DUNKELBLAU = '#0B1F22';
+  var TEAL = '#A9C9C4';
+  var KARTE = '#17343A';
+  var RAND = '#35565C';
+  var KNOPF = '#35565C';
+  var SCHRIFT = '#EDF3F1';
 
   // Eigene Namen der Verbindungen liegen am Konto, je Verbindung ein Eintrag.
   var NAME_SCHLUESSEL = 'cvz_app_';
@@ -47,7 +47,7 @@
   }
   function knopf(text, haupt, tun) {
     var b = el('button', text, 'font:inherit;font-weight:600;padding:8px 16px;cursor:pointer;border:1px solid ' + (haupt ? TEAL : RAND) + ';' +
-      (haupt ? 'background:' + TEAL + ';color:' + DUNKELBLAU + ';' : 'background:' + KNOPF + ';color:inherit;'));
+      (haupt ? 'border-color:var(--cvz-cta,#FF8A5C);background:var(--cvz-cta,#FF8A5C);color:' + DUNKELBLAU + ';' : 'background:' + KNOPF + ';color:inherit;'));
     b.type = 'button';
     b.addEventListener('click', tun);
     return b;

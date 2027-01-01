@@ -62,8 +62,8 @@ function revealContent() {
     const box = document.createElement('div');
     box.id = 'cvz-welcome-modal-box';
     box.style.cssText = [
-      'background:#0d1117',
-      'border:1px solid #2d3748',
+      'background:#0B1F22',
+      'border:1px solid #35565C',
       'border-radius:12px',
       'padding:32px',
       'max-width:440px',
@@ -89,11 +89,11 @@ function revealContent() {
 
     const title = document.createElement('h3');
     title.textContent   = cfg.title || '';
-    title.style.cssText = 'color:#e8edf5;font-size:18px;font-weight:600;margin:0 0 10px;';
+    title.style.cssText = 'color:#EDF3F1;font-size:18px;font-weight:600;margin:0 0 10px;';
 
     const text = document.createElement('p');
     text.textContent   = cfg.text || '';
-    text.style.cssText = 'color:#8b98a5;font-size:14px;line-height:1.6;margin:0 0 24px;';
+    text.style.cssText = 'color:#B7CAC6;font-size:14px;line-height:1.6;margin:0 0 24px;';
 
     const btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;';
@@ -101,7 +101,7 @@ function revealContent() {
     if (!cfg.hideClose) {
       const closeBtn = document.createElement('button');
       closeBtn.textContent   = cfg.closeLabel || 'Schließen';
-      closeBtn.style.cssText = 'background:#252d3d;color:#e8edf5;border:1px solid #2a3550;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;';
+      closeBtn.style.cssText = 'background:#35565C;color:#EDF3F1;border:1px solid #35565C;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;';
       closeBtn.addEventListener('click', function () {
         closeModal();
         if (typeof cfg.onClose === 'function') cfg.onClose();
@@ -113,8 +113,8 @@ function revealContent() {
       const btn = document.createElement('button');
       btn.textContent   = btnCfg.label;
       btn.style.cssText = btnCfg.primary
-        ? 'background:#4fd1c5;color:#0d1117;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;'
-        : 'background:#252d3d;color:#e8edf5;border:1px solid #2a3550;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;';
+        ? 'background:var(--cvz-cta,#FF8A5C);color:#0B1F22;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;'
+        : 'background:#35565C;color:#EDF3F1;border:1px solid #35565C;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;';
       btn.addEventListener('click', function () {
         closeModal();
         if (typeof btnCfg.onClick === 'function') btnCfg.onClick();

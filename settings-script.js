@@ -110,7 +110,7 @@
         break;
       case 'error':
         setBtnText(btn, label || '\u2717 Fehler');
-        btn.style.backgroundColor = '#ef4444';
+        btn.style.backgroundColor = '#F47C88';
         btn.style.color           = '#ffffff';
         break;
       case 'idle':

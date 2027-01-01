@@ -35,20 +35,20 @@
 
   var CSS =
     '.cvz-crawler-group{margin:12px 0 0}' +
-    '.cvz-crawler-group-title{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#718096;margin:0 0 6px}' +
+    '.cvz-crawler-group-title{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#B7CAC6;margin:0 0 6px}' +
     '.cvz-crawler-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 16px}' +
     '.cvz-crawler-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;min-width:0;' +
     'padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}' +
-    '.cvz-crawler-name{color:#e8edf5;overflow-wrap:anywhere}' +
+    '.cvz-crawler-name{color:#EDF3F1;overflow-wrap:anywhere}' +
     '.cvz-crawler-state{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}' +
     '.cvz-crawler-state::before{content:"";width:6px;height:6px;border-radius:0;background:currentColor}' +
-    '.cvz-crawler-erlaubt{color:#4fd1c5}' +
-    '.cvz-crawler-gesperrt{color:#ef4444}' +
-    '.cvz-crawler-nicht_pruefbar{color:#718096}' +
-    '.cvz-crawler-note{margin:10px 0 0;color:#c4cdd6}' +
-    '.cvz-crawler-note strong{color:#e2e8f0}' +
-    '.cvz-crawler-cap{margin:0 0 4px;padding:8px 12px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.06);color:#e8edf5}' +
-    '.cvz-crawler-source{margin:10px 0 0;font-size:12px;color:#718096;overflow-wrap:anywhere}';
+    '.cvz-crawler-erlaubt{color:#A9C9C4}' +
+    '.cvz-crawler-gesperrt{color:#F47C88}' +
+    '.cvz-crawler-nicht_pruefbar{color:#B7CAC6}' +
+    '.cvz-crawler-note{margin:10px 0 0;color:#B9CDC9}' +
+    '.cvz-crawler-note strong{color:#EDF3F1}' +
+    '.cvz-crawler-cap{margin:0 0 4px;padding:8px 12px;border-left:3px solid #E8CB6A;background:rgba(232,203,106,.06);color:#EDF3F1}' +
+    '.cvz-crawler-source{margin:10px 0 0;font-size:12px;color:#B7CAC6;overflow-wrap:anywhere}';
 
   // ── Hilfen ─────────────────────────────────────────────────────────────────
   function el(tag, cls, text) {

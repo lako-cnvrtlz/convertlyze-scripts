@@ -23,14 +23,14 @@
    ============================================================================ */
 
 :root {
-  --cvz-bg: #0d1117;
-  --cvz-bg-elevated: #161b22;
-  --cvz-border: #30363d;
-  --cvz-teal: #4fd1c5;
-  --cvz-teal-dim: rgba(79, 209, 197, 0.12);
-  --cvz-text: #e6edf3;
-  --cvz-text-muted: #8b949e;
-  --cvz-danger: #f87171;
+  --cvz-bg: #0B1F22;
+  --cvz-bg-elevated: #17343A;
+  --cvz-border: #35565C;
+  --cvz-teal: #A9C9C4;
+  --cvz-teal-dim: rgba(169, 201, 196, 0.12);
+  --cvz-text: #EDF3F1;
+  --cvz-text-muted: #B7CAC6;
+  --cvz-danger: #F47C88;
   --cvz-radius: 0px;
   /* Zentrale Höhensteuerung für Chat + Vorschau auf dem Desktop. */
   --cvz-panel-height: 78vh;
@@ -243,7 +243,7 @@
   padding: 13px 26px; border-radius: 0px; cursor: pointer; border: none;
 }
 .cvz-app button.cvz-btn-primary,
-.cvz-workspace button.cvz-btn-primary { background: var(--cvz-teal); color: var(--cvz-bg); }
+.cvz-workspace button.cvz-btn-primary { background: var(--cvz-cta,#FF8A5C); color: #0B1F22; }
 .cvz-app button.cvz-btn-primary:disabled,
 .cvz-workspace button.cvz-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .cvz-app button.cvz-btn-secondary,

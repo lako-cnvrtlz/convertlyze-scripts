@@ -88,12 +88,12 @@
   function showToast(msg, type) {
     var t = document.createElement('div');
     t.style.cssText =
-      'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a2133;color:#e8edf5;' +
+      'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#17343A;color:#EDF3F1;' +
       'padding:12px 20px;border-radius:0px;font-size:14px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,0.4);' +
       'max-width:420px;text-align:center;line-height:1.5;border:1px solid ' +
-      (type === 'error' ? '#4a1f1f' : 'rgba(79,209,197,0.3)') +
+      (type === 'error' ? '#4a1f1f' : 'rgba(169,201,196,0.3)') +
       ';border-left:3px solid ' +
-      (type === 'error' ? '#f87171' : '#4fd1c5');
+      (type === 'error' ? '#F47C88' : '#A9C9C4');
     t.textContent = msg;
     document.body.appendChild(t);
     setTimeout(function () {
@@ -297,7 +297,7 @@
       })
       .catch(function (err) {
         qs('cvly-wl-skeleton').innerHTML =
-          '<div class="cvly-wl-card"><p style="color:#f87171;font-size:14px">Fehler beim Laden: ' + escapeHtml(err.message) + '</p></div>';
+          '<div class="cvly-wl-card"><p style="color:#F47C88;font-size:14px">Fehler beim Laden: ' + escapeHtml(err.message) + '</p></div>';
       });
   }
 
@@ -328,7 +328,7 @@
         load();
       })
       .catch(function () {
-        root.innerHTML = '<div class="cvly-wl-card"><p style="color:#f87171;font-size:14px">Seite konnte nicht geladen werden. Bitte neu laden.</p></div>';
+        root.innerHTML = '<div class="cvly-wl-card"><p style="color:#F47C88;font-size:14px">Seite konnte nicht geladen werden. Bitte neu laden.</p></div>';
       });
   }
 

@@ -166,7 +166,7 @@
       overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
 
       box = document.createElement('div');
-      box.style.cssText = 'background:#0d1117;border:1px solid #2d3748;border-radius:12px;padding:32px;max-width:440px;width:90%;text-align:center;font-family:Geist,sans-serif;position:relative';
+      box.style.cssText = 'background:#0B1F22;border:1px solid #35565C;border-radius:12px;padding:32px;max-width:440px;width:90%;text-align:center;font-family:Geist,sans-serif;position:relative';
 
       overlay.appendChild(box);
       document.body.appendChild(overlay);
@@ -178,16 +178,16 @@
 
       var xBtn = document.createElement('button');
       xBtn.textContent = '\u2715';
-      xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#8b98a5;font-size:16px;cursor:pointer;line-height:1;padding:0';
+      xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#B7CAC6;font-size:16px;cursor:pointer;line-height:1;padding:0';
       xBtn.onclick = function () { close(); if (cfg.onClose) cfg.onClose(); };
 
       var h = document.createElement('h3');
       h.textContent = cfg.title || '';
-      h.style.cssText = 'color:#e8edf5;font-size:18px;font-weight:600;margin:0 0 10px';
+      h.style.cssText = 'color:#EDF3F1;font-size:18px;font-weight:600;margin:0 0 10px';
 
       var p = document.createElement('p');
       p.textContent = cfg.text || '';
-      p.style.cssText = 'color:#8b98a5;font-size:14px;line-height:1.6;margin:0 0 24px;white-space:pre-line';
+      p.style.cssText = 'color:#B7CAC6;font-size:14px;line-height:1.6;margin:0 0 24px;white-space:pre-line';
 
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
@@ -196,8 +196,8 @@
         var btn = document.createElement('button');
         btn.textContent = def.label;
         btn.style.cssText = def.primary
-          ? 'background:#4fd1c5;color:#0d1117;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer'
-          : 'background:#252d3d;color:#e8edf5;border:1px solid #2a3550;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer';
+          ? 'background:var(--cvz-cta,#FF8A5C);color:#0B1F22;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer'
+          : 'background:#35565C;color:#EDF3F1;border:1px solid #35565C;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer';
         btn.onclick = function () { close(); if (def.onClick) def.onClick(); };
         row.appendChild(btn);
       });
@@ -256,7 +256,7 @@
     var el = document.querySelector('[data-field="credits_remaining"]');
     if (el) {
       el.textContent = total;
-      el.style.color = total === 0 ? '#f87171' : total <= 3 ? '#fbbf24' : '#34d399';
+      el.style.color = total === 0 ? '#F47C88' : total <= 3 ? '#fbbf24' : '#34d399';
     }
     var box = document.getElementById('credits-info');
     if (box) box.style.opacity = '1';

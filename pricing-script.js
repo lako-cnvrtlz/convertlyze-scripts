@@ -259,7 +259,7 @@
       overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
 
       box = document.createElement('div');
-      box.style.cssText = 'background:#0d1117;border:1px solid #2d3748;border-radius:12px;padding:32px;max-width:420px;width:90%;text-align:center;font-family:Geist,sans-serif';
+      box.style.cssText = 'background:#0B1F22;border:1px solid #35565C;border-radius:12px;padding:32px;max-width:420px;width:90%;text-align:center;font-family:Geist,sans-serif';
 
       overlay.appendChild(box);
       document.body.appendChild(overlay);
@@ -271,25 +271,25 @@
 
       var h = document.createElement('h3');
       h.textContent = cfg.title || '';
-      h.style.cssText = 'color:#e8edf5;font-size:18px;font-weight:600;margin:0 0 12px';
+      h.style.cssText = 'color:#EDF3F1;font-size:18px;font-weight:600;margin:0 0 12px';
 
       var p = document.createElement('p');
       p.textContent = cfg.text || '';
-      p.style.cssText = 'color:#8b98a5;font-size:14px;line-height:1.6;margin:0 0 24px';
+      p.style.cssText = 'color:#B7CAC6;font-size:14px;line-height:1.6;margin:0 0 24px';
 
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:10px;justify-content:center';
 
       var closeBtn = document.createElement('button');
       closeBtn.textContent = 'Schließen';
-      closeBtn.style.cssText = 'background:#252d3d;color:#e8edf5;border:1px solid #2a3550;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer';
+      closeBtn.style.cssText = 'background:#35565C;color:#EDF3F1;border:1px solid #35565C;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer';
       closeBtn.onclick = close;
       row.appendChild(closeBtn);
 
       if (cfg.confirmLabel && cfg.onConfirm) {
         var confirmBtn = document.createElement('button');
         confirmBtn.textContent = cfg.confirmLabel;
-        confirmBtn.style.cssText = 'background:#4fd1c5;color:#0d1117;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer';
+        confirmBtn.style.cssText = 'background:var(--cvz-cta,#FF8A5C);color:#0B1F22;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer';
         confirmBtn.onclick = function () { close(); cfg.onConfirm(); };
         row.appendChild(confirmBtn);
       }
@@ -337,7 +337,7 @@
       el.setAttribute('role', 'tooltip');
       el.style.cssText = [
         'position:fixed', 'z-index:10000', 'max-width:260px', 'padding:10px 12px',
-        'background:#0d1117', 'color:#e8edf5', 'border:1px solid #2d3748', 'border-radius:8px',
+        'background:#0B1F22', 'color:#EDF3F1', 'border:1px solid #35565C', 'border-radius:8px',
         'font-family:Geist,sans-serif', 'font-size:13px', 'line-height:1.5', 'text-align:left',
         'box-shadow:0 8px 24px rgba(0,0,0,0.4)', 'pointer-events:none',
         'opacity:0', 'transition:opacity 0.15s ease', 'display:none',

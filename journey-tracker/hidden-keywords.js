@@ -28,8 +28,8 @@
   var RESTORE_ENDPOINT = '/topics/{id}/keywords/{kw}/restore';
   var PAGE_SIZE = 50;
   var TEAL = 'var(--cvz-teal)';
-  var MUTED = 'var(--cvz-text-muted,#8b98a5)';
-  var BORDER = 'var(--cvz-border,#30363d)';
+  var MUTED = 'var(--cvz-text-muted,#B7CAC6)';
+  var BORDER = 'var(--cvz-border,#35565C)';
   var REASON_TEXT = {
     filter: 'vom Themenfilter ausgeblendet oder nicht mehr in der Search Console',
     entfernt: 'von dir entfernt',

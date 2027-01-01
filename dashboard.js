@@ -652,11 +652,11 @@
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
 
     var box = document.createElement('div');
-    box.style.cssText = 'background:#161b22;border:1px solid #30363d;border-radius:0;padding:40px;max-width:480px;width:90%;text-align:center;font-family:Geist,sans-serif;position:relative';
+    box.style.cssText = 'background:#17343A;border:1px solid #35565C;border-radius:0;padding:40px;max-width:480px;width:90%;text-align:center;font-family:Geist,sans-serif;position:relative';
 
     var xBtn = document.createElement('button');
     xBtn.textContent = '✕';
-    xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#8b98a5;font-size:16px;cursor:pointer;line-height:1;padding:0';
+    xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#B7CAC6;font-size:16px;cursor:pointer;line-height:1;padding:0';
     xBtn.onclick = function () { overlay.remove(); };
 
     var emoji = document.createElement('div');
@@ -665,24 +665,24 @@
 
     var h = document.createElement('h2');
     h.textContent = 'Willkommen an Bord!';
-    h.style.cssText = 'margin:0 0 12px;font-size:22px;color:#4fd1c5;font-weight:700';
+    h.style.cssText = 'margin:0 0 12px;font-size:22px;color:#A9C9C4;font-weight:700';
 
     var p1 = document.createElement('p');
-    p1.style.cssText = 'margin:0 0 8px;color:#8b98a5;font-size:15px';
+    p1.style.cssText = 'margin:0 0 8px;color:#B7CAC6;font-size:15px';
     var strong = document.createElement('strong');
     strong.textContent = planName + '-Plan';
-    strong.style.color = '#e6edf3';
+    strong.style.color = '#EDF3F1';
     p1.appendChild(document.createTextNode('Du hast erfolgreich den '));
     p1.appendChild(strong);
     p1.appendChild(document.createTextNode(' gebucht.'));
 
     var p2 = document.createElement('p');
     p2.textContent = 'Dein Konto ist jetzt aktiv – analysiere deine erste Landingpage.';
-    p2.style.cssText = 'margin:0 0 28px;color:#8b98a5;font-size:14px';
+    p2.style.cssText = 'margin:0 0 28px;color:#B7CAC6;font-size:14px';
 
     var ctaBtn = document.createElement('button');
     ctaBtn.textContent = 'Erste Analyse starten';
-    ctaBtn.style.cssText = 'background:#4fd1c5;color:#0d1117;border:none;border-radius:0;padding:12px 28px;font-size:15px;font-weight:600;cursor:pointer;width:100%';
+    ctaBtn.style.cssText = 'background:var(--cvz-cta,#FF8A5C);color:#0B1F22;border:none;border-radius:0;padding:12px 28px;font-size:15px;font-weight:600;cursor:pointer;width:100%';
     ctaBtn.onclick = function () {
       overlay.remove();
       window.location.href = CONFIG.NEW_ANALYSIS_URL;
@@ -707,12 +707,12 @@
       '@keyframes cvz-spin{0%{transform-origin:50% 50%;transform:rotate(0deg)}100%{transform-origin:50% 50%;transform:rotate(360deg)}}' +
       '@keyframes cvz-pulse{0%,100%{opacity:1}50%{opacity:0.55}}' +
       '#cvz-dashboard-app{' +
-        '--cvz-bg:#0d1117;--cvz-card:#161b22;--cvz-border:#30363d;--cvz-row-border:#21262d;' +
-        '--cvz-teal:#4fd1c5;--cvz-teal-dim:rgba(79,209,197,0.12);--cvz-muted:#8b98a5;--cvz-text:#e6edf3;' +
+        '--cvz-bg:#0B1F22;--cvz-card:#17343A;--cvz-border:#35565C;--cvz-row-border:#35565C;' +
+        '--cvz-teal:#A9C9C4;--cvz-teal-dim:rgba(169,201,196,0.12);--cvz-muted:#B7CAC6;--cvz-text:#EDF3F1;' +
         'font-family:Geist,ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif;width:100%;box-sizing:border-box;' +
       '}' +
       '#cvz-dashboard-app *{box-sizing:border-box;}' +
-      '.cvz-d-skel{border-radius:0;color:transparent!important;background:linear-gradient(90deg,#1a2133 25%,#252d3d 50%,#1a2133 75%);' +
+      '.cvz-d-skel{border-radius:0;color:transparent!important;background:linear-gradient(90deg,#17343A 25%,#35565C 50%,#17343A 75%);' +
         'background-size:400px 100%;animation:cvz-shimmer 1.4s infinite;display:inline-block;min-width:70px;}' +
       '.cvz-d-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-bottom:28px;}' +
       '.cvz-d-card{background:var(--cvz-card);border:1px solid var(--cvz-border);border-radius:0;padding:28px 24px;' +
@@ -726,18 +726,18 @@
       '.cvz-d-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:36px;}' +
       '.cvz-d-btn{font-family:inherit;font-size:15px;font-weight:600;padding:14px 28px;border-radius:0;cursor:pointer;' +
         'text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;border:1px solid transparent;}' +
-      '.cvz-d-btn-primary{background:var(--cvz-teal);color:var(--cvz-bg);}' +
+      '.cvz-d-btn-primary{background:var(--cvz-cta,#FF8A5C);color:#0B1F22;}' +
       '.cvz-d-btn-outline{background:transparent;color:var(--cvz-teal);border-color:var(--cvz-teal);' +
         'font-size:13px;}' +
       '.cvz-d-card-btn{margin-top:14px;padding:10px 22px;font-size:14px;}' +
       '.cvz-d-title{font-size:22px;font-weight:700;color:var(--cvz-text);margin:0 0 16px;}' +
       '.cvz-a-body-empty{padding:60px 20px;text-align:center;color:var(--cvz-muted);}' +
-      '.cvz-a-body-error{padding:60px 20px;text-align:center;color:#f87171;}' +
+      '.cvz-a-body-error{padding:60px 20px;text-align:center;color:#F47C88;}' +
       '.cvz-a-body-error .cvz-a-error-sub{font-size:14px;color:var(--cvz-muted);margin-top:8px;}' +
       '.cvz-a-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;}' +
       '.cvz-a-loading p{margin-top:20px;color:var(--cvz-muted);font-size:14px;}' +
-      '.cvz-a-icon-btn{width:36px;height:36px;border-radius:0;background:#21262d;border:none;display:flex;' +
-        'align-items:center;justify-content:center;cursor:pointer;color:#e8edf5;text-decoration:none;}' +
+      '.cvz-a-icon-btn{width:36px;height:36px;border-radius:0;background:#35565C;border:none;display:flex;' +
+        'align-items:center;justify-content:center;cursor:pointer;color:#EDF3F1;text-decoration:none;}' +
       '.cvz-a-icon-btn.cvz-a-disabled{opacity:.35;cursor:not-allowed;}' +
       '.cvz-a-icon-btn.cvz-a-loading-btn svg{animation:cvz-spin 1s linear infinite;}' +
       '.cvz-a-pagination{display:none;align-items:center;justify-content:center;gap:12px;margin-top:20px;}' +
@@ -761,31 +761,31 @@
       '.cvz-ract-item{display:flex;align-items:center;gap:14px;background:var(--cvz-card);' +
         'border:1px solid var(--cvz-border);border-radius:0;padding:12px 16px;' +
         'text-decoration:none;transition:border-color .15s ease,background .15s ease;}' +
-      '.cvz-ract-item:hover{border-color:var(--cvz-teal);background:rgba(79,209,197,0.04);}' +
+      '.cvz-ract-item:hover{border-color:var(--cvz-teal);background:rgba(169,201,196,0.04);}' +
       '.cvz-ract-icon{width:36px;height:36px;border-radius:0;background:var(--cvz-teal-dim);' +
         'display:flex;align-items:center;justify-content:center;flex-shrink:0;}' +
       '.cvz-ract-main{flex:1;min-width:0;}' +
       '.cvz-ract-type{font-size:12px;font-weight:600;color:var(--cvz-teal);text-transform:uppercase;letter-spacing:.03em;}' +
       '.cvz-ract-context{font-size:14px;color:var(--cvz-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
       '.cvz-ract-time{font-size:13px;color:var(--cvz-muted);flex-shrink:0;white-space:nowrap;}' +
-      '.cvz-ract-item.cvz-ract-failed{border-color:rgba(239,68,68,0.45);}' +
-      '.cvz-ract-item.cvz-ract-failed:hover{border-color:#ef4444;background:rgba(239,68,68,0.06);}' +
-      '.cvz-ract-failed .cvz-ract-type{color:#ef4444;}' +
-      '.cvz-ract-failed .cvz-ract-icon{background:rgba(239,68,68,0.12);}' +
-      '.cvz-ract-running .cvz-ract-type{color:#f59e0b;}' +
+      '.cvz-ract-item.cvz-ract-failed{border-color:rgba(244,124,136,0.45);}' +
+      '.cvz-ract-item.cvz-ract-failed:hover{border-color:#F47C88;background:rgba(244,124,136,0.06);}' +
+      '.cvz-ract-failed .cvz-ract-type{color:#F47C88;}' +
+      '.cvz-ract-failed .cvz-ract-icon{background:rgba(244,124,136,0.12);}' +
+      '.cvz-ract-running .cvz-ract-type{color:#E8CB6A;}' +
       '.cvz-ract-item.cvz-ract-running{cursor:default;}' +
       '.cvz-ract-item.cvz-ract-running:hover{border-color:var(--cvz-border);background:var(--cvz-card);}' +
-      '.cvz-ract-note{font-size:12px;color:#f87171;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+      '.cvz-ract-note{font-size:12px;color:#F47C88;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
       '.cvz-ract-status{font-size:11px;font-weight:600;padding:4px 10px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;}' +
-      '.cvz-ract-status-failed{color:#ef4444;background:rgba(239,68,68,0.12);}' +
-      '.cvz-ract-status-running{color:#f59e0b;background:rgba(245,158,11,0.12);}' +
+      '.cvz-ract-status-failed{color:#F47C88;background:rgba(244,124,136,0.12);}' +
+      '.cvz-ract-status-running{color:#E8CB6A;background:rgba(232,203,106,0.12);}' +
       '.cvz-ract-status-done{color:var(--cvz-teal);background:var(--cvz-teal-dim);}' +
       // Zeilen ohne Link (z.B. Strategie noch in Bearbeitung): kein Pointer, kein Hover-Effekt
       '.cvz-ract-item.cvz-ract-static{cursor:default;}' +
       '.cvz-ract-item.cvz-ract-static:hover{border-color:var(--cvz-border);background:var(--cvz-card);}' +
-      '.cvz-ract-item.cvz-ract-failed.cvz-ract-static:hover{border-color:rgba(239,68,68,0.45);background:var(--cvz-card);}' +
-      '.cvz-p-meta-error{color:#f87171;}' +
-      '.cvz-ract-item.cvz-ract-skel{height:56px;background:linear-gradient(90deg,#1a2133 25%,#252d3d 50%,#1a2133 75%);' +
+      '.cvz-ract-item.cvz-ract-failed.cvz-ract-static:hover{border-color:rgba(244,124,136,0.45);background:var(--cvz-card);}' +
+      '.cvz-p-meta-error{color:#F47C88;}' +
+      '.cvz-ract-item.cvz-ract-skel{height:56px;background:linear-gradient(90deg,#17343A 25%,#35565C 50%,#17343A 75%);' +
         'background-size:400px 100%;animation:cvz-shimmer 1.4s infinite;pointer-events:none;}' +
       // -- NEU: Tab-Leiste (Analysen/Strategien/Aufbau) -------------------------
       '.cvz-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px;border-bottom:1px solid var(--cvz-border);padding-bottom:0;}' +
@@ -812,10 +812,10 @@
       '.cvz-p-meta{font-size:13px;color:var(--cvz-muted);}' +
       '.cvz-p-badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:0;' +
         'text-transform:uppercase;letter-spacing:.03em;background:var(--cvz-teal-dim);color:var(--cvz-teal);white-space:nowrap;}' +
-      '.cvz-p-new-btn{display:inline-block;margin-top:6px;background:var(--cvz-teal);color:var(--cvz-bg);' +
+      '.cvz-p-new-btn{display:inline-block;margin-top:6px;background:var(--cvz-cta,#FF8A5C);color:#0B1F22;' +
         'font-weight:600;padding:12px 24px;border-radius:0;text-decoration:none;}' +
       '.cvz-p-empty{text-align:center;padding:60px 20px;color:var(--cvz-muted);}' +
-      '.cvz-p-error{text-align:center;padding:60px 20px;color:#f87171;}' +
+      '.cvz-p-error{text-align:center;padding:60px 20px;color:#F47C88;}' +
       '.cvz-p-error .cvz-p-error-sub{font-size:14px;color:var(--cvz-muted);margin-top:8px;}' +
       '.cvz-p-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:20px;}' +
       '.cvz-p-pagebtn{background:var(--cvz-card);border:1px solid var(--cvz-border);color:var(--cvz-muted);' +
@@ -826,7 +826,7 @@
         'font-size:.85rem;font-weight:600;padding:8px 18px;border-radius:0;}' +
       '.cvz-p-skeleton-row{display:flex;justify-content:space-between;align-items:center;' +
         'background:var(--cvz-bg);border:1px solid var(--cvz-row-border);border-radius:0;padding:18px 20px;margin-bottom:10px;}' +
-      '.cvz-p-skeleton-block{border-radius:0;background:linear-gradient(90deg,#1a2133 25%,#252d3d 50%,#1a2133 75%);' +
+      '.cvz-p-skeleton-block{border-radius:0;background:linear-gradient(90deg,#17343A 25%,#35565C 50%,#17343A 75%);' +
         'background-size:400px 100%;animation:cvz-shimmer 1.4s infinite;}' +
       // -- NEU (v10): Analysen im Karten-Look (gleiche cvz-p-row-Karten wie Strategien/Aufbau) ----
       '.cvz-p-main{flex:1;min-width:0;}' +
@@ -836,15 +836,15 @@
       // -- NEU (v10): Hinweis-Fenster "Kein Kontingent mehr" (feste Farben, da an document.body gehaengt) --
       '.cvz-nc-overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;' +
         'align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px;}' +
-      '.cvz-nc-box{background:#161b22;border:1px solid #30363d;border-radius:0;padding:32px;max-width:460px;width:100%;' +
+      '.cvz-nc-box{background:#17343A;border:1px solid #35565C;border-radius:0;padding:32px;max-width:460px;width:100%;' +
         'text-align:center;font-family:Geist,ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif;box-sizing:border-box;}' +
-      '.cvz-nc-title{margin:0 0 12px;font-size:20px;font-weight:700;color:#e6edf3;}' +
-      '.cvz-nc-text{margin:0 0 24px;font-size:14px;line-height:1.6;color:#8b98a5;}' +
+      '.cvz-nc-title{margin:0 0 12px;font-size:20px;font-weight:700;color:#EDF3F1;}' +
+      '.cvz-nc-text{margin:0 0 24px;font-size:14px;line-height:1.6;color:#B7CAC6;}' +
       '.cvz-nc-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}' +
       '.cvz-nc-btn{font-family:inherit;font-size:14px;font-weight:600;padding:12px 22px;border-radius:0;cursor:pointer;' +
         'text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;}' +
-      '.cvz-nc-btn-primary{background:#4fd1c5;color:#0d1117;}' +
-      '.cvz-nc-btn-secondary{background:transparent;color:#e6edf3;border-color:#30363d;}' +
+      '.cvz-nc-btn-primary{background:var(--cvz-cta,#FF8A5C);color:#0B1F22;}' +
+      '.cvz-nc-btn-secondary{background:transparent;color:#EDF3F1;border-color:#35565C;}' +
       // -- NEU (v12): Plan-Kopfzeile + Tool-Karten -------------------------------------
       '.cvz-plan-bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;background:var(--cvz-card);border:1px solid var(--cvz-border);padding:14px 20px;margin-bottom:16px;}' +
       '.cvz-plan-name{font-size:16px;font-weight:700;color:var(--cvz-text);}' +
@@ -859,13 +859,13 @@
       '.cvz-tc-sub{font-size:13px;color:var(--cvz-muted);}' +
       '.cvz-tc-meta{font-size:12px;color:var(--cvz-muted);}' +
       '.cvz-tc-meta:empty{display:none;}' +
-      '.cvz-tc-alert{display:none;font-size:13px;color:#f87171;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.08);padding:8px 10px;}' +
+      '.cvz-tc-alert{display:none;font-size:13px;color:#F47C88;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.08);padding:8px 10px;}' +
       '.cvz-tc-foot{margin-top:auto;padding-top:12px;}' +
       '.cvz-tc-foot .cvz-d-btn{width:100%;padding:10px 16px;font-size:14px;}' +
-      '.cvz-tc-warn .cvz-d-bar-fill{background:#f59e0b;}' +
-      '.cvz-tc-warn .cvz-tc-value{color:#f59e0b;}' +
-      '.cvz-tc-empty .cvz-d-bar-fill,.cvz-tc-over .cvz-d-bar-fill{background:#ef4444;}' +
-      '.cvz-tc-empty .cvz-tc-value,.cvz-tc-over .cvz-tc-value{color:#ef4444;}' +
+      '.cvz-tc-warn .cvz-d-bar-fill{background:#E8CB6A;}' +
+      '.cvz-tc-warn .cvz-tc-value{color:#E8CB6A;}' +
+      '.cvz-tc-empty .cvz-d-bar-fill,.cvz-tc-over .cvz-d-bar-fill{background:#F47C88;}' +
+      '.cvz-tc-empty .cvz-tc-value,.cvz-tc-over .cvz-tc-value{color:#F47C88;}' +
       '@media (max-width:768px){' +
         '.cvz-p-main{width:100%;}' +
         '.cvz-p-side{width:100%;flex-wrap:wrap;}' +
@@ -878,17 +878,17 @@
   // -- UI: Shell (Stat-Karten + Buttons + Analysen-Card) -------------------------
 
   var ICONS = {
-    download:  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v13m0 0l-4-4m4 4l4-4" stroke="#e8edf5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#e8edf5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    eye:       '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C6.5 4.5 2.15 8 0.75 12c1.4 4 5.75 7.5 11.25 7.5s9.85-3.5 11.25-7.5C21.85 8 17.5 4.5 12 4.5z" fill="#e8edf5"/><circle cx="12" cy="12" r="3.2" fill="#252d3d"/></svg>',
-    agent:     '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="8" width="12" height="10" rx="2" fill="#e8edf5"/><circle cx="9" cy="12" r="1.5" fill="#252d3d"/><circle cx="15" cy="12" r="1.5" fill="#252d3d"/><rect x="10" y="15" width="4" height="1.5" rx="0.75" fill="#252d3d"/><rect x="11" y="4" width="2" height="4" rx="1" fill="#e8edf5"/><circle cx="12" cy="5" r="2" fill="#e8edf5"/></svg>',
-    barChart:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1" fill="#4fd1c5"/><rect x="10" y="7" width="4" height="13" rx="1" fill="#4fd1c5"/><rect x="16" y="3" width="4" height="17" rx="1" fill="#4fd1c5"/></svg>',
-    check:     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#4fd1c5" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#4fd1c5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    plan:      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z" stroke="#4fd1c5" stroke-width="2" stroke-linejoin="round"/><path d="M4 12.5L12 17l8-4.5" stroke="#4fd1c5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16.5L12 21l8-4.5" stroke="#4fd1c5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    cart:      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10" cy="20" r="1.4" fill="#4fd1c5"/><circle cx="18" cy="20" r="1.4" fill="#4fd1c5"/><path d="M3 4h2l2.4 11.2a2 2 0 002 1.6h8.4a2 2 0 002-1.6L21 8H6.2" stroke="#4fd1c5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    aufbau:    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" stroke="#4fd1c5" stroke-width="2"/><path d="M3.5 9.5h17" stroke="#4fd1c5" stroke-width="2"/><path d="M8 9.5V20" stroke="#4fd1c5" stroke-width="2"/></svg>',
-    strategy:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V9.5l8-5 8 5V19" stroke="#4fd1c5" stroke-width="2" stroke-linejoin="round"/><path d="M9 19v-6h6v6" stroke="#4fd1c5" stroke-width="2" stroke-linejoin="round"/><path d="M4 12h16" stroke="#4fd1c5" stroke-width="2"/></svg>',
-    tracker:   '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="#4fd1c5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    alert:     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5L2.5 20h19L12 3.5z" stroke="#ef4444" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="#ef4444"/></svg>',
+    download:  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v13m0 0l-4-4m4 4l4-4" stroke="#EDF3F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#EDF3F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    eye:       '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C6.5 4.5 2.15 8 0.75 12c1.4 4 5.75 7.5 11.25 7.5s9.85-3.5 11.25-7.5C21.85 8 17.5 4.5 12 4.5z" fill="#EDF3F1"/><circle cx="12" cy="12" r="3.2" fill="#35565C"/></svg>',
+    agent:     '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="8" width="12" height="10" rx="2" fill="#EDF3F1"/><circle cx="9" cy="12" r="1.5" fill="#35565C"/><circle cx="15" cy="12" r="1.5" fill="#35565C"/><rect x="10" y="15" width="4" height="1.5" rx="0.75" fill="#35565C"/><rect x="11" y="4" width="2" height="4" rx="1" fill="#EDF3F1"/><circle cx="12" cy="5" r="2" fill="#EDF3F1"/></svg>',
+    barChart:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1" fill="#A9C9C4"/><rect x="10" y="7" width="4" height="13" rx="1" fill="#A9C9C4"/><rect x="16" y="3" width="4" height="17" rx="1" fill="#A9C9C4"/></svg>',
+    check:     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#A9C9C4" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#A9C9C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plan:      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z" stroke="#A9C9C4" stroke-width="2" stroke-linejoin="round"/><path d="M4 12.5L12 17l8-4.5" stroke="#A9C9C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16.5L12 21l8-4.5" stroke="#A9C9C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cart:      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10" cy="20" r="1.4" fill="#A9C9C4"/><circle cx="18" cy="20" r="1.4" fill="#A9C9C4"/><path d="M3 4h2l2.4 11.2a2 2 0 002 1.6h8.4a2 2 0 002-1.6L21 8H6.2" stroke="#A9C9C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    aufbau:    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" stroke="#A9C9C4" stroke-width="2"/><path d="M3.5 9.5h17" stroke="#A9C9C4" stroke-width="2"/><path d="M8 9.5V20" stroke="#A9C9C4" stroke-width="2"/></svg>',
+    strategy:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V9.5l8-5 8 5V19" stroke="#A9C9C4" stroke-width="2" stroke-linejoin="round"/><path d="M9 19v-6h6v6" stroke="#A9C9C4" stroke-width="2" stroke-linejoin="round"/><path d="M4 12h16" stroke="#A9C9C4" stroke-width="2"/></svg>',
+    tracker:   '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" stroke="#A9C9C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    alert:     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5L2.5 20h19L12 3.5z" stroke="#F47C88" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="#F47C88" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="#F47C88"/></svg>',
   };
 
   function toolCardHtml(o) {
@@ -1600,10 +1600,10 @@
   // -- UI: Analysen-Tabelle -------------------------------------------------------
 
   var STATUS_STYLES = {
-    completed:  { text: 'Abgeschlossen',    color: '#4fd1c5', bg: 'rgba(79,209,197,0.15)' },
-    processing: { text: 'In Bearbeitung',   color: '#f59e0b', bg: 'rgba(245,158,11,0.15)' },
-    error:      { text: 'Fehlgeschlagen',   color: '#ef4444', bg: 'rgba(239,68,68,0.15)'  },
-    failed:     { text: 'Fehlgeschlagen',   color: '#ef4444', bg: 'rgba(239,68,68,0.15)'  },
+    completed:  { text: 'Abgeschlossen',    color: '#A9C9C4', bg: 'rgba(169,201,196,0.15)' },
+    processing: { text: 'In Bearbeitung',   color: '#E8CB6A', bg: 'rgba(232,203,106,0.15)' },
+    error:      { text: 'Fehlgeschlagen',   color: '#F47C88', bg: 'rgba(244,124,136,0.15)'  },
+    failed:     { text: 'Fehlgeschlagen',   color: '#F47C88', bg: 'rgba(244,124,136,0.15)'  },
   };
 
   // NEU (v12.3): Status in drei Phasen. Die Datenbank kennt mehrere Werte fuer "laeuft" und
@@ -1618,10 +1618,10 @@
 
   // 8-10 = gruen, 6-7.9 = tuerkis, 4-5.9 = orange, 0-3.9 = rot
   function getScoreColor(score) {
-    if (score >= 8) return '#059669';
-    if (score >= 6) return '#4fd1c5';
-    if (score >= 4) return '#f59e0b';
-    return '#ef4444';
+    if (score >= 8) return '#5FBF95';
+    if (score >= 6) return '#A8D08D';
+    if (score >= 4) return '#E8CB6A';
+    return '#F47C88';
   }
 
   function createScoreBadge(score) {
@@ -1634,14 +1634,14 @@
         'display:inline-flex;align-items:center;justify-content:center;' +
         'min-width:44px;padding:8px 14px;border-radius:0;' +
         'font-weight:700;font-size:13px;line-height:1;' +
-        'background:' + color + ';color:#0d1117;';
+        'background:' + color + ';color:#0B1F22;';
     } else {
       badge.textContent = '-';
       badge.style.cssText =
         'display:inline-flex;align-items:center;justify-content:center;' +
         'min-width:44px;padding:8px 14px;border-radius:0;' +
         'font-weight:700;font-size:13px;line-height:1;' +
-        'background:#252d3d;color:#7a8ba8;';
+        'background:#35565C;color:#B7CAC6;';
     }
     return badge;
   }
@@ -1813,9 +1813,9 @@
   // ändern"): Strategie-Sessions haben jetzt genau wie Aufbau-Projekte einen Lebenszyklus-Status
   // (siehe STRATEGY_STATUS_MAP unten) statt immer nur "Ansehen" zu zeigen.
   var STRATEGY_STATUS_MAP = {
-    in_progress: { text: 'In Bearbeitung',     color: '#f59e0b' },
-    done:        { text: 'Strategie erstellt', color: '#4fd1c5' },
-    error:       { text: 'Fehler',             color: '#ef4444' },
+    in_progress: { text: 'In Bearbeitung',     color: '#E8CB6A' },
+    done:        { text: 'Strategie erstellt', color: '#A9C9C4' },
+    error:       { text: 'Fehler',             color: '#F47C88' },
   };
   function strategySessionUrl(sessionId) {
     return CONFIG.CONTENT_STRATEGY_PAGE_URL + '?session_id=' + encodeURIComponent(sessionId);
@@ -1846,7 +1846,7 @@
       // statt eine echte, laengst abgeschlossene Strategie faelschlich als haengengeblieben zu
       // zeigen.
       var status = s.status || 'done';
-      var statusInfo = STRATEGY_STATUS_MAP[status] || { text: status, color: '#8b98a5' };
+      var statusInfo = STRATEGY_STATUS_MAP[status] || { text: status, color: '#8FAFAB' };
       var isClickable = status === 'done';
       var row = document.createElement('div');
       row.className = 'cvz-p-row' + (isClickable ? '' : ' cvz-p-row-disabled');
@@ -1887,8 +1887,8 @@
   // Liste) - ein Fetch gegen die Node-API nur, wenn der User den Tab wirklich
   // oeffnet.
   var AUFBAU_STATUS_MAP = {
-    in_progress:     { text: 'In Bearbeitung',    color: '#f59e0b' },
-    structure_ready: { text: 'Struktur erstellt', color: '#4fd1c5' },
+    in_progress:     { text: 'In Bearbeitung',    color: '#E8CB6A' },
+    structure_ready: { text: 'Struktur erstellt', color: '#A9C9C4' },
     done:            { text: 'Fertig',            color: '#059669' },
   };
   // NEU (v11): Typ des Aufbau-Projekts (page_projects.page_type: 'landingpage' | 'pillar').
@@ -1933,7 +1933,7 @@
     var items = state.aufbauProjects.slice(start, start + CONFIG.PAGE_SIZE);
     el.innerHTML = '';
     items.forEach(function (p) {
-      var statusInfo = AUFBAU_STATUS_MAP[p.status] || { text: p.status || '-', color: '#8b98a5' };
+      var statusInfo = AUFBAU_STATUS_MAP[p.status] || { text: p.status || '-', color: '#8FAFAB' };
       var row = document.createElement('div');
       row.className = 'cvz-p-row';
       row.innerHTML =
@@ -2227,12 +2227,12 @@
         '<feGaussianBlur stdDeviation="3.5" result="blur"/>' +
         '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
       '</filter></defs>' +
-      '<circle class="cvz-c-glow" cx="50" cy="50" r="44" stroke="#4fd1c5" stroke-width="1.5" stroke-dasharray="180 96" stroke-linecap="round" opacity="0.25"/>' +
+      '<circle class="cvz-c-glow" cx="50" cy="50" r="44" stroke="#A9C9C4" stroke-width="1.5" stroke-dasharray="180 96" stroke-linecap="round" opacity="0.25"/>' +
       '<g class="cvz-c-group" filter="url(#cvz-glow)">' +
-        '<path d="M 78 28 A 36 36 0 1 0 78 72" stroke="#4fd1c5" stroke-width="10" stroke-linecap="butt" fill="none" opacity="0.9"/>' +
-        '<polygon points="76,20 85,28 76,28" fill="#4fd1c5" opacity="0.95"/>' +
-        '<polygon points="76,80 85,72 76,72" fill="#38b2a8" opacity="0.85"/>' +
-        '<path d="M 74 31 A 30 30 0 1 0 74 69" stroke="#7ee8e0" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.35"/>' +
+        '<path d="M 78 28 A 36 36 0 1 0 78 72" stroke="#A9C9C4" stroke-width="10" stroke-linecap="butt" fill="none" opacity="0.9"/>' +
+        '<polygon points="76,20 85,28 76,28" fill="#A9C9C4" opacity="0.95"/>' +
+        '<polygon points="76,80 85,72 76,72" fill="#8FB5AF" opacity="0.85"/>' +
+        '<path d="M 74 31 A 30 30 0 1 0 74 69" stroke="#C4DDD9" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.35"/>' +
       '</g>' +
     '</svg>';
 
@@ -2248,9 +2248,9 @@
         '<filter id="cvz-df"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
         '</defs>' +
         '<g filter="url(#cvz-df)">' +
-          '<circle class="cvzd1" cx="10" cy="10" r="7" fill="#4fd1c5"/>' +
-          '<circle class="cvzd2" cx="40" cy="10" r="7" fill="#4fd1c5"/>' +
-          '<circle class="cvzd3" cx="70" cy="10" r="7" fill="#4fd1c5"/>' +
+          '<circle class="cvzd1" cx="10" cy="10" r="7" fill="#A9C9C4"/>' +
+          '<circle class="cvzd2" cx="40" cy="10" r="7" fill="#A9C9C4"/>' +
+          '<circle class="cvzd3" cx="70" cy="10" r="7" fill="#A9C9C4"/>' +
         '</g>' +
       '</svg>' +
     '</div>';

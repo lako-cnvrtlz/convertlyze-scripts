@@ -33,8 +33,8 @@
   var LOST_GRACE_MS = 800;
   var STYLE_ID = 'cvz-wg-style';
   // Farben stehen als CSS-Variablen im Tracker. Der Rückfall nutzt nur die zwei Farben der Marke.
-  var FALLBACK_DARK = '#0d1117';
-  var FALLBACK_TEAL = '#4fd1c5';
+  var FALLBACK_DARK = '#0B1F22';
+  var FALLBACK_TEAL = '#A9C9C4';
 
   var DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
   var OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };

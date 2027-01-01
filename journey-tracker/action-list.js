@@ -54,7 +54,7 @@
     '.cvz-al-title { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }',
     '.cvz-al-reason { font-size: 12px; color: var(--cvz-text-muted); overflow-wrap: anywhere; }',
     '.cvz-al-note { padding: 1px 6px; font-size: 11px; color: var(--cvz-text-muted); border: 1px solid var(--cvz-border); }',
-    '.cvz-al-impact { grid-area: impact; justify-self: start; padding: 2px 8px; font-size: 11px; font-weight: 600; color: var(--cvz-text); }',
+    '.cvz-al-impact { grid-area: impact; justify-self: start; padding: 2px 8px; font-size: 11px; font-weight: 600; color: var(--cvz-navy); }',
     '.cvz-al-status { grid-area: status; min-width: 0; }',
     '.cvz-al-status select { max-width: 100%; }',
     '.cvz-al-cat { grid-area: cat; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--cvz-text-muted); overflow-wrap: anywhere; }',
