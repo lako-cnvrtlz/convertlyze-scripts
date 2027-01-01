@@ -5,9 +5,11 @@
  * Credits-Check, Memberstack-Token, POST an den Analyse-Worker, Weiterleitung.
  *
  * Einbindung in Webflow (Embed-Element an der Stelle des Formulars):
- *   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@COMMIT/analyse-formular-steps.css">
+ *   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@COMMIT/analyse/analyse-formular-steps.css">
  *   <div id="cvz-analyse-app"></div>
- *   <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@COMMIT/analyse-formular-steps.js"></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@COMMIT/analyse/wettbewerber-vorschlaege.js"></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/lako-cnvrtlz/convertlyze-scripts@COMMIT/analyse/analyse-formular-steps.js"></script>
+ * wettbewerber-vorschlaege.js ist optional und steht davor. Ohne das Script gibt es im Schritt "Wettbewerber" nur das Feld.
  * Das alte Form-Element und analyse-formular.js von der Seite nehmen.
  *
  * Feldnamen: abgeglichen mit dem Webflow-Formular "analyzer" (keyword, landing_page_url, target_audience,
@@ -55,6 +57,7 @@
   var state = { step: 0, url: '', keyword: '', goal: '', audience: '', competitor: '', credits: null, creditsFailed: false, busy: false, error: '' };
   var member = null;
   var root = null;
+  var vorschlaege = null;
 
   // ── Hilfen ─────────────────────────────────────────────────────────────────
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -92,13 +95,22 @@
     var ppu = Math.max(0, (parseInt(d.ppu_credits) || 0) - (parseInt(d.reserved_ppu_credits) || 0));
     return plan + ppu;
   }
+  // Woher der Wettbewerber kommt und wie viele Vorschläge zu sehen waren
+  function wettbewerberMessung() {
+    var c = state.competitor.trim();
+    return {
+      wettbewerber: !c ? 'keine' : vorschlaege && vorschlaege.enthaelt(c) ? 'vorschlag' : 'eigene',
+      vorschlaege: vorschlaege ? vorschlaege.anzahl() : 0
+    };
+  }
   function track(credits, next) {
     var done = false; function go() { if (done) return; done = true; next(); }
     try {
       var planLeft = Math.max(0, (parseFloat(credits.credits_limit) || 0) - (parseFloat(credits.credits_used_current_period) || 0) - (parseFloat(credits.reserved_credits) || 0));
       var lic = String(credits.license_type || '').toLowerCase();
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ event: 'analysis_start', plan: planLeft > 0 ? (lic === 'free' ? 'test' : 'plan') : 'ppu', eventCallback: go, eventTimeout: 1500 });
+      var w = wettbewerberMessung();
+      window.dataLayer.push({ event: 'analysis_start', wettbewerber: w.wettbewerber, vorschlaege: w.vorschlaege, plan: planLeft > 0 ? (lic === 'free' ? 'test' : 'plan') : 'ppu', eventCallback: go, eventTimeout: 1500 });
     } catch (e) {}
     setTimeout(go, 1500);
   }
@@ -171,7 +183,7 @@
     if (state.step === 1) return '<h2>Was soll ein Besucher tun?</h2><p class="cvz-an-sub">Ziel und Zielgruppe bestimmen den Maßstab der Analyse.</p>' +
       field('goal', 'Primäres Conversion-Ziel', goalSelect()) +
       field('audience', 'Hauptzielgruppe (Persona), optional', textInput('audience', 'z. B. Marketing-Leiter in KMUs', state.audience), '<a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:#4fd1c5">Unsicher? Kostenloser ICP- und Persona-Assistent</a>');
-    if (state.step === 2) return '<h2>Wer ist dein wichtigster Wettbewerber?</h2><p class="cvz-an-sub">Für die Differenzierungsanalyse.</p>' +
+    if (state.step === 2) return '<h2>Wer ist dein wichtigster Wettbewerber?</h2><p class="cvz-an-sub">Für die Differenzierungsanalyse.</p><div class="cvz-an-vor" aria-live="polite"></div>' +
       field('competitor', 'Wettbewerber-URL' + (CONFIG.required.competitor ? '' : ', optional'), textInput('competitor', 'https://dein-wichtigster-wettbewerber.de', state.competitor), 'Die Seite des Wettbewerbers wird mit deiner verglichen.');
     return '<h2>Alles bereit?</h2><p class="cvz-an-sub">Die Analyse dauert 8 bis 10 Minuten. Du kannst den Tab schließen.</p><div class="cvz-an-sum">' +
       row('URL', normalizeUrl(state.url)) + row('Thema', state.keyword) + row('Conversion-Ziel', state.goal) + row('Zielgruppe', state.audience) + row('Wettbewerber', normalizeUrl(state.competitor)) + '</div>';
@@ -201,9 +213,25 @@
       '<p class="cvz-an-err" role="alert">' + esc(state.error) + '</p>' +
       '<div class="cvz-an-nav"><button type="button" class="cvz-an-back" data-act="back" style="visibility:' + (state.step === 0 ? 'hidden' : 'visible') + '">← Zurück</button>' +
       '<button type="button" class="cvz-an-primary" data-act="next"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? 'Wird gestartet ...' : last ? 'Analyse starten' : 'Weiter →') + '</button></div></div></div>';
+    zeigeVorschlaege();
   }
 
-  function onInput(e) { var k = e.target && e.target.getAttribute('data-k'); if (!k) return; state[k] = e.target.value; e.target.classList.remove('cvz-an-bad'); saveDraft(); }
+  // ── Wettbewerber-Vorschläge ────────────────────────────────────────────────
+  function sucheVorschlaege() { if (vorschlaege) vorschlaege.suche(normalizeUrl(state.url), state.keyword.trim()); }
+  function zeigeVorschlaege() {
+    var platz = root.querySelector('.cvz-an-vor');
+    if (!platz || !vorschlaege) return;
+    vorschlaege.zeige(platz, state.competitor, function (adresse) {
+      state.competitor = adresse; state.error = ''; saveDraft();
+      var feld = document.getElementById('cvz-an-competitor');
+      if (feld) { feld.value = adresse; feld.classList.remove('cvz-an-bad'); }
+      root.querySelector('.cvz-an-err').textContent = '';
+    });
+    // Nach dem Neuladen der Seite fehlt das Ergebnis, sonst ist es schon da
+    sucheVorschlaege();
+  }
+
+  function onInput(e) { var k = e.target && e.target.getAttribute('data-k'); if (!k) return; state[k] = e.target.value; e.target.classList.remove('cvz-an-bad'); if (k === 'competitor' && vorschlaege) vorschlaege.markiere(state.competitor); saveDraft(); }
   function onClick(e) {
     var act = e.target && e.target.getAttribute && e.target.getAttribute('data-act'); if (!act || state.busy) return;
     if (act === 'reload') { window.location.reload(); return; }
@@ -212,6 +240,8 @@
     if (v.msg) { state.error = v.msg; render(); v.bad.forEach(function (k) { var el = document.getElementById('cvz-an-' + k); if (el) { el.classList.add('cvz-an-bad'); } }); var f = document.getElementById('cvz-an-' + v.bad[0]); if (f) f.focus(); return; }
     state.error = '';
     if (state.step === STEPS.length - 1) { submit(); return; }
+    // Schon hier suchen, damit die Vorschläge beim Schritt "Wettbewerber" meist da sind
+    if (state.step === 0) sucheVorschlaege();
     state.step += 1; saveDraft(); render();
     try { root.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) {}
   }
@@ -222,6 +252,7 @@
     if (!root) { console.warn('[CVZ] Mount #' + CONFIG.mountId + ' fehlt'); return; }
     member = await getMember();
     if (!member.id) { window.location.href = '/login'; return; }
+    if (window.CVZVorschlaege) vorschlaege = window.CVZVorschlaege.erstelle({ apiBase: CONFIG.apiBase, getToken: getToken });
     loadDraft(); render();
     root.addEventListener('input', onInput); root.addEventListener('change', onInput);
     root.addEventListener('click', onClick); root.addEventListener('keydown', onKey);

@@ -37,3 +37,14 @@
 .cvz-an-lock{text-align:center;padding:40px 28px}
 .cvz-an-link{display:inline-flex;min-height:48px;font-size:1rem;align-items:center;justify-content:center;text-decoration:none}
 .cvz-an-lock .cvz-an-hint{margin-top:16px}
+
+.cvz-an-vor:not(:empty){margin:0 0 20px}
+.cvz-an-vor-titel{margin:0 0 8px;font-size:.85rem;font-weight:600}
+.cvz-an-vor-liste{display:grid;gap:8px}
+.cvz-an button.cvz-an-vor-knopf{display:block;width:100%;padding:10px 14px;text-align:left;background:var(--bg);border:1px solid var(--bd);color:var(--text)}
+.cvz-an button.cvz-an-vor-knopf:hover,.cvz-an button.cvz-an-vor-knopf[aria-pressed=true]{border-color:var(--teal)}
+.cvz-an button.cvz-an-vor-knopf[aria-pressed=true]{box-shadow:inset 3px 0 0 var(--teal)}
+.cvz-an button.cvz-an-vor-knopf:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.cvz-an-vor-name,.cvz-an-vor-adresse{display:block;overflow-wrap:anywhere}
+.cvz-an-vor-name{font-size:.95rem;font-weight:600}
+.cvz-an-vor-adresse{margin-top:2px;font-size:.8rem;color:var(--mut)}
