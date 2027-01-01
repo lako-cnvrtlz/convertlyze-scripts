@@ -1,6 +1,8 @@
-/* Pixel-Ecken: Karten, Buttons, Labels und Felder bekommen gestufte Ecken.
+/* Pixel-Ecken: Jede sichtbare Box (Karte, Button, Feld, Label) bekommt gestufte Ecken.
  * Einbindung: Website, Fußbereich, als registriertes Skript. Benötigte Webflow-Elemente: keine.
  * Läuft vorerst nur auf der Testadresse (webflow.io).
+ * Es werden nur die vier Eckquadrate ausgeschnitten. Alles, was über eine Box hinausragt
+ * (Menüs, Hinweise, Marken, Fokusrahmen), bleibt sichtbar.
  */
 (function () {
   'use strict';
@@ -8,288 +10,153 @@
   window._cvzPixelInit = true;
   if (!/\.webflow\.io$/.test(window.location.hostname)) return;
 
-  var KARTEN = [
-    '.analysefunktion-card-paragraph-quelle',
-    '.authorbox',
-    '.beispielanalyse-cta-card',
-    '.blogpost-card',
-    '.blogpost-card-info-autorenbox',
-    '.box-benachrichtigungen-einstellungen',
-    '.box-einstellungen-benachrichtigungen',
-    '.box-einstellungen-benachrichtigungen-hidden',
-    '.box-zahlungsmethoden',
-    '.box-zahlungsmethoden-gross',
-    '.card-2',
-    '.card-3',
-    '.card-analysefunktion-headline',
-    '.card-preise-landingpage',
-    '.card-preise-landingpage-2',
-    '.card_base',
-    '.card_sessions',
-    '.card_text_knowledge_hub',
-    '.card_vergleich',
-    '.citation-box',
-    '.cnvz-dk-mcard',
-    '.cvab-card',
-    '.cvab-card-1',
-    '.cvab-interp-card',
-    '.cvab-mini-card',
-    '.cvab-ui-card',
-    '.cvcs-card',
-    '.cvcs-card-1',
-    '.cvcs-card-1-2',
-    '.cvcs-interp-card',
-    '.cvcs-mini-card',
-    '.cvcta-b-pcard',
-    '.cvcta-r-panel',
-    '.cvcta-t-panel',
-    '.cvf-ab-timebox',
-    '.cvf-kt-card',
-    '.cvf-panel',
-    '.cvf-roi-box',
-    '.cvfag-dcard',
-    '.cvfag-hero-panel',
-    '.cvfag-pcard',
-    '.cvfag-plan',
-    '.cvfag-resell-box',
-    '.cvfag-roi-box',
-    '.cvfag-roi-stat',
-    '.cvfag-scard',
-    '.cvfag-stat-callout',
-    '.cvfag-wl-card',
-    '.cvfpr-card',
-    '.cvmf-card',
-    '.cvmk-adjacent-card',
-    '.cvmk-blog-authorbox',
-    '.cvmk-cluster-card',
-    '.cvmk-final-box',
-    '.cvmk-hero-panel',
-    '.cvmk-hero-tile',
-    '.cvmk-hubcard',
-    '.cvmk-lp-demo-card',
-    '.cvmk-lp-video-card',
-    '.cvmk-note-card',
-    '.cvmk-pcard',
-    '.cvmk-pcard-answer',
-    '.cvmk-plan',
-    '.cvmk-rep-card',
-    '.cvmk-rescard',
-    '.cvmk-roi-box',
-    '.cvmk-scard',
-    '.cvmk-stat-callout',
-    '.cvtp-card',
-    '.cvv-bf-card',
-    '.cvv-r-panel',
-    '.cvv-r-scard',
-    '.cvv-s-card',
-    '.cvv-t-pcard-1',
-    '.cvv-t-pcard-2',
-    '.cvv-t-pcard-3',
-    '.cvv-t-pcard-4',
-    '.cvz-agency-card',
-    '.daten-card-paragraph',
-    '.datenschutz-card',
-    '.docs_end-tile',
-    '.docs_intro-tile',
-    '.empty-state',
-    '.founder-zitat-box',
-    '.founder-zitat-box-landingpage-2',
-    '.free-plan-block',
-    '.h3-2.box-analyse-zahlen',
-    '.h3-2.headline-autorenbox',
-    '.hauptprobleme_box',
-    '.individual-plan-block',
-    '.interpretation-wichtig-box',
-    '.ki-agent-card-beispiel-output-box',
-    '.ki-agent-card-beispiel-output-box-white',
-    '.ki-agent-card-beispiel-output-white',
-    '.kontakt-card',
-    '.kontakt-card-faq',
-    '.kontakt-side-card',
-    '.kontaktformular-box',
-    '.kontaktformular-box-rechts',
-    '.kp-card',
-    '.nachricht-erhalten-box',
-    '.pay-per-use-card',
-    '.preise-card-homepage',
-    '.probleme-card-copy',
-    '.probleme-card_below',
-    '.result-card',
-    '.roadmap-card',
-    '.stat_card',
-    '.stat_icon',
-    '.stats-card',
-    '.zahlen-cards-lp',
-    '.zielgruppe-card'
-  ].join(',');
-  var KLEIN = [
-    '._w-input-1-parent._w-input-1',
-    '.analyseformular-button',
-    '.ankerlink-button-hidden',
-    '.blogpost-card-eyebrow',
-    '.btn',
-    '.btn-2',
-    '.btn-einladung-annehmen',
-    '.btn-outline-1',
-    '.btn-primary-1',
-    '.button',
-    '.button-bg',
-    '.button-einstellungen-infos',
-    '.button-upgrade',
-    '.cnvz-dk-badge',
-    '.cnvz-dk-cta',
-    '.cvab-cta',
-    '.cvab-pv-cta',
-    '.cvab-ui-badge',
-    '.cvab-ui-btn',
-    '.cvab-ui-btn-ghost',
-    '.cvab-ui-chip',
-    '.cvab-ui-chip-on',
-    '.cvab-ui-input',
-    '.cvab-ui-input-on',
-    '.cvab-ui-mockbtn',
-    '.cvck-chip',
-    '.cvck-chip-amber-full',
-    '.cvck-chip-blue-full',
-    '.cvck-chip-green-full',
-    '.cvck-chip-grey-full',
-    '.cvck-chip-red-full',
-    '.cvcs-cta',
-    '.cvcta-b-btn',
-    '.cvcta-b-btn2',
-    '.cvcta-b-input',
-    '.cvcta-btn-ghost',
-    '.cvcta-btn-primary',
-    '.cvcta-c-pillar',
-    '.cvf-badge',
-    '.cvfag-btn',
-    '.cvfag-final-cta',
-    '.cvfag-hp-chip',
-    '.cvfag-hp-wire-cta',
-    '.cvfag-plan-badge',
-    '.cvfag-wl-tag',
-    '.cvfcta',
-    '.cvfcta-btn',
-    '.cvfh-btn-p',
-    '.cvfh-btn-s',
-    '.cvfpr-badge',
-    '.cvfpr-btn',
-    '.cvfpr-btn-pro',
-    '.cvfpr-cta-btn',
-    '.cvgl-field',
-    '.cvh-btn',
-    '.cvh-tag',
-    '.cvmk-btn',
-    '.cvmk-chip',
-    '.cvmk-hp-chip',
-    '.cvmk-hp-wire-cta',
-    '.cvmk-pillar-card',
-    '.cvmk-plan-badge',
-    '.cvmk-vp-chip',
-    '.cvsv-btn',
-    '.cvsv-field',
-    '.cvsv-nav-btn',
-    '.cvtp-btn',
-    '.cvv-a-field',
-    '.cvv-a-pbtn',
-    '.cvv-bf-chip',
-    '.cvv-lp-navbtn',
-    '.cvv-pdf-chip',
-    '.cvv-s-btn',
-    '.cvv-s-select',
-    '.cvx-chip',
-    '.cvz-build-tag',
-    '.cvz-pg-btn',
-    '.eyebrow',
-    '.eyebrow-card-blog',
-    '.eyebrow-card-knowledge-hub',
-    '.eyebrow-feedback',
-    '.eyebrow-invite',
-    '.eyebrow-ohne-hintergrund-left',
-    '.eyebrow-willkommen',
-    '.field',
-    '.form_button',
-    '.form_button-invite',
-    '.form_button-login',
-    '.kategorie-eyebrow',
-    '.kc-btn-ghost',
-    '.kcb-badge',
-    '.kcb-btn',
-    '.ki-agent-button',
-    '.kontakt-button',
-    '.kontakt-button-outline',
-    '.kontakt-button._w-button',
-    '.kontakt-input',
-    '.kontakt-input._w-input',
-    '.kontakt-input._w-input-1',
-    '.kontakt-input._w-select',
-    '.kontakt-textarea',
-    '.kontakt-textarea._w-input',
-    '.kontaktformular-button',
-    '.kp-chip',
-    '.kp-chip-me',
-    '.lp-nav-cta',
-    '.ms-button-2',
-    '.msn-btn-g',
-    '.msn-btn-p',
-    '.msn-pill',
-    '.secondary-cta',
-    '.tag',
-    '.w-button',
-    '.w-input',
-    '.w-select'
-  ].join(',');
+  var AUSSEN = '-999px';
+  var NIE = /^(HTML|BODY|TABLE|THEAD|TBODY|TFOOT|TR|TD|TH|BR|HR|SCRIPT|STYLE|SVG|IFRAME|VIDEO|CANVAS|OPTION)$/;
 
-  function stufen(a, b) {
-    var r = 'calc(100% - ';
-    return 'polygon(0 ' + b + 'px,' + a + 'px ' + b + 'px,' + a + 'px ' + a + 'px,' + b + 'px ' + a + 'px,' + b + 'px 0,' +
-      r + b + 'px) 0,' + r + b + 'px) ' + a + 'px,' + r + a + 'px) ' + a + 'px,' + r + a + 'px) ' + b + 'px,100% ' + b + 'px,' +
-      '100% ' + r + b + 'px),' + r + a + 'px) ' + r + b + 'px),' + r + a + 'px) ' + r + a + 'px),' + r + b + 'px) ' + r + a + 'px),' +
-      r + b + 'px) 100%,' + b + 'px 100%,' + b + 'px ' + r + a + 'px),' + a + 'px ' + r + a + 'px),' + a + 'px ' + r + b + 'px),0 ' + r + b + 'px))';
+  function weg(x) { return x ? 'calc(100% - ' + x + 'px)' : '100%'; }
+
+  /* Fläche weit um die Box herum, mit vier Löchern an den Ecken. */
+  function form(loch) {
+    var start = AUSSEN + ' ' + AUSSEN;
+    var weit = 'calc(100% + 999px)';
+    var punkte = [start, weit + ' ' + AUSSEN, weit + ' ' + weit, AUSSEN + ' ' + weit, start];
+    [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(function (ecke) {
+      var teil = loch.map(function (p) {
+        /* Punkte auf der Außenkante 1px nach außen, sonst bleibt eine feine Linie stehen. */
+        var x = p[0] ? (ecke[0] ? weg(p[0]) : p[0] + 'px') : (ecke[0] ? 'calc(100% + 1px)' : '-1px');
+        var y = p[1] ? (ecke[1] ? weg(p[1]) : p[1] + 'px') : (ecke[1] ? 'calc(100% + 1px)' : '-1px');
+        return x + ' ' + y;
+      });
+      punkte = punkte.concat(teil, [teil[0], start]);
+    });
+    return 'polygon(evenodd,' + punkte.join(',') + ')';
   }
-  var css = '[data-pix="gross"]{clip-path:' + stufen(4, 12) + ';border-color:transparent!important;border-radius:0!important}' +
-    '[data-pix="klein"]{clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));border-radius:0!important}' +
-    '[data-pix]:focus-visible,[data-pix="klein"]:focus{clip-path:none}';
+
+  /* Rahmenstücke entlang der Stufen, damit ein Rahmen an den Ecken nicht unterbrochen ist. */
+  function rahmen(stuecke) {
+    var bilder = [], lagen = [], groessen = [];
+    ['left top', 'right top', 'right bottom', 'left bottom'].forEach(function (ecke) {
+      var s = ecke.split(' ');
+      stuecke.forEach(function (t) {
+        bilder.push('linear-gradient(var(--pix-c),var(--pix-c))');
+        lagen.push(s[0] + ' ' + t[0] + 'px ' + s[1] + ' ' + t[1] + 'px');
+        groessen.push(t[2] + ' ' + t[3]);
+      });
+    });
+    return 'background-image:' + bilder.join(',') + '!important;background-position:' + lagen.join(',') +
+      '!important;background-size:' + groessen.join(',') + '!important;background-repeat:no-repeat!important;' +
+      'background-origin:border-box!important';
+  }
+
+  var w = 'var(--pix-w)';
+  var css =
+    '*:not([type="radio"]){border-radius:0!important}' +
+    '[data-pix="gross"]{clip-path:' + form([[0, 0], [12, 0], [12, 4], [4, 4], [4, 12], [0, 12]]) + '}' +
+    '[data-pix="klein"]{clip-path:' + form([[0, 0], [3, 0], [3, 3], [0, 3]]) + '}' +
+    '[data-pix="gross"][data-pix-rand]{' + rahmen([
+      [12, 0, w, '4px'], [4, 4, 'calc(8px + ' + w + ')', w], [4, 4, w, 'calc(8px + ' + w + ')'], [0, 12, 'calc(4px + ' + w + ')', w]
+    ]) + '}' +
+    '[data-pix="klein"][data-pix-rand]{' + rahmen([[3, 0, w, '3px'], [0, 3, 'calc(3px + ' + w + ')', w]]) + '}';
   var style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
 
-  /* Beschneiden würde alles abschneiden, was über den Rand ragt (Hinweise, Marken). Solche Elemente bleiben wie sie sind. */
-  function ragtHeraus(el) {
-    if (el.querySelector('.w-dropdown,[role="tooltip"],[class*="tooltip"],[class*="-tip"]')) return true;
-    var a = el.getBoundingClientRect();
-    return Array.prototype.some.call(el.querySelectorAll('*'), function (k) {
-      var b = k.getBoundingClientRect();
-      if (!b.width || !b.height) return false;
-      if (b.top >= a.top - 2 && b.left >= a.left - 2 && b.right <= a.right + 2 && b.bottom <= a.bottom + 2) return false;
-      return getComputedStyle(k).position === 'absolute';
+  function sichtbareFarbe(farbe) {
+    return farbe !== 'transparent' && !/^rgba\(.*, 0\)$/.test(farbe);
+  }
+
+  function hintergrundDahinter(el) {
+    for (var p = el.parentElement; p; p = p.parentElement) {
+      var farbe = getComputedStyle(p).backgroundColor;
+      if (sichtbareFarbe(farbe)) return farbe;
+    }
+    return '';
+  }
+
+  /* Entscheidet nur nach dem Aussehen, nicht nach Klassennamen. */
+  function pruefen(el) {
+    if (NIE.test(el.tagName.toUpperCase()) || el.ownerSVGElement) return null;
+    if (el.type === 'radio' || el.type === 'checkbox' || el.type === 'range') return null;
+    var breite = el.offsetWidth, hoehe = el.offsetHeight;
+    if (breite < 24 || hoehe < 18) return null;
+    if (breite >= document.documentElement.clientWidth - 2) return null;
+    var s = getComputedStyle(el);
+    if (s.display === 'inline' || s.clipPath !== 'none') return null;
+    var dicke = [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat);
+    var umrandet = dicke.every(function (d) { return d > 0; }) && sichtbareFarbe(s.borderTopColor);
+    var flaeche = (sichtbareFarbe(s.backgroundColor) && s.backgroundColor !== hintergrundDahinter(el)) ||
+      s.backgroundImage.indexOf('gradient') > -1;
+    var bild = el.tagName === 'IMG' && breite >= 200;
+    if (!umrandet && !flaeche && !bild) return null;
+    return {
+      art: hoehe >= 90 && breite >= 160 ? 'gross' : 'klein',
+      rand: umrandet && s.backgroundImage === 'none' ? [s.borderTopColor, dicke[0] + 'px'] : null
+    };
+  }
+
+  function setzen(el, name, wert) {
+    if (el.style.getPropertyValue(name) !== wert) el.style.setProperty(name, wert);
+  }
+
+  function anwenden(wurzeln) {
+    var alle = new Set();
+    wurzeln.forEach(function (wurzel) {
+      if (!wurzel.isConnected) return;
+      alle.add(wurzel);
+      wurzel.querySelectorAll('*').forEach(function (el) { alle.add(el); });
+    });
+    /* Erst alles zurücksetzen, dann messen, dann setzen: so wird das ursprüngliche Aussehen bewertet. */
+    alle.forEach(function (el) {
+      el.removeAttribute('data-pix');
+      el.removeAttribute('data-pix-rand');
+    });
+    var ergebnisse = [];
+    alle.forEach(function (el) {
+      var e = pruefen(el);
+      if (e) ergebnisse.push([el, e]);
+    });
+    ergebnisse.forEach(function (paar) {
+      var el = paar[0], e = paar[1];
+      el.setAttribute('data-pix', e.art);
+      if (!e.rand) return;
+      el.setAttribute('data-pix-rand', '');
+      setzen(el, '--pix-c', e.rand[0]);
+      setzen(el, '--pix-w', e.rand[1]);
     });
   }
 
-  function gefuellt(s) {
-    return s.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor);
+  var offen = new Set(), geplant;
+  function planen(el) {
+    offen.add(el);
+    if (geplant) return;
+    geplant = setTimeout(function () {
+      var wurzeln = Array.from(offen);
+      offen.clear();
+      geplant = 0;
+      anwenden(wurzeln);
+    }, 120);
   }
 
-  function anwenden() {
-    document.querySelectorAll(KARTEN + ',' + KLEIN).forEach(function (el) {
-      if (el.hasAttribute('data-pix') || el.closest('.cvck,#CybotCookiebotDialog')) return;
-      if (!el.offsetWidth || ragtHeraus(el)) return;
-      var s = getComputedStyle(el);
-      /* Ein kräftiger Rahmen hebt etwas hervor und bleibt deshalb stehen. */
-      var gross = el.matches(KARTEN) && !el.matches(KLEIN) && gefuellt(s) && parseFloat(s.borderTopWidth) < 2 && el.offsetHeight > 60;
-      el.setAttribute('data-pix', gross ? 'gross' : 'klein');
-    });
+  function ohneBewegung(stil) {
+    return (stil || '').replace(/(--pix-[cw]|transform|opacity|transition[a-z-]*|will-change)\s*:[^;]*;?/g, '').trim();
   }
 
-  var geplant;
-  function planen() {
-    clearTimeout(geplant);
-    geplant = setTimeout(anwenden, 150);
-  }
   function start() {
-    anwenden();
-    new MutationObserver(planen).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    window.addEventListener('load', planen);
+    anwenden([document.body]);
+    new MutationObserver(function (liste) {
+      liste.forEach(function (m) {
+        if (m.target.nodeType !== 1) return;
+        /* Eigene Rahmenwerte und reine Bewegungen ändern nichts daran, was eine Box ist. */
+        if (m.attributeName === 'style' && ohneBewegung(m.oldValue) === ohneBewegung(m.target.getAttribute('style'))) return;
+        planen(m.target);
+      });
+    }).observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeOldValue: true,
+      attributeFilter: ['class', 'style', 'open', 'hidden']
+    });
+    var neu = function () { planen(document.body); };
+    window.addEventListener('load', neu);
+    window.addEventListener('resize', neu);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
