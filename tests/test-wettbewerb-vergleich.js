@@ -22,7 +22,7 @@ const VERGLEICH = {
   nicht_gelesen: [],
   zeilen: [
     { schluessel: 'versprechen', label: 'Versprechen', zellen: [zelle('Schnelle Rechnungen', 'Rechnungen in zwei Minuten'), zelle('Rechnungen in Minuten', 'In Minuten fertig'), null] },
-    { schluessel: 'preis', label: 'Preis und Abrechnung', zellen: [null, zelle('Ab 29 € im Monat', 'Ab 29 € im Monat'), null] },
+    { schluessel: 'preis', label: 'Preis und Abrechnung', zellen: [null, zelle('Ab 29 € im Monat', 'Ab 29 € im Monat'), 'unbelegt'] },
   ],
   schluesse: [
     { art: 'niemand', zeile: 'datenstandort', text: 'Zum Datenstandort steht nirgends etwas.', vorschlag: 'Wenn du dazu etwas sagen kannst, zeig es.' },
@@ -67,6 +67,7 @@ const HOST = '.section-deep-dive-differenzierung .cvz-cards';
   const zellen = [...d.querySelectorAll('.cvz-vgl tbody tr')].map((tr) => [...tr.children].map(text));
   check('Zeilen und Spalten stimmen', zellen.length === 2 && zellen[0].length === 4 && /^Versprechen/.test(zellen[0][0]) && /Schnelle Rechnungen/.test(zellen[0][1]), JSON.stringify(zellen));
   check('AK-3: fehlende Angaben heißen "Auf der Seite nicht gefunden"', /Auf der Seite nicht gefunden/.test(zellen[1][1]) && /Auf der Seite nicht gefunden/.test(zellen[0][3]) && !/\bNein\b|bietet nicht/.test(text(karte)));
+  check('AK-2: eine unsichere Aussage heißt nicht "nicht gefunden"', /Nicht eindeutig erkannt/.test(zellen[1][3]) && !/nicht gefunden/.test(zellen[1][3]), zellen[1][3]);
   check('Textstelle je Zelle einsehbar', d.querySelectorAll('.cvz-vgl td details').length === 3 && /In Minuten fertig/.test(zellen[0][2]));
   check('Am Smartphone kennt jede Zelle ihre Spalte', [...d.querySelectorAll('.cvz-vgl td')].every((td) => td.getAttribute('data-seite')));
   const kopf = [...d.querySelectorAll('.cvz-vgl thead th')].map(text);
