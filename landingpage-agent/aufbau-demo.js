@@ -30,6 +30,9 @@
     '.cvad-label{display:block;font-size:12px;color:#A9C9C4;margin-bottom:4px}',
     '.cvad-wide{grid-column:1/-1}',
     '.cvad-note{margin-top:16px;font-size:14px;color:#B7CAC6}',
+    '.cvad-chat{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}',
+    '.cvad-msg{max-width:85%;background:#0B1F22;border:1px solid #35565C;padding:10px 12px;font-size:14px}',
+    '.cvad-msg.me{align-self:flex-end;border-color:#A9C9C4}',
     '.cvad-page{background:#EDF3F1;color:#0B1F22;padding:22px}',
     '.cvad-page strong{display:block;font-size:21px;line-height:1.25;margin-bottom:8px}',
     '.cvad-page p{color:#0B1F22;font-size:14px}',
@@ -85,12 +88,15 @@
     {
       tab: '4 · Fertige Seite',
       title: 'Vorschau',
-      body: '<div class="cvad-page"><strong>Belege erfassen, ohne abzutippen</strong>' +
-        '<p>Für Buchhaltung und Verwaltung, die Dokumente bearbeiten statt abtippen wollen.</p>' +
+      body: '<div class="cvad-chat">' +
+        '<div class="cvad-msg"><span class="cvad-label">Assistent fragt nach</span>Welches Kundenergebnis kannst du belegen?</div>' +
+        '<div class="cvad-msg me"><span class="cvad-label">Du</span>Ein Kunde prüft Rechnungen jetzt in 2 statt 9 Tagen.</div></div>' +
+        '<div class="cvad-page"><strong>Belege erfassen, ohne abzutippen</strong>' +
+        '<p>Für Buchhaltung und Verwaltung, die Dokumente bearbeiten statt abtippen wollen. Rechnungen geprüft in 2 statt 9 Tagen.</p>' +
         '<span class="cvad-cta">Kostenlos testen</span>' +
-        '<div class="cvad-gap">Offener Punkt: Welches Kundenergebnis kannst du belegen?</div></div>' +
+        '<div class="cvad-gap">Offener Punkt: Wer entscheidet neben der Buchhaltung mit?</div></div>' +
         '<div class="cvad-actions"><span>Als HTML herunterladen</span><span>Als PDF</span></div>',
-      note: 'Du siehst auch, was noch fehlt.'
+      note: 'Der Assistent fragt, was fehlt, und baut deine Antwort ein.'
     }
   ];
 
