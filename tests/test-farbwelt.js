@@ -9,7 +9,7 @@ const ALT = /(#|%23)(4fd1c5|38b2ac|38b2a8|0d1117|161b22|161b27|1a2133|141b24)\b|
 const SCORES = { 8: '#5FBF95', 6: '#A8D08D', 4: '#E8CB6A' };
 const PETROL = '#0B1F22';
 const KARTE = '#17343A';
-const TEXTFARBEN = { Nebelweiß: '#EDF3F1', Salbei: '#A9C9C4', 'Salbei gedämpft': '#8FAFAB', Rot: '#F47C88', Gelb: '#E8CB6A', Grün: '#5FBF95' };
+const TEXTFARBEN = { Nebelweiß: '#EDF3F1', Salbei: '#A9C9C4', 'Salbei gedämpft': '#8FAFAB', Nebentext: '#B7CAC6', Rot: '#F47C88', Gelb: '#E8CB6A', Grün: '#5FBF95' };
 
 let fehler = 0;
 function check(name, ok, info) {

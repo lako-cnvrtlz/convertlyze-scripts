@@ -40,7 +40,7 @@
         '--cvz-bg:#0B1F22;--cvz-surface:rgba(255,255,255,.04);',
         '--cvz-surface-hover:rgba(255,255,255,.07);',
         '--cvz-border:rgba(255,255,255,.08);--cvz-border-strong:rgba(255,255,255,.16);',
-        '--cvz-text:#EDF3F1;--cvz-muted:#8FAFAB;--cvz-heading:#EDF3F1;',
+        '--cvz-text:#EDF3F1;--cvz-muted:#B7CAC6;--cvz-heading:#EDF3F1;',
         '--cvz-teal:#A9C9C4;--cvz-teal-hover:#8FB5AF;',
         '--cvz-red:#F47C88;--cvz-amber:#E8CB6A;--cvz-blue:#7FB0F8;',
         'background:var(--cvz-bg);color:var(--cvz-text);',
@@ -362,7 +362,7 @@
       '.cvz-cs-anchor-sentinel{width:100%;height:1px;pointer-events:none;visibility:hidden;}',
       '.cvz-cs-anchor-inner{display:flex;align-items:center;gap:0;width:100%;padding:0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}',
       '.cvz-cs-anchor-inner::-webkit-scrollbar{display:none;}',
-      '.cvz-cs-anchor-nav a{display:inline-flex;align-items:center;flex-shrink:0;padding:13px 18px;font-family:"Geist","DM Sans",sans-serif;font-size:13px;font-weight:500;color:#8FAFAB;text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:color .15s ease,border-color .15s ease;position:relative;}',
+      '.cvz-cs-anchor-nav a{display:inline-flex;align-items:center;flex-shrink:0;padding:13px 18px;font-family:"Geist","DM Sans",sans-serif;font-size:13px;font-weight:500;color:#B7CAC6;text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:color .15s ease,border-color .15s ease;position:relative;}',
       '.cvz-cs-anchor-nav a:hover{color:#EDF3F1;border-bottom-color:rgba(169,201,196,.4);}',
       /* Anders als im LP-Report: aktiver Abschnitt sichtbar in Teal (dort ist "aktiv" gleich grau wie "inaktiv"). */
       '.cvz-cs-anchor-nav a.cvz-cs-nav-active{color:#A9C9C4;border-bottom-color:#A9C9C4;}',
@@ -371,7 +371,7 @@
       '@media(max-width:600px){.cvz-cs-anchor-nav a{font-size:12px;padding:12px 14px;}}',
       '.cvz-cs-anchor-select{display:none;}',
       '@media(max-width:600px){.cvz-cs-anchor-inner{display:none !important;}.cvz-cs-anchor-select{display:block;box-sizing:border-box;width:100% !important;max-width:100%;margin:8px 0;padding:10px 12px;background:#17343A;color:#EDF3F1;border:1px solid rgba(255,255,255,.18);font-size:14px;-webkit-appearance:none;appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}}',
-      '.cvz-cs-group-label{margin:28px 0 -8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8FAFAB;font-weight:600;}',
+      '.cvz-cs-group-label{margin:28px 0 -8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#B7CAC6;font-weight:600;}',
       '.cvz-cs-group-fold{margin:24px 0 0;border:1px solid var(--cvz-border);background:var(--cvz-surface);}',
       '.cvz-cs-group-fold>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 16px;font-weight:600;color:var(--cvz-heading);}','.cvz-cs-group-fold>summary::-webkit-details-marker{display:none;}','.cvz-cs-group-fold>summary::before{content:"\\25B8";flex-shrink:0;color:var(--cvz-teal);font-size:14px;}','.cvz-cs-group-fold[open]>summary::before{content:"\\25BE";}',
       '.cvz-cs-group-fold>.cvz-cs-report-section{padding:0 16px 8px;}',
@@ -7775,7 +7775,7 @@
   // die Tippfläche größer (der Knopf selbst bleibt 16 px).
   var TIP_STYLES = [
     '#cvz-content-strategy-agent .cvz-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:5px;flex-shrink:0;line-height:1;text-transform:none;letter-spacing:normal;font-weight:400;}',
-    '#cvz-content-strategy-agent .cvz-tip-btn{position:relative;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border:1px solid var(--cvz-border,#35565C);background:var(--cvz-navy-raised,#17343A);color:var(--cvz-text-muted,#8FAFAB);font:700 11px/1 "Geist",sans-serif;font-style:normal;text-align:center;cursor:pointer;user-select:none;}',
+    '#cvz-content-strategy-agent .cvz-tip-btn{position:relative;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border:1px solid var(--cvz-border,#35565C);background:var(--cvz-navy-raised,#17343A);color:var(--cvz-text-muted,#B7CAC6);font:700 11px/1 "Geist",sans-serif;font-style:normal;text-align:center;cursor:pointer;user-select:none;}',
     // Rund trotz der globalen Regel "alles eckig" (siehe oben, * {border-radius:0 !important}): eigenes !important mit höherer Spezifität.
     '#cvz-content-strategy-agent .cvz-tip-btn{border-radius:50% !important;}',
     '#cvz-content-strategy-agent .cvz-tip-btn:focus{outline:1px solid var(--cvz-teal,#A9C9C4);outline-offset:1px;}',

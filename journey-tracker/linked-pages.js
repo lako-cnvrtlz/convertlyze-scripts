@@ -47,7 +47,7 @@
     return node;
   }
 
-  var MUTED = 'color:var(--cvz-text-muted,#8FAFAB);';
+  var MUTED = 'color:var(--cvz-text-muted,#B7CAC6);';
 
   function answersText(n, total) { return 'in ' + n + ' von ' + total + (total === 1 ? ' Antwort' : ' Antworten'); }
   function daysText(n, total) { return 'an ' + n + ' von ' + total + (total === 1 ? ' Messtag' : ' Messtagen'); }

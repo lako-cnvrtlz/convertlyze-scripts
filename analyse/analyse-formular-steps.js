@@ -182,7 +182,7 @@
     GOALS.forEach(function (g) { o += '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (x) { return '<option value="' + esc(x) + '"' + (state.goal === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</optgroup>'; });
     return '<select id="cvz-an-goal" data-k="goal">' + o + '</select>';
   }
-  function row(k, v) { return '<div class="cvz-an-row"><div class="cvz-an-k">' + k + '</div><div class="cvz-an-v">' + (v ? esc(v) : '<span style="color:#8FAFAB">nicht angegeben</span>') + '</div></div>'; }
+  function row(k, v) { return '<div class="cvz-an-row"><div class="cvz-an-k">' + k + '</div><div class="cvz-an-v">' + (v ? esc(v) : '<span style="color:#B7CAC6">nicht angegeben</span>') + '</div></div>'; }
 
   function body() {
     if (state.step === 0) return '<h2>Welche Seite soll geprüft werden?</h2><p class="cvz-an-sub">Öffentlich erreichbare Seiten, keine Installation nötig.</p>' +

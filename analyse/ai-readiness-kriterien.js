@@ -37,7 +37,7 @@
     '.cvz-arc-value{color:#A9C9C4;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '.cvz-arc-reason{margin:4px 0 0;color:#B9CDC9;font-size:14px;overflow-wrap:anywhere}' +
     '.cvz-arc-cap{margin:0 0 8px;padding:8px 12px;border-left:3px solid #E8CB6A;background:rgba(232,203,106,.06);color:#EDF3F1}' +
-    '.cvz-arc-explain{margin:12px 0 0;font-size:13px;color:#8FAFAB}';
+    '.cvz-arc-explain{margin:12px 0 0;font-size:13px;color:#B7CAC6}';
 
   // ── Hilfen ─────────────────────────────────────────────────────────────────
   // Alle Texte gehen über textContent in die Seite, nie über innerHTML.

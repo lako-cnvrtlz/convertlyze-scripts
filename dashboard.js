@@ -656,7 +656,7 @@
 
     var xBtn = document.createElement('button');
     xBtn.textContent = '✕';
-    xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#8FAFAB;font-size:16px;cursor:pointer;line-height:1;padding:0';
+    xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#B7CAC6;font-size:16px;cursor:pointer;line-height:1;padding:0';
     xBtn.onclick = function () { overlay.remove(); };
 
     var emoji = document.createElement('div');
@@ -668,7 +668,7 @@
     h.style.cssText = 'margin:0 0 12px;font-size:22px;color:#A9C9C4;font-weight:700';
 
     var p1 = document.createElement('p');
-    p1.style.cssText = 'margin:0 0 8px;color:#8FAFAB;font-size:15px';
+    p1.style.cssText = 'margin:0 0 8px;color:#B7CAC6;font-size:15px';
     var strong = document.createElement('strong');
     strong.textContent = planName + '-Plan';
     strong.style.color = '#EDF3F1';
@@ -678,7 +678,7 @@
 
     var p2 = document.createElement('p');
     p2.textContent = 'Dein Konto ist jetzt aktiv – analysiere deine erste Landingpage.';
-    p2.style.cssText = 'margin:0 0 28px;color:#8FAFAB;font-size:14px';
+    p2.style.cssText = 'margin:0 0 28px;color:#B7CAC6;font-size:14px';
 
     var ctaBtn = document.createElement('button');
     ctaBtn.textContent = 'Erste Analyse starten';
@@ -708,7 +708,7 @@
       '@keyframes cvz-pulse{0%,100%{opacity:1}50%{opacity:0.55}}' +
       '#cvz-dashboard-app{' +
         '--cvz-bg:#0B1F22;--cvz-card:#17343A;--cvz-border:#35565C;--cvz-row-border:#35565C;' +
-        '--cvz-teal:#A9C9C4;--cvz-teal-dim:rgba(169,201,196,0.12);--cvz-muted:#8FAFAB;--cvz-text:#EDF3F1;' +
+        '--cvz-teal:#A9C9C4;--cvz-teal-dim:rgba(169,201,196,0.12);--cvz-muted:#B7CAC6;--cvz-text:#EDF3F1;' +
         'font-family:Geist,ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif;width:100%;box-sizing:border-box;' +
       '}' +
       '#cvz-dashboard-app *{box-sizing:border-box;}' +
@@ -839,7 +839,7 @@
       '.cvz-nc-box{background:#17343A;border:1px solid #35565C;border-radius:0;padding:32px;max-width:460px;width:100%;' +
         'text-align:center;font-family:Geist,ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif;box-sizing:border-box;}' +
       '.cvz-nc-title{margin:0 0 12px;font-size:20px;font-weight:700;color:#EDF3F1;}' +
-      '.cvz-nc-text{margin:0 0 24px;font-size:14px;line-height:1.6;color:#8FAFAB;}' +
+      '.cvz-nc-text{margin:0 0 24px;font-size:14px;line-height:1.6;color:#B7CAC6;}' +
       '.cvz-nc-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}' +
       '.cvz-nc-btn{font-family:inherit;font-size:14px;font-weight:600;padding:12px 22px;border-radius:0;cursor:pointer;' +
         'text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;}' +
@@ -1641,7 +1641,7 @@
         'display:inline-flex;align-items:center;justify-content:center;' +
         'min-width:44px;padding:8px 14px;border-radius:0;' +
         'font-weight:700;font-size:13px;line-height:1;' +
-        'background:#35565C;color:#8FAFAB;';
+        'background:#35565C;color:#B7CAC6;';
     }
     return badge;
   }

@@ -258,7 +258,7 @@
         display:inline-flex;align-items:center;flex-shrink:0;
         padding:14px 22px;
         font-family:'Geist','DM Sans',sans-serif;font-size:13px;font-weight:500;
-        color:#8FAFAB;text-decoration:none;white-space:nowrap;
+        color:#B7CAC6;text-decoration:none;white-space:nowrap;
         border-bottom:2px solid transparent;
         transition:color .15s ease,border-color .15s ease;
         position:relative;
@@ -312,13 +312,13 @@
       .cvz-card-body ul,.cvz-card-body ol{padding-left:18px;margin:0}
       .cvz-card-body li{margin-bottom:6px}
       .cvz-card-body strong{color:#EDF3F1}
-      .cvz-card-summary    .cvz-card-label{color:#8FAFAB}
+      .cvz-card-summary    .cvz-card-label{color:#B7CAC6}
       .cvz-card-summary    .cvz-card-label-dot{background:#8FAFAB}
       .cvz-card-staerken   .cvz-card-label{color:#5FBF95}
       .cvz-card-staerken   .cvz-card-label-dot{background:#5FBF95}
       .cvz-card-schwaechen .cvz-card-label{color:#F47C88}
       .cvz-card-schwaechen .cvz-card-label-dot{background:#F47C88}
-      .cvz-card-empfehlungen .cvz-card-label{color:#8FAFAB}
+      .cvz-card-empfehlungen .cvz-card-label{color:#B7CAC6}
       .cvz-card-empfehlungen .cvz-card-label-dot{background:#8FAFAB}
 
       /* Executive Summary: Score Panel */
@@ -333,12 +333,12 @@
         display:flex;flex-direction:column;align-items:center;justify-content:center;
       }
       .cvz-ring-n{font-size:30px;font-weight:700;line-height:1;}
-      .cvz-ring-d{font-size:11px;color:#8FAFAB;margin-top:2px;}
-      .cvz-ring-l{font-size:10px;color:#8FAFAB;margin-top:8px;letter-spacing:.08em;text-transform:uppercase;}
+      .cvz-ring-d{font-size:11px;color:#B7CAC6;margin-top:2px;}
+      .cvz-ring-l{font-size:10px;color:#B7CAC6;margin-top:8px;letter-spacing:.08em;text-transform:uppercase;}
       .cvz-bars{flex:1;min-width:200px;}
       .cvz-br{display:flex;align-items:center;gap:8px;margin-bottom:7px;cursor:default;}
       .cvz-br:last-child{margin-bottom:0}
-      .cvz-bl{font-size:13px;color:#8FAFAB;width:100px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s;}
+      .cvz-bl{font-size:13px;color:#B7CAC6;width:100px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s;}
       .cvz-br:hover .cvz-bl{color:#EDF3F1}
       .cvz-bt{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:0;overflow:hidden;}
       .cvz-bf{height:100%;border-radius:0;width:0;background:#A9C9C4;opacity:.75;
@@ -356,13 +356,13 @@
       }
       .cvz-bars-divider-t{
         font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
-        color:#8FAFAB;white-space:nowrap;
+        color:#B7CAC6;white-space:nowrap;
       }
-      .cvz-br-extra .cvz-bl{color:#8FAFAB;}
+      .cvz-br-extra .cvz-bl{color:#B7CAC6;}
       .cvz-br-extra:hover .cvz-bl{color:#B9CDC9;}
       .cvz-br-extra .cvz-bf{background:#8FAFAB;opacity:.55;}
       .cvz-br-extra:hover .cvz-bf{opacity:.8;}
-      .cvz-br-extra .cvz-bv{color:#8FAFAB;}
+      .cvz-br-extra .cvz-bv{color:#B7CAC6;}
       @media(max-width:768px){
         .cvz-bars-divider-t{font-size:8px;letter-spacing:.06em;}
       }
@@ -379,7 +379,7 @@
       .cvz-badge-h{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
       .cvz-badge-dot{width:6px;height:6px;border-radius:50%;background:#A9C9C4;flex-shrink:0;}
       .cvz-badge-t{font-size:11px;font-weight:600;color:#A9C9C4;letter-spacing:.05em;text-transform:uppercase;}
-      .cvz-badge-tx{font-size:14px;color:#8FAFAB;line-height:1.55;}
+      .cvz-badge-tx{font-size:14px;color:#B7CAC6;line-height:1.55;}
 
       /* Sektions-Überschriften */
       .cvz-heading-wrap{max-width:1200px;margin:0 auto;padding:40px 24px 24px;text-align:center;}
@@ -418,7 +418,7 @@
         justify-content: unset !important;
         gap: unset !important;
       }
-      .cvz-heading-sub{font-size:14px;color:#8FAFAB;line-height:1.6;max-width:640px;margin:8px auto 0;}
+      .cvz-heading-sub{font-size:14px;color:#B7CAC6;line-height:1.6;max-width:640px;margin:8px auto 0;}
 
       /* Info Grid (Hero Block) */
       .cvz-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
@@ -428,7 +428,7 @@
         border:1px solid rgba(255,255,255,.07)!important;
         color:#EDF3F1!important;
       }
-      .cvz-info-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8FAFAB!important;}
+      .cvz-info-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#B7CAC6!important;}
       .cvz-info-value{font-size:14px;color:#B9CDC9!important;line-height:1.5;word-break:normal;overflow-wrap:anywhere;}
       .cvz-info-row{
         padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);
@@ -474,7 +474,7 @@
       .cvz-click-hint.cvz-click-hint-visible{opacity:1;transform:translateY(0);}
       .cvz-agent-hint{
         max-width:1200px;margin:0 auto;padding:0 24px 12px;text-align:center;
-        font-size:12px;color:#8FAFAB;line-height:1.6;font-family:'Geist','DM Sans',sans-serif;
+        font-size:12px;color:#B7CAC6;line-height:1.6;font-family:'Geist','DM Sans',sans-serif;
       }
       @media(max-width:480px){
         .cvz-ki-btn-wrap{flex-direction:column;}
@@ -496,17 +496,17 @@
       .cvz-rm-sofort    .cvz-rm-head{color:#F47C88;background:rgba(244,124,136,.06);}
       .cvz-rm-naechstes .cvz-rm-head{color:#E8CB6A;background:rgba(232,203,106,.06);}
       .cvz-rm-quickwins .cvz-rm-head{color:#10b981;background:rgba(16,185,129,.06);}
-      .cvz-rm-spaeter   .cvz-rm-head{color:#8FAFAB;background:rgba(143,175,171,.06);}
+      .cvz-rm-spaeter   .cvz-rm-head{color:#B7CAC6;background:rgba(143,175,171,.06);}
       .cvz-rm-item{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.05);}
       .cvz-rm-item:last-child{border-bottom:none;}
       .cvz-rm-item-cat{
         font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
-        color:#8FAFAB;margin-bottom:4px;
+        color:#B7CAC6;margin-bottom:4px;
       }
       .cvz-rm-item-title{font-size:14px;font-weight:600;color:#EDF3F1;line-height:1.5;font-family:'Syne',sans-serif;}
       .cvz-rm-rea{font-size:13px;color:#B9CDC9;line-height:1.6;margin-top:6px;}
       .cvz-rm-meta{
-      font-size:11px;font-weight:600;color:#8FAFAB;
+      font-size:11px;font-weight:600;color:#B7CAC6;
       margin-top:4px;letter-spacing:.02em;
       }
       .cvz-prio{display:flex;flex-direction:column;gap:14px;}
@@ -518,7 +518,7 @@
       .cvz-pr-item .cvz-pr-badge{color:#B9CDC9;}
       .cvz-pr-problem{font-size:14px;font-weight:600;color:#EDF3F1;line-height:1.5;}
       .cvz-pr-loesung{font-size:13px;color:#B9CDC9;line-height:1.6;margin-top:6px;}
-      .cvz-pr-aufwand{color:#8FAFAB;font-weight:600;}
+      .cvz-pr-aufwand{color:#B7CAC6;font-weight:600;}
       .cvz-pr-loesung-label{
         display:inline-block;margin-right:6px;font-size:10px;font-weight:700;
         letter-spacing:.1em;text-transform:uppercase;color:#A9C9C4;
@@ -527,10 +527,10 @@
       /* === NEU: Cross-Reference-Verweis und Cross-Category-Badge === */
       .cvz-pr-crossref{
         display:flex;align-items:center;gap:8px;
-        padding:10px 14px;font-size:13px;color:#8FAFAB;
+        padding:10px 14px;font-size:13px;color:#B7CAC6;
         background:rgba(255,255,255,.02);border-radius:0;
       }
-      .cvz-pr-crossref-icon{color:#8FAFAB;flex-shrink:0;}
+      .cvz-pr-crossref-icon{color:#B7CAC6;flex-shrink:0;}
       .cvz-pr-crossbadge{
         display:inline-block;margin-left:8px;
         font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:none;
@@ -560,7 +560,7 @@
       /* KI-Disclaimer */
       .cvz-ki-disclaimer{
         max-width:1200px;margin:0 auto;padding:20px 24px 40px;
-        color:#8FAFAB;font-size:12px;line-height:1.6;text-align:center;
+        color:#B7CAC6;font-size:12px;line-height:1.6;text-align:center;
         border-top:1px solid rgba(255,255,255,.06);
       }
       @media(max-width:768px){
@@ -601,7 +601,7 @@
       }
       .cvz-acc[open] .cvz-acc-teaser{display:none;}
       .cvz-acc-head .cvz-cat-name{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;}
-      .cvz-acc-meta{flex:1 1 auto;min-width:0;font-size:12px;color:#8FAFAB;}
+      .cvz-acc-meta{flex:1 1 auto;min-width:0;font-size:12px;color:#B7CAC6;}
       .cvz-acc-head .cvz-cat-score{margin-left:auto;flex-shrink:0;}
       .cvz-acc-body{padding:20px;}
       .cvz-acc-body .cvz-cards{margin-bottom:0;}
@@ -1331,7 +1331,7 @@
     var loader = document.createElement('div');
     loader.id = 'cvz-report-loader';
     loader.innerHTML = CVZ_SPINNER_SVG +
-      '<p style="margin-top:16px;color:#8FAFAB;font-size:14px;font-family:Geist,sans-serif;">Report wird geladen...</p>';
+      '<p style="margin-top:16px;color:#B7CAC6;font-size:14px;font-family:Geist,sans-serif;">Report wird geladen...</p>';
 
     // Loader an die Stelle des CTA setzen (direkt davor im selben Container).
     var cta = document.querySelector(CTA_SELECTOR);
@@ -1438,7 +1438,7 @@
       const fadeCls = isS ? 'cvz-fi-4' : 'cvz-fi-5';
       const cards   = items.length > 0
         ? items.map(h => `<div class="cvz-card ${cardCls}"><div class="cvz-card-body">${h}</div></div>`).join('')
-        : `<div style="font-size:12px;color:#8FAFAB;font-style:italic;">Keine Daten geladen.</div>`;
+        : `<div style="font-size:12px;color:#B7CAC6;font-style:italic;">Keine Daten geladen.</div>`;
       return `<div class="cvz-fi ${fadeCls}" style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:11px;">
           <div style="width:22px;height:22px;border-radius:0;background:${iconBg};color:${color};display:flex;align-items:center;justify-content:center;font-size:11px;">${icon}</div>
@@ -2048,11 +2048,11 @@
     title.textContent = running ? 'Dein Report ist noch nicht fertig' : 'Diese Analyse konnte nicht abgeschlossen werden';
 
     const url = document.createElement('p');
-    url.style.cssText = 'margin:0 0 12px;font-size:13px;color:#8FAFAB;word-break:break-all;';
+    url.style.cssText = 'margin:0 0 12px;font-size:13px;color:#B7CAC6;word-break:break-all;';
     url.textContent = analysis.landing_page_url || '';
 
     const text = document.createElement('p');
-    text.style.cssText = 'margin:0 0 24px;font-size:14px;line-height:1.6;color:#8FAFAB;';
+    text.style.cssText = 'margin:0 0 24px;font-size:14px;line-height:1.6;color:#B7CAC6;';
     text.textContent = running
       ? 'Der Report erscheint hier automatisch, sobald die Analyse fertig ist. Das dauert meist ein paar Minuten. Du kannst die Seite offen lassen.'
       : (window.CVZAnalyseFehler && window.CVZAnalyseFehler.report(analysis.error_message)) || 'Bei der Analyse ist ein technischer Fehler aufgetreten, deshalb gibt es keinen Report. Bitte starte die Analyse neu. Tritt der Fehler erneut auf, melde dich beim Support.';

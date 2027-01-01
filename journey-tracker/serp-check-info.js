@@ -25,7 +25,7 @@
   var LIGHT_MIN_WORDS = 8;
   var LIGHT_DEPTH = 10;
   var TEAL = 'var(--cvz-teal)';
-  var MUTED = 'var(--cvz-text-muted,#8FAFAB)';
+  var MUTED = 'var(--cvz-text-muted,#B7CAC6)';
 
   function depthFor(row, depth) {
     var words = String((row && row.keyword) || '').trim().split(/\s+/).filter(Boolean).length;

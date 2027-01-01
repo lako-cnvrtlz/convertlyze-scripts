@@ -93,7 +93,7 @@ function revealContent() {
 
     const text = document.createElement('p');
     text.textContent   = cfg.text || '';
-    text.style.cssText = 'color:#8FAFAB;font-size:14px;line-height:1.6;margin:0 0 24px;';
+    text.style.cssText = 'color:#B7CAC6;font-size:14px;line-height:1.6;margin:0 0 24px;';
 
     const btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;';

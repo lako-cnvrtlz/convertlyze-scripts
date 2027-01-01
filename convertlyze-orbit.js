@@ -179,7 +179,7 @@
       '.cvly-ds-label{font-size:18px;font-weight:700;color:#EDF3F1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
       '.cvly-ds-badge-wrap{margin-bottom:12px;margin-left:50px;}' +
       '.cvly-ds-finding{font-size:14px;font-weight:600;color:#EDF3F1;margin-bottom:10px;line-height:1.45;word-break:break-word;}' +
-      '.cvly-ds-tip{font-size:13px;color:#8FAFAB;line-height:1.6;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}' +
+      '.cvly-ds-tip{font-size:13px;color:#B7CAC6;line-height:1.6;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}' +
       '.cvly-ds-controls{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-top:1px solid rgba(255,255,255,0.05);}' +
       '.cvly-ds-ctrl{width:36px;height:36px;border-radius:50%;background:#17343A;border:1px solid rgba(169,201,196,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s;color:#A9C9C4;flex-shrink:0;}' +
       '.cvly-ds-ctrl:hover{background:rgba(169,201,196,0.1);}' +
@@ -310,7 +310,7 @@
       '.cvly-ms-label{font-size:15px;font-weight:700;color:#EDF3F1;margin-bottom:8px;width:100%;}' +
       '.cvly-ms-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:9px;font-weight:800;letter-spacing:.8px;margin-bottom:10px;}' +
       '.cvly-ms-finding{font-size:13px;font-weight:600;color:#EDF3F1;margin-bottom:6px;line-height:1.4;text-align:left;width:100%;}' +
-      '.cvly-ms-tip{font-size:11px;color:#8FAFAB;line-height:1.5;text-align:left;width:100%;}' +
+      '.cvly-ms-tip{font-size:11px;color:#B7CAC6;line-height:1.5;text-align:left;width:100%;}' +
       '.cvly-ms-controls{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-top:1px solid rgba(255,255,255,0.05);}' +
       '.cvly-ms-ctrl{width:38px;height:38px;border-radius:50%;background:#17343A;border:1px solid rgba(169,201,196,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:#A9C9C4;}' +
       '.cvly-ms-ctrl:hover{background:rgba(169,201,196,0.1);}' +

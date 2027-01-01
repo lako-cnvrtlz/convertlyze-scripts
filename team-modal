@@ -12,7 +12,7 @@
     --cvl-border:    #35565C;
     --cvl-border2:   #24454B;
     --cvl-text:      #EDF3F1;
-    --cvl-muted:     #8FAFAB;
+    --cvl-muted:     #B7CAC6;
     --cvl-accent:    #A9C9C4;
     --cvl-accent2:   #8FB5AF;
     --cvl-danger:    #fc8181;

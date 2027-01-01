@@ -178,7 +178,7 @@
 
       var xBtn = document.createElement('button');
       xBtn.textContent = '\u2715';
-      xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#8FAFAB;font-size:16px;cursor:pointer;line-height:1;padding:0';
+      xBtn.style.cssText = 'position:absolute;top:12px;right:16px;background:none;border:none;color:#B7CAC6;font-size:16px;cursor:pointer;line-height:1;padding:0';
       xBtn.onclick = function () { close(); if (cfg.onClose) cfg.onClose(); };
 
       var h = document.createElement('h3');
@@ -187,7 +187,7 @@
 
       var p = document.createElement('p');
       p.textContent = cfg.text || '';
-      p.style.cssText = 'color:#8FAFAB;font-size:14px;line-height:1.6;margin:0 0 24px;white-space:pre-line';
+      p.style.cssText = 'color:#B7CAC6;font-size:14px;line-height:1.6;margin:0 0 24px;white-space:pre-line';
 
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap';

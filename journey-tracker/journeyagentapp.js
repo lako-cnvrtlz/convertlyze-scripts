@@ -1760,7 +1760,7 @@
     var depth = (detail && detail.serp_check_depth) || 10;
     if (typeof window !== 'undefined' && window.CvzSerpCheckInfo) depth = window.CvzSerpCheckInfo.depthFor(kw, depth);
     var style = 'font-weight:600;color:var(--cvz-text,inherit);';
-    var muted = 'color:var(--cvz-text-muted,#8FAFAB);';
+    var muted = 'color:var(--cvz-text-muted,#B7CAC6);';
     var hasGsc = kw.gsc_position != null && !isNaN(Number(kw.gsc_position));
     var checkDate = kw.serp_checked_at ? ' am ' + formatShortDate(kw.serp_checked_at) : '';
     var gscText = hasGsc ? '\u00d8 ' + Number(kw.gsc_position).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '';
@@ -1799,7 +1799,7 @@
     var aio = getAiOverviewStatus(row);
     var style = aio.status === 'yes'
       ? 'font-weight:600;color:var(--cvz-text,inherit);'
-      : 'color:var(--cvz-text-muted,#8FAFAB);';
+      : 'color:var(--cvz-text-muted,#B7CAC6);';
     return '<span style="' + style + 'white-space:nowrap;">' + escapeHtml(aio.label) + '</span>';
   }
 
@@ -4148,7 +4148,7 @@
       state.createDraft.offerUrl = urlInput.value;
     });
     var urlHint = document.createElement('p');
-    urlHint.style.cssText = 'margin:4px 0 0;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+    urlHint.style.cssText = 'margin:4px 0 0;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
     urlHint.textContent = 'Muss auf eurer Domain liegen. Daraus leiten wir Zielgruppe und Buying Center ab.';
     urlFieldWrap.appendChild(urlInput);
     urlFieldWrap.appendChild(urlHint);
@@ -4230,7 +4230,7 @@
 
     function note(text, color) {
       var p = document.createElement('p');
-      p.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:' + (color || 'var(--cvz-text-muted,#8FAFAB)') + ';';
+      p.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:' + (color || 'var(--cvz-text-muted,#B7CAC6)') + ';';
       p.textContent = text;
       return p;
     }
@@ -4274,7 +4274,7 @@
       aLabel.textContent = 'Getroffene Annahmen, bitte kurz prüfen';
       box.appendChild(aLabel);
       var list = document.createElement('ul');
-      list.style.cssText = 'margin:0;padding-left:18px;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);line-height:1.5;';
+      list.style.cssText = 'margin:0;padding-left:18px;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);line-height:1.5;';
       sug.annahmen.forEach(function (a) {
         var li = document.createElement('li');
         li.textContent = a;
@@ -4348,7 +4348,7 @@
 
     // NEU (23.09.2026): erklärt, warum auf 3 Rollen begrenzt ist
     var whyThree = document.createElement('p');
-    whyThree.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:var(--cvz-text-muted,#8FAFAB);';
+    whyThree.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:var(--cvz-text-muted,#B7CAC6);';
     whyThree.textContent =
       'Wir messen bewusst nur die ' + MAX_BC_ROLES + ' wichtigsten Rollen: die Rolle, die den Kauf vorantreibt, ' +
       'und die Rollen, die selbst recherchieren oder den Kauf mit einem Einwand kippen können. ' +
@@ -4363,7 +4363,7 @@
         (role.ist_champion ? 'border-left:3px solid var(--cvz-teal,#A9C9C4);' : '');
 
       var nameLabel = document.createElement('span');
-      nameLabel.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#8FAFAB);margin-bottom:-4px;';
+      nameLabel.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#B7CAC6);margin-bottom:-4px;';
       nameLabel.innerHTML = '<strong style="color:var(--cvz-text,#EDF3F1);font-weight:600;">Rolle</strong>';
       card.appendChild(nameLabel);
 
@@ -4386,7 +4386,7 @@
 
       if (ctx === 'edit' && role.role_id) {
         var count = document.createElement('span');
-        count.style.cssText = 'font-size:11px;color:var(--cvz-text-muted,#8FAFAB);white-space:nowrap;';
+        count.style.cssText = 'font-size:11px;color:var(--cvz-text-muted,#B7CAC6);white-space:nowrap;';
         count.textContent = (role.prompt_count || 0) + ' Prompts';
         top.appendChild(count);
       }
@@ -4406,7 +4406,7 @@
       var entryRow = document.createElement('div');
       entryRow.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
       var entryLabel = document.createElement('span');
-      entryLabel.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#8FAFAB);';
+      entryLabel.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#B7CAC6);';
       entryLabel.innerHTML = '<strong style="color:var(--cvz-text,#EDF3F1);font-weight:600;">Steigt ein in:</strong>';
       entryRow.appendChild(entryLabel);
       var entrySelect = document.createElement('select');
@@ -4437,7 +4437,7 @@
         var fieldLabel = document.createElement('div');
         fieldLabel.style.cssText = 'display:flex;align-items:center;margin:4px 0 -4px;';
         var fieldLabelText = document.createElement('span');
-        fieldLabelText.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#8FAFAB);';
+        fieldLabelText.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#B7CAC6);';
         fieldLabelText.innerHTML = '<strong style="color:var(--cvz-text,#EDF3F1);font-weight:600;">' + escapeHtml(cfg[1]) + ':</strong> ' + escapeHtml(cfg[2]);
         fieldLabel.appendChild(fieldLabelText);
         fieldLabel.appendChild(makeTip(cfg[3]));
@@ -4495,7 +4495,7 @@
       wrap.appendChild(addRow);
     } else {
       var maxNote = document.createElement('p');
-      maxNote.style.cssText = 'margin:0;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);';
+      maxNote.style.cssText = 'margin:0;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);';
       maxNote.textContent = 'Alle ' + MAX_BC_ROLES + ' Plätze sind belegt. Um eine Rolle auszutauschen, entfernt zuerst eine bestehende.';
       wrap.appendChild(maxNote);
     }
@@ -4709,7 +4709,7 @@
     box.className = 'cvz-card';
     box.style.cssText = 'padding:10px 14px;border-left:3px solid ' + (missingText ? 'var(--cvz-amber,#c98e2a)' : 'var(--cvz-teal,#A9C9C4)') + ';';
     var p = document.createElement('p');
-    p.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:var(--cvz-text-muted,#8FAFAB);';
+    p.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:var(--cvz-text-muted,#B7CAC6);';
     p.textContent = (parts.join(' ') || 'Gespeichert.') + (missingText
       ? ' Für ' + missingText + ' fehlen freie Plätze (das System erstellt max. 20 Prompts, insgesamt sind 24 möglich). ' +
         'Deaktiviert im Daten-Tab Prompts, die ihr nicht braucht, und klickt dann auf "Fehlende Prompts ergänzen". ' +
@@ -4727,7 +4727,7 @@
     box.style.cssText = 'margin:12px 0;display:flex;flex-direction:column;gap:12px;';
 
     var intro = document.createElement('p');
-    intro.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:var(--cvz-text-muted,#8FAFAB);';
+    intro.style.cssText = 'margin:0;font-size:12px;line-height:1.5;color:var(--cvz-text-muted,#B7CAC6);';
     intro.textContent = 'Änderungen gelten ab dem nächsten Lauf. Entfernte Rollen: ihre Prompts werden deaktiviert. ' +
       'Neue Rollen und vorgezogene Einstiegsphasen: Wir erstellen für jede fehlende Phase einen Prompt. Spätere Einstiegsphase: Prompts davor werden deaktiviert. Motivation und Einwand ändern: bestehende Prompts bleiben unverändert.';
     box.appendChild(intro);
@@ -4858,7 +4858,7 @@
       if (!ul || groupKey !== lastGroup) {
         if (groupByRole || !sel.phase) {
           var gh = document.createElement('p');
-          gh.style.cssText = 'margin:10px 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-text-muted,#8FAFAB);';
+          gh.style.cssText = 'margin:10px 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-text-muted,#B7CAC6);';
           gh.textContent = groupByRole ? roleLabelOf(groupKey) : (PHASE_LABELS[groupKey] || 'Ohne Phase');
           panel.appendChild(gh);
         }
@@ -4890,10 +4890,10 @@
       var status = document.createElement('span');
       status.style.cssText = 'font-size:12px;white-space:nowrap;';
       if (beforeEntry) {
-        status.style.color = 'var(--cvz-text-muted,#8FAFAB)';
+        status.style.color = 'var(--cvz-text-muted,#B7CAC6)';
         status.textContent = 'vor der Einstiegsphase, nicht gewertet';
       } else if (!ps.total) {
-        status.style.color = 'var(--cvz-text-muted,#8FAFAB)';
+        status.style.color = 'var(--cvz-text-muted,#B7CAC6)';
         status.textContent = 'noch keine Antworten (' + winp('plain', winDays) + ')';
       } else if (ps.cited > 0) {
         status.style.color = 'var(--cvz-teal,#A9C9C4)';
@@ -5075,10 +5075,10 @@
           ? '<button type="button" class="cvz-persona-chip" style="margin-top:4px;font-size:11px;padding:2px 8px;" ' +
               'data-cvz-role-cell-add="' + escapeHtml(roleKey) + '" data-cvz-role-cell-phase="' + escapeHtml(phase) + '">+ Prompt</button>'
           : '';
-        return '<div title="Für diese Zelle fehlt ein Prompt, mit „+ Prompt“ legt ihr ihn an." style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);opacity:.7;">nicht gemessen</div>' + addBtn;
+        return '<div title="Für diese Zelle fehlt ein Prompt, mit „+ Prompt“ legt ihr ihn an." style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);opacity:.7;">nicht gemessen</div>' + addBtn;
       }
       if (st.measured === 0) {
-        return '<span style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);text-decoration:underline dotted;text-underline-offset:2px;">neu, Daten ab<br>nächstem Lauf</span>';
+        return '<span style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);text-decoration:underline dotted;text-underline-offset:2px;">neu, Daten ab<br>nächstem Lauf</span>';
       }
       // GEÄNDERT (13.11.2026): Prozent = Zitierrate (Anteil der Antworten), siehe cellStats.
       var pct = Math.round(st.rate * 100);
@@ -5087,7 +5087,7 @@
           (tier === 'schwach' ? 'var(--cvz-red,#F47C88)' : tier === 'mittel' ? 'var(--cvz-amber,#c98e2a)' : 'var(--cvz-text,#EDF3F1)') + ';">' +
           pct + '%</div>' +
         // GEÄNDERT (13.11.2026): unterstrichen, damit erkennbar ist, dass die Zelle die Fragen öffnet.
-        '<div style="font-size:10px;color:var(--cvz-text-muted,#8FAFAB);text-decoration:underline dotted;text-underline-offset:2px;">' +
+        '<div style="font-size:10px;color:var(--cvz-text-muted,#B7CAC6);text-decoration:underline dotted;text-underline-offset:2px;">' +
           'bei ' + st.cited + ' von ' + st.measured + (st.measured === 1 ? ' Frage' : ' Fragen') + ' verlinkt</div>';
     }
 
@@ -5112,7 +5112,7 @@
     }
 
     var th = 'text-align:center;padding:8px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;' +
-      'color:var(--cvz-text-muted,#8FAFAB);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;';
+      'color:var(--cvz-text-muted,#B7CAC6);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;';
     var html = '<table style="width:100%;min-width:560px;border-collapse:collapse;font-size:13px;"><thead><tr>' +
       '<th style="' + th + 'text-align:left;">Rolle</th>' +
       PHASE_ORDER.map(function (ph) {
@@ -5129,7 +5129,7 @@
         // NEU (23.09.2026): vor der Einstiegsphase wird für die Rolle nichts gemessen
         if (row.entry && entryIndex(ph) < entryIndex(row.entry)) {
           html += '<td style="padding:8px;text-align:center;border-bottom:1px solid var(--cvz-border,#35565C);">' +
-            '<div title="Die Rolle recherchiert erst später mit, änderbar unter „Rollen bearbeiten“." style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);opacity:.7;">steigt später ein</div>' +
+            '<div title="Die Rolle recherchiert erst später mit, änderbar unter „Rollen bearbeiten“." style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);opacity:.7;">steigt später ein</div>' +
             // NEU (13.11.2026): direkt zu "Rollen bearbeiten", um den Einstieg vorzuziehen
             (row.key ? '<button type="button" class="cvz-link-btn" style="font-size:11px;margin-top:2px;" data-cvz-bc-edit-open="' +
               escapeHtml(topicId) + '" title="Einstiegsphase dieser Rolle unter „Rollen bearbeiten“ ändern">Einstieg vorziehen</button>' : '') +
@@ -6417,7 +6417,7 @@
         '<span class="cvz-retrieved-domain">' + escapeHtml(d.domain) + '</span>' +
         '<span class="cvz-retrieved-bucket cvz-retrieved-bucket-' + d.bucket + '">' + escapeHtml(RETRIEVED_BUCKET_LABELS[d.bucket] || '') + '</span>' +
         // NEU (13.11.2026): Art der Domain
-        (d.kind && d.kind !== 'unbekannt' ? '<span class="cvz-retrieved-kind" style="font-size:11px;padding:1px 6px;border:1px solid var(--cvz-border,#35565C);border-radius:4px;color:var(--cvz-text-muted,#8FAFAB);" title="' +
+        (d.kind && d.kind !== 'unbekannt' ? '<span class="cvz-retrieved-kind" style="font-size:11px;padding:1px 6px;border:1px solid var(--cvz-border,#35565C);border-radius:4px;color:var(--cvz-text-muted,#B7CAC6);" title="' +
           escapeHtml(DOMAIN_KIND_SOURCE_TEXT[d.kind_source] || '') + '">' + escapeHtml(domainKindLabel(d.kind, data)) + '</span>' : '') +
         placementChip(d) +
         '<span class="cvz-fanout-prompt-meta">in ' + Math.round(d.runs_found / withSearch * 100) + ' % der Antworten gefunden (' +
@@ -6480,7 +6480,7 @@
         });
         kindRow.appendChild(kindSel);
         var kindHint = document.createElement('span');
-        kindHint.style.cssText = 'color:var(--cvz-text-muted,#8FAFAB);';
+        kindHint.style.cssText = 'color:var(--cvz-text-muted,#B7CAC6);';
         kindHint.textContent = 'gilt für alle Themen eures Teams';
         kindRow.appendChild(kindHint);
         body.appendChild(kindRow);
@@ -7278,9 +7278,9 @@
             '<span class="cvz-persona-chip" style="cursor:default;' + (isComp ? 'color:var(--cvz-red,#F47C88);border-color:var(--cvz-red,#F47C88);' : '') + '">' +
               escapeHtml(q.typ_label) + '</span>' +
             '<span style="flex:1;min-width:120px;height:6px;background:var(--cvz-border,#35565C);border-radius:0;overflow:hidden;">' +
-              '<span style="display:block;height:100%;width:' + pct + '%;background:' + (isComp ? 'var(--cvz-red,#F47C88)' : 'var(--cvz-text-muted,#8FAFAB)') + ';"></span>' +
+              '<span style="display:block;height:100%;width:' + pct + '%;background:' + (isComp ? 'var(--cvz-red,#F47C88)' : 'var(--cvz-text-muted,#B7CAC6)') + ';"></span>' +
             '</span>' +
-            '<span style="color:var(--cvz-text-muted,#8FAFAB);white-space:nowrap;">bei ' + q.anzahl_fragen + ' von ' + q.von_fragen + ' Fragen</span>' +
+            '<span style="color:var(--cvz-text-muted,#B7CAC6);white-space:nowrap;">bei ' + q.anzahl_fragen + ' von ' + q.von_fragen + ' Fragen</span>' +
           '</div>';
         }).join('') +
         '</div>' +
@@ -7413,7 +7413,7 @@
 
       // Prompt / Keyword als Zitat
       var lbl = document.createElement('p');
-      lbl.style.cssText = 'margin:0;font-size:13px;font-weight:600;color:var(--cvz-text-muted,#8FAFAB);line-height:1.45;font-style:italic;';
+      lbl.style.cssText = 'margin:0;font-size:13px;font-weight:600;color:var(--cvz-text-muted,#B7CAC6);line-height:1.45;font-style:italic;';
       lbl.textContent = '„' + chance.label + '“';
       inner.appendChild(lbl);
 
@@ -7431,7 +7431,7 @@
         statBox.style.cssText = 'flex-shrink:0;text-align:center;min-width:44px;';
         statBox.innerHTML =
           '<div style="font-size:22px;font-weight:800;line-height:1;color:' + cfg.color + ';">' + cited + '/' + total + '</div>' +
-          '<div style="font-size:10px;margin-top:2px;color:var(--cvz-text-muted,#8FAFAB);">Läufe</div>';
+          '<div style="font-size:10px;margin-top:2px;color:var(--cvz-text-muted,#B7CAC6);">Läufe</div>';
         statRow.appendChild(statBox);
 
         var barCol = document.createElement('div');
@@ -7443,7 +7443,7 @@
         barTrack.appendChild(barFill);
         barCol.appendChild(barTrack);
         var rateLbl = document.createElement('p');
-        rateLbl.style.cssText = 'margin:0;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+        rateLbl.style.cssText = 'margin:0;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
         rateLbl.textContent = pct + '% Verlinkungsrate';
         barCol.appendChild(rateLbl);
         statRow.appendChild(barCol);
@@ -7451,7 +7451,7 @@
         inner.appendChild(statRow);
       } else if (chance.detail) {
         var detailTxt = document.createElement('p');
-        detailTxt.style.cssText = 'margin:0;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);';
+        detailTxt.style.cssText = 'margin:0;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);';
         detailTxt.textContent = chance.detail;
         inner.appendChild(detailTxt);
       }
@@ -7571,7 +7571,7 @@
       '<button type="button" class="cvz-create-toggle-btn" data-cvz-competitor-manual-add="' + topicId + '">Hinzuf\u00fcgen</button>';
     section.appendChild(manualRow);
     var compInputHint = document.createElement('p');
-    compInputHint.style.cssText = 'margin:2px 0 0;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+    compInputHint.style.cssText = 'margin:2px 0 0;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
     compInputHint.textContent = 'max. 100 Zeichen';
     section.appendChild(compInputHint);
 
@@ -7661,7 +7661,7 @@
     COLS.forEach(function (label, i) {
       var th = document.createElement('th');
       th.textContent = label;
-      th.style.cssText = 'text-align:left;padding:7px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-text-muted,#8FAFAB);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;' + (COL_WIDTHS[i] ? 'width:' + COL_WIDTHS[i] + ';' : '');
+      th.style.cssText = 'text-align:left;padding:7px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cvz-text-muted,#B7CAC6);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;' + (COL_WIDTHS[i] ? 'width:' + COL_WIDTHS[i] + ';' : '');
       hrow.appendChild(th);
     });
     thead.appendChild(hrow);
@@ -7674,14 +7674,14 @@
       var gap = item.gap;
       var currentPhase = item.phase || '';
       var phaseColor = PHASE_COLORS[currentPhase] || 'var(--cvz-border,#35565C)';
-      var prioColor = PRIORITY_COLORS[gap.priority] || 'var(--cvz-text-muted,#8FAFAB)';
+      var prioColor = PRIORITY_COLORS[gap.priority] || 'var(--cvz-text-muted,#B7CAC6)';
       var tr = document.createElement('tr');
       var borderBottom = isLast ? 'none' : '1px solid var(--cvz-border,#35565C)';
 
       // Prioritaet
       var tdPrio = document.createElement('td');
       tdPrio.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';';
-      tdPrio.innerHTML = gap.priority ? '<span style="font-size:11px;font-weight:700;color:' + prioColor + ';">' + escapeHtml(GAP_PRIORITY_LABELS[gap.priority] || gap.priority) + '</span>' : '<span style="color:var(--cvz-text-muted,#8FAFAB);font-size:11px;">-</span>';
+      tdPrio.innerHTML = gap.priority ? '<span style="font-size:11px;font-weight:700;color:' + prioColor + ';">' + escapeHtml(GAP_PRIORITY_LABELS[gap.priority] || gap.priority) + '</span>' : '<span style="color:var(--cvz-text-muted,#B7CAC6);font-size:11px;">-</span>';
       tr.appendChild(tdPrio);
 
       // Phase (editable)
@@ -7715,13 +7715,13 @@
 
       // Beleg
       var tdEvid = document.createElement('td');
-      tdEvid.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;color:var(--cvz-text-muted,#8FAFAB);line-height:1.4;';
+      tdEvid.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;color:var(--cvz-text-muted,#B7CAC6);line-height:1.4;';
       tdEvid.textContent = gap.evidence || '';
       tr.appendChild(tdEvid);
 
       // Empfehlung
       var tdRec = document.createElement('td');
-      tdRec.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;color:var(--cvz-text-muted,#8FAFAB);line-height:1.4;';
+      tdRec.style.cssText = 'padding:10px 10px;vertical-align:top;border-bottom:' + borderBottom + ';font-size:12px;color:var(--cvz-text-muted,#B7CAC6);line-height:1.4;';
       tdRec.textContent = gap.recommended_content_type || '';
       tr.appendChild(tdRec);
 
@@ -8212,7 +8212,7 @@
 
     var active = !!((f.q || '').trim() || (fields || []).some(function (fl) { return f[fl.key]; }));
     var count = document.createElement('span');
-    count.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#8FAFAB);';
+    count.style.cssText = 'font-size:12px;color:var(--cvz-text-muted,#B7CAC6);';
     count.textContent = active ? shown + ' von ' + total : total + ' Einträge';
     bar.appendChild(count);
     if (active) {
@@ -8419,7 +8419,7 @@
           (kw.has_paa_answer ? ' <span class="cvz-changelog-linked-badge" title="Google zeigt hierzu eine Antwort. Zeile öffnen.">✓ Antwort</span>' : '') +
           (linkedCount > 0 ? ' <span class="cvz-changelog-linked-badge" title="' + linkedCount + ' verknüpfte Änderung(en)">✎</span>' : '') +
         '</td>' +
-        '<td style="text-align:right;color:var(--cvz-text-muted,#8FAFAB);">' +
+        '<td style="text-align:right;color:var(--cvz-text-muted,#B7CAC6);">' +
           (kw.search_volume == null ? '\u2013' : escapeHtml(kw.search_volume)) +
         '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' + renderOwnPositionCell(kw) + '</td>' +
@@ -8439,7 +8439,7 @@
         '</td>' +
         '<td class="cvz-gsc-cell-url">' + renderPageUrlCell(kw.page_url) + '</td>' +
         '<td>' + renderAiOverviewCell(kw) + '</td>' +
-        '<td style="color:var(--cvz-text-muted,#8FAFAB);">' + escapeHtml(KEYWORD_SOURCE_LABELS[kw.source] || kw.source) + '</td>' +
+        '<td style="color:var(--cvz-text-muted,#B7CAC6);">' + escapeHtml(KEYWORD_SOURCE_LABELS[kw.source] || kw.source) + '</td>' +
         '<td style="white-space:nowrap;text-align:right;">' +
           (kw.id ? '<button type="button" class="cvz-prompt-delete-btn" data-cvz-keyword-deactivate="' + kw.id + '" data-cvz-keyword-text="' + escapeHtml(kw.keyword || '') + '" aria-label="' + escapeHtml('„' + (kw.keyword || '') + '“ aus diesem Thema entfernen') + '" title="Aus diesem Thema entfernen">\u00d7</button>' : '') +
         '</td>';
@@ -10464,7 +10464,7 @@
       var citationBadge = ps.total > 0
         ? (ps.cited > 0
             ? '<span class="cvz-prompt-citation-count" title="' + citationTitle + '">' + ps.cited + '/' + ps.total + ' verlinkt</span>'
-            : '<span class="cvz-prompt-citation-count" style="color:var(--cvz-text-muted,#8FAFAB);" title="' + citationTitle + '">0/' + ps.total + ' verlinkt</span>')
+            : '<span class="cvz-prompt-citation-count" style="color:var(--cvz-text-muted,#B7CAC6);" title="' + citationTitle + '">0/' + ps.total + ' verlinkt</span>')
         : '';
 
       // NEU (18.09.2026): priorisierter Marker fuer Prompts, bei denen die
@@ -10524,10 +10524,10 @@
               return '<img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(d) + '" style="width:16px;height:16px;border-radius:2px;object-fit:contain;" onerror="this.style.display=\'none\'" title="' + escapeHtml(d) + '" alt="">';
             }).join('') +
             (_favTotal > _favDomains.length
-              ? '<span style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);">+' + (_favTotal - _favDomains.length) + '</span>'
+              ? '<span style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);">+' + (_favTotal - _favDomains.length) + '</span>'
               : '') +
           '</span>'
-        : '<span style="color:var(--cvz-text-muted,#8FAFAB);">\u2013</span>';
+        : '<span style="color:var(--cvz-text-muted,#B7CAC6);">\u2013</span>';
 
       var tr = document.createElement('tr');
       if (enableCitations) {
@@ -10766,7 +10766,7 @@
         '<td>' + escapeHtml(row.impressions) + '</td>' +
         '<td>' + escapeHtml((row.ctr * 100).toFixed(1)) + '%</td>' +
         (row.impressions < GSC_MIN_IMPRESSIONS
-          ? '<td><span tabindex="0" title="' + escapeHtml(weakPositionTip(row.impressions)) + '" style="color:var(--cvz-text-muted,#8FAFAB);">' + escapeHtml(row.position.toFixed(1)) + '</span></td>'
+          ? '<td><span tabindex="0" title="' + escapeHtml(weakPositionTip(row.impressions)) + '" style="color:var(--cvz-text-muted,#B7CAC6);">' + escapeHtml(row.position.toFixed(1)) + '</span></td>'
           : '<td>' + escapeHtml(row.position.toFixed(1)) + '</td>') +
         (gp && gp.compare ? CvzGscPeriod.cellHtml(row) : '') +
         '<td>' + renderAiOverviewCell(row) + '</td>' +
@@ -11816,7 +11816,7 @@
 
     var rowsDef = model.hasRoles ? model.roles : [{ key: null, label: 'Alle Fragen' }];
     var th = 'text-align:left;padding:8px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;' +
-      'color:var(--cvz-text-muted,#8FAFAB);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;';
+      'color:var(--cvz-text-muted,#B7CAC6);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;';
     var html = '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table style="width:100%;min-width:640px;border-collapse:collapse;font-size:13px;"><thead><tr>' +
       '<th style="' + th + '">' + (model.hasRoles ? 'Rolle' : '') + '</th>' +
       PHASE_ORDER.map(function (ph) {
@@ -11831,11 +11831,11 @@
         var cellRows = smFilterRows(model, ph, rd.key);
         html += '<td style="padding:8px 10px;border-bottom:1px solid var(--cvz-border,#35565C);vertical-align:top;">';
         if (!cellRows.length) {
-          html += '<span style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);opacity:.7;">nicht gemessen</span>';
+          html += '<span style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);opacity:.7;">nicht gemessen</span>';
         } else {
           var top = smAggregate(cellRows).slice(0, 2);
           if (!top.length) {
-            html += '<span style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);">keine Quellen</span>';
+            html += '<span style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);">keine Quellen</span>';
           } else {
             top.forEach(function (a) {
               html += '<div class="cvz-sm-cell-dom">' + smFavicon(a.domain) +
@@ -12445,7 +12445,7 @@
       '.cvz-ks-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}' +
       '.cvz-ks-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;font-size:11px;line-height:1.3;' +
         'padding:2px 8px;border-radius:0;border:1px solid var(--cvz-border,#35565C);' +
-        'color:var(--cvz-text-muted,#8FAFAB);background:transparent;text-decoration:none;white-space:nowrap;' +
+        'color:var(--cvz-text-muted,#B7CAC6);background:transparent;text-decoration:none;white-space:nowrap;' +
         'overflow:hidden;text-overflow:ellipsis;}' +
       'a.cvz-ks-chip:hover{border-color:var(--cvz-teal,#A9C9C4);color:var(--cvz-teal,#A9C9C4);}' +
       '.cvz-ks-chip-own{border-color:var(--cvz-teal,#A9C9C4);color:var(--cvz-teal,#A9C9C4);' +
@@ -12454,11 +12454,11 @@
       '.cvz-ks-chip-arrow{opacity:0.7;}' +
       '.cvz-ks-cell p{margin:0;}' +
       '.cvz-ks-cell p + p{margin-top:4px;}' +
-      '.cvz-ks-missing{color:var(--cvz-text-muted,#8FAFAB);}' +
+      '.cvz-ks-missing{color:var(--cvz-text-muted,#B7CAC6);}' +
       '.cvz-ks-conflict{color:#A99CE0;}' +
       '.cvz-ks-wrong{margin:0 0 12px;}' +
       '.cvz-ks-wrong-src{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;font-size:12px;' +
-        'color:var(--cvz-text-muted,#8FAFAB);}';
+        'color:var(--cvz-text-muted,#B7CAC6);}';
     document.head.appendChild(style);
   }
 
@@ -12854,7 +12854,7 @@
       row.appendChild(head);
       if (t.reason) {
         var reason = document.createElement('p');
-        reason.style.cssText = 'margin:2px 0 0;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);line-height:1.4;';
+        reason.style.cssText = 'margin:2px 0 0;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);line-height:1.4;';
         reason.textContent = t.reason;
         row.appendChild(reason);
       }
@@ -12978,14 +12978,14 @@
       card.style.cssText = 'padding:12px 16px;margin-bottom:8px;border-left:3px solid ' + color + ';';
       var weeks = it.weeks_since < 1 ? 'diese Woche' : 'vor ' + it.weeks_since + (it.weeks_since === 1 ? ' Woche' : ' Wochen');
       card.innerHTML =
-        '<p style="margin:0 0 4px;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);">' +
+        '<p style="margin:0 0 4px;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);">' +
           escapeHtml(formatShortDate(it.date) || '') + ' (' + weeks + ') \u00b7 ' + escapeHtml(it.type_label) + '</p>' +
         '<p style="margin:0 0 6px;font-size:14px;">' + escapeHtml(it.description) +
           (it.url ? ' <a class="cvz-content-change-url" href="' + escapeHtml(it.url) + '" target="_blank" rel="noopener">Link \u2197</a>' : '') + '</p>' +
         '<span style="display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:0;color:' + color +
           ';border:1px solid ' + color + ';">' + escapeHtml(it.verdict_label) + '</span>' +
         (it.evidence || []).map(function (e) {
-          return '<p style="margin:6px 0 0;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);">' + escapeHtml(e) + '</p>';
+          return '<p style="margin:6px 0 0;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);">' + escapeHtml(e) + '</p>';
         }).join('') +
         (it.stagnation
           ? '<p class="cvz-ca-stagnation" style="margin:8px 0 0;font-size:12px;color:#c98e2a;">Seit mindestens 8 Wochen umgesetzt, aber keine erkennbare Wirkung. </p>'
@@ -13015,7 +13015,7 @@
         '--cvz-amber: #c98e2a;' +
         '--cvz-green: #4ec68a;' +
         '--cvz-text: #EDF3F1;' +
-        '--cvz-text-muted: #8FAFAB;' +
+        '--cvz-text-muted: #B7CAC6;' +
         '--cvz-border: #35565C;' +
         'font-family: "Geist", sans-serif;' +
         'color: var(--cvz-text);' +
@@ -13228,7 +13228,7 @@
       // NEU (25.09.2026, Kundenwunsch): Zeitraum-Preset-Picker (4/12/26 Wochen).
       '.cvz-weeks-preset-picker { display: flex; gap: 6px; flex-shrink: 0; }' +
       '.cvz-weeks-preset-btn { padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius:0; ' +
-        'border: 1px solid var(--cvz-border,#35565C); background: transparent; color: var(--cvz-text-muted,#8FAFAB); cursor: pointer; }' +
+        'border: 1px solid var(--cvz-border,#35565C); background: transparent; color: var(--cvz-text-muted,#B7CAC6); cursor: pointer; }' +
       '.cvz-weeks-preset-btn:hover { border-color: var(--cvz-teal); color: var(--cvz-teal); }' +
       '.cvz-weeks-preset-btn-active { border-color: var(--cvz-teal); color: var(--cvz-teal); background: rgba(169,201,196,.14); }' +
       // NEU (21.10.2026): Kanal-Umschalter und Verlauf
@@ -13313,11 +13313,11 @@
       // die Schrift faellt auf die geerbte (helle) Seitenfarbe zurueck.
       // Fester Hex-Wert statt var(), analog zu .cvz-modal-text direkt
       // darunter, die aus demselben Grund schon fest kodiert ist.
-      '.cvz-modal-title { font-family: "Geist", sans-serif; font-size: 15px; font-weight: 600; color: #8FAFAB; margin: 0 0 8px; hyphens: auto; -webkit-hyphens: auto; -ms-hyphens: auto; overflow-wrap: break-word; }' +
-      '.cvz-modal-text { font-family: "Geist", sans-serif; font-size: 13px; color: #8FAFAB; margin: 0 0 20px; line-height: 1.5; }' +
+      '.cvz-modal-title { font-family: "Geist", sans-serif; font-size: 15px; font-weight: 600; color: #B7CAC6; margin: 0 0 8px; hyphens: auto; -webkit-hyphens: auto; -ms-hyphens: auto; overflow-wrap: break-word; }' +
+      '.cvz-modal-text { font-family: "Geist", sans-serif; font-size: 13px; color: #B7CAC6; margin: 0 0 20px; line-height: 1.5; }' +
       '.cvz-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }' +
       '.cvz-modal-btn { font-family: "Geist", sans-serif; font-size: 12px; padding: 6px 14px; border-radius: 0; cursor: pointer; border: 1px solid transparent; }' +
-      '.cvz-modal-btn-secondary { background: none; color: #8FAFAB; border-color: #35565C; }' +
+      '.cvz-modal-btn-secondary { background: none; color: #B7CAC6; border-color: #35565C; }' +
       '.cvz-modal-btn-secondary:hover { color: #EDF3F1; border-color: #8FAFAB; }' +
       '.cvz-modal-btn-primary { background: var(--cvz-cta,#FF8A5C); color: #0B1F22; border-color: var(--cvz-cta,#FF8A5C); }' +
       '.cvz-modal-btn-primary:hover { background: var(--cvz-cta-hover,#FFA27E); }' +
@@ -13686,7 +13686,7 @@
       // NEU (21.10.2026): Antwort-Ansicht (renderPromptViewer). Liegt außerhalb von
       // #cvz-visibility-app, deshalb eigene Farbwerte statt der Container-Variablen.
       'html.cvz-pv-open, html.cvz-pv-open body { overflow: hidden; }' +
-      '#cvz-pv-root { --cvz-navy: #0B1F22; --cvz-navy-raised: #17343A; --cvz-teal: #A9C9C4; --cvz-text: #EDF3F1; --cvz-text-muted: #8FAFAB; --cvz-border: #35565C; --pv-bg: #0B1F22; --pv-raised: #17343A; --pv-card: #17343A; --pv-border: #35565C; --pv-text: #EDF3F1; --pv-muted: #8FAFAB; --pv-teal: #A9C9C4; --pv-amber: #E8CB6A; font-family: "Geist", sans-serif; color: var(--pv-text); }' +
+      '#cvz-pv-root { --cvz-navy: #0B1F22; --cvz-navy-raised: #17343A; --cvz-teal: #A9C9C4; --cvz-text: #EDF3F1; --cvz-text-muted: #B7CAC6; --cvz-border: #35565C; --pv-bg: #0B1F22; --pv-raised: #17343A; --pv-card: #17343A; --pv-border: #35565C; --pv-text: #EDF3F1; --pv-muted: #B7CAC6; --pv-teal: #A9C9C4; --pv-amber: #E8CB6A; font-family: "Geist", sans-serif; color: var(--pv-text); }' +
       '.cvz-pv-backdrop { position: fixed; inset: 0; z-index: 2147483000; background: rgba(3,12,14,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow-y: auto; animation: cvzPvFade .15s ease-out; }' +
       '@keyframes cvzPvFade { from { opacity: 0; } to { opacity: 1; } }' +
       '.cvz-pv-noanim, .cvz-pv-noanim .cvz-pv { animation: none !important; }' +
@@ -13963,7 +13963,7 @@
       '.cvz-ast select { font-family: inherit; font-size: 11px; font-weight: 600; padding: 3px 6px; min-height: 28px; background: var(--cvz-navy, #0B1F22); color: var(--cvz-text); border: 1px solid var(--cvz-border); border-radius: 0; cursor: pointer; }' +
       '.cvz-ast select[data-status="in_arbeit"] { border-color: #5aacd2; color: #5aacd2; }' +
       '.cvz-ast select[data-status="zurueckgestellt"] { border-color: #c98e2a; color: #c98e2a; }' +
-      '.cvz-ast select[data-status="verworfen"] { border-color: #8FAFAB; color: #8FAFAB; }' +
+      '.cvz-ast select[data-status="verworfen"] { border-color: #8FAFAB; color: #B7CAC6; }' +
       '.cvz-ast select[data-status="erledigt"] { border-color: rgba(78,198,138,.6); color: #4ec68a; }' +
       '.cvz-ast-confirm { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%; margin-top: 6px; }' +
       '.cvz-ast-confirm input { font-family: inherit; font-size: 12px; padding: 5px 8px; min-height: 30px; background: var(--cvz-navy, #0B1F22); color: var(--cvz-text); border: 1px solid var(--cvz-border); border-radius: 0; flex: 1 1 200px; min-width: 0; }' +
@@ -14187,7 +14187,7 @@
       '.cvz-sm-bar-fill { height: 100%; background: #A99CE0; }' +
       '.cvz-sm-bar-own { background: var(--cvz-teal, #A9C9C4); }' +
       '.cvz-sm-cite-text { font-weight: 600; font-size: 12px; white-space: nowrap; }' +
-      '.cvz-sm-cite-sub { display: block; font-weight: 400; font-size: 11px; color: var(--cvz-text-muted, #8FAFAB); }' +
+      '.cvz-sm-cite-sub { display: block; font-weight: 400; font-size: 11px; color: var(--cvz-text-muted, #B7CAC6); }' +
       '.cvz-sm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; flex-shrink: 0; }' +
       '.cvz-sm-role { display: inline-block; margin: 0 4px 2px 0; padding: 1px 7px; font-size: 11px; border: 1px solid var(--cvz-border); color: var(--cvz-text-muted); white-space: nowrap; }' +
       '.cvz-sm-expand td { padding: 4px 12px 16px 36px; background: rgba(255,255,255,0.02); }' +
@@ -14209,7 +14209,7 @@
       '.cvz-sm-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; border: 1px solid; white-space: nowrap; }' +
       '.cvz-sm-status i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }' +
       '.cvz-sm-status-named { color: #A9C9C4; border-color: rgba(169,201,196,.5); }' +
-      '.cvz-sm-status-cited { color: #8FAFAB; border-color: rgba(143,166,192,.5); }' +
+      '.cvz-sm-status-cited { color: #B7CAC6; border-color: rgba(143,166,192,.5); }' +
       '.cvz-sm-status-retrieved { color: #E8CB6A; border-color: rgba(232,203,106,.5); }' +
       '.cvz-sm-status-not_found { color: var(--cvz-red, #F47C88); border-color: rgba(244,124,136,.5); }' +
       '.cvz-sm-status-absent { color: var(--cvz-text-muted); border-color: var(--cvz-border); }' +
@@ -14237,7 +14237,7 @@
         'flex: 0 0 160px; min-width: 140px; max-width: 160px;' +
       '}' +
       '.cvz-content-change-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }' +
-      '.cvz-content-change-linked { display:block;margin-top:3px;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);font-style:italic; }' +
+      '.cvz-content-change-linked { display:block;margin-top:3px;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);font-style:italic; }' +
       '.cvz-content-change-item {' +
         'display: flex; align-items: baseline; gap: 10px; padding: 10px 0;' +
         'border-bottom: 1px solid var(--cvz-border); flex-wrap: wrap; font-size: 13px;' +
@@ -14279,7 +14279,7 @@
         'font-size:11px;font-weight:700;line-height:1;' +
         'width:16px;height:16px;text-align:center;' +
         'border-radius:50%;border:1px solid var(--cvz-border,#35565C);' +
-        'color:var(--cvz-text-muted,#8FAFAB);background:var(--cvz-navy-raised,#17343A);' +
+        'color:var(--cvz-text-muted,#B7CAC6);background:var(--cvz-navy-raised,#17343A);' +
         'cursor:default;vertical-align:middle;margin-left:5px;flex-shrink:0;' +
         'user-select:none;' +
       '}' +
@@ -14451,7 +14451,7 @@
       var median = String(Math.round((d.median_brands || 0) * 10) / 10).replace('.', ',');
       var top = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
         '<span style="font-size:12px;color:var(--cvz-text,#EDF3F1);">' + escapeHtml(PHASE_LABELS[phase] || phase) + '</span>' +
-        '<span style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);">' + d.with_brand + ' von ' + d.answers +
+        '<span style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);">' + d.with_brand + ' von ' + d.answers +
           (d.answers === 1 ? ' Antwort' : ' Antworten') + ' nennen Marken · Median ' + median + periodChange(c && c.with_brand) +
           (d.answers < PHASE_MIN_ANSWERS ? '<span class="cvz-phase-thin"> · wenige Antworten</span>' : '') + '</span></div>';
       var bar;
@@ -14462,11 +14462,11 @@
           escapeHtml(d.vendor_named + ' genannt und verlinkt, ' + d.vendor_linked_only + ' nur verlinkt') + '">' +
           '<span style="width:' + pNamed.toFixed(1) + '%;background:' + BRAND_PHASE_COLORS.named + ';"></span>' +
           '<span style="width:' + pOnly.toFixed(1) + '%;background:' + BRAND_PHASE_COLORS.linkedOnly + ';"></span></div>' +
-          '<div style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);margin-top:4px;">Ø ' + fmtAvg(d.vendor_links / d.answers) +
+          '<div style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);margin-top:4px;">Ø ' + fmtAvg(d.vendor_links / d.answers) +
           ' verlinkte Anbieter pro Antwort (' + d.vendor_links + ' insgesamt): ' + d.vendor_named + ' genannt, ' +
           d.vendor_linked_only + ' nur verlinkt' + periodChange(c && c.vendor_named) + '</div>';
       } else {
-        bar = '<div style="font-size:11px;color:var(--cvz-text-muted,#8FAFAB);">Keine Anbieter verlinkt' +
+        bar = '<div style="font-size:11px;color:var(--cvz-text-muted,#B7CAC6);">Keine Anbieter verlinkt' +
           (d.other_links ? ' (nur Behörden, Medien und andere Quellen)' : '') + '</div>';
       }
       var ownText = brandPhaseOwnText(d.own);
@@ -14504,7 +14504,7 @@
     }
 
     var legend = document.createElement('div');
-    legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+    legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
     legend.innerHTML =
       '<span><span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:5px;background:' + BRAND_PHASE_COLORS.named + ';"></span>Anbieter genannt und verlinkt</span>' +
       '<span><span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:5px;background:' + BRAND_PHASE_COLORS.linkedOnly + ';"></span>nur verlinkt (Inhalt genutzt, Marke nicht genannt)</span>';
@@ -14610,7 +14610,7 @@
     legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;';
     types.forEach(function (t) {
       var item = document.createElement('span');
-      item.style.cssText = 'display:flex;align-items:center;gap:5px;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+      item.style.cssText = 'display:flex;align-items:center;gap:5px;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
       var sw = document.createElement('span');
       sw.style.cssText = 'width:10px;height:10px;border-radius:2px;flex-shrink:0;background:' + colorFor(t) + ';';
       item.appendChild(sw);
@@ -14644,7 +14644,7 @@
       if (row.answers) {
         var base = document.createElement('div');
         base.className = 'cvz-phase-base-line';
-        base.style.cssText = 'margin:-6px 0 10px 104px;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+        base.style.cssText = 'margin:-6px 0 10px 104px;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
         base.innerHTML = phaseBaseHtml(row.answers, 'Ø ' + fmtAvg(row.total / row.answers) + ' Verlinkungen pro Antwort');
         card.appendChild(base);
       }
@@ -15214,7 +15214,7 @@
       title.style.cssText = 'margin:0;font-size:14px;font-weight:600;color:var(--cvz-text,#EDF3F1);';
       title.textContent = x.it.title || '';
       var meta = document.createElement('p');
-      meta.style.cssText = 'margin:2px 0 0;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+      meta.style.cssText = 'margin:2px 0 0;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
       meta.textContent = (PH[x.it.phase] || 'Alle Phasen') + (x.it.impact ? ', Impact ' + x.it.impact : '');
       txt.appendChild(title);
       txt.appendChild(meta);
@@ -15818,7 +15818,7 @@
         th.style.cssText =
           'text-align:left;padding:7px 10px;' +
           'font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;' +
-          'color:var(--cvz-text-muted,#8FAFAB);' +
+          'color:var(--cvz-text-muted,#B7CAC6);' +
           'border-bottom:1px solid var(--cvz-border,#35565C);' + pair[1];
         oppHeaderRow.appendChild(th);
       });
@@ -15841,7 +15841,7 @@
         // Col 0: chevron toggle
         var tdToggle = document.createElement('td');
         tdToggle.className = 'cvz-opp-toggle-col';
-        tdToggle.style.cssText = 'padding:12px 6px 12px 10px;vertical-align:top;color:var(--cvz-text-muted,#8FAFAB);font-size:11px;user-select:none;';
+        tdToggle.style.cssText = 'padding:12px 6px 12px 10px;vertical-align:top;color:var(--cvz-text-muted,#B7CAC6);font-size:11px;user-select:none;';
         tdToggle.textContent = isExpanded ? '▾' : '▸';
         tr.appendChild(tdToggle);
 
@@ -15867,7 +15867,7 @@
         // Col 2: Beschreibung (max 3 Zeilen, Rest per Expand sichtbar)
         var tdDesc = document.createElement('td');
         tdDesc.className = 'cvz-opp-desc-col';
-        tdDesc.style.cssText = 'padding:12px 10px;vertical-align:top;line-height:1.65;color:var(--cvz-text-muted,#8FAFAB);';
+        tdDesc.style.cssText = 'padding:12px 10px;vertical-align:top;line-height:1.65;color:var(--cvz-text-muted,#B7CAC6);';
         var descInner = document.createElement('div');
         // GEAENDERT (18.09.2026): Klammerung (line-clamp:3) faellt weg, wenn
         // die Zeile aufgeklappt ist. Vorher blieb der Text auch nach dem
@@ -15892,7 +15892,7 @@
         if (!isExpanded) {
           recInner.style.cssText = 'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;';
         }
-        recInner.style.color = 'var(--cvz-text-muted,#8FAFAB)';
+        recInner.style.color = 'var(--cvz-text-muted,#B7CAC6)';
         recInner.textContent = recText || '-';
         tdRec.appendChild(recInner);
         tr.appendChild(tdRec);
@@ -15928,7 +15928,7 @@
             kwCols.forEach(function (c) {
               var th = document.createElement('th');
               th.textContent = c[0];
-              th.style.cssText = 'padding:4px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#8FAFAB);border-bottom:1px solid var(--cvz-border,#35565C);text-align:left;' + c[1];
+              th.style.cssText = 'padding:4px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#B7CAC6);border-bottom:1px solid var(--cvz-border,#35565C);text-align:left;' + c[1];
               kwHr.appendChild(th);
             });
             kwHead.appendChild(kwHr);
@@ -15965,7 +15965,7 @@
             // Google-Nachfrage oben mit der KI-Sichtbarkeit.
             if (sd.prompts && sd.prompts.length > 0) {
               var pHead = document.createElement('p');
-              pHead.style.cssText = 'margin:14px 0 4px;padding:0 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#8FAFAB);';
+              pHead.style.cssText = 'margin:14px 0 4px;padding:0 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#B7CAC6);';
               pHead.textContent = 'KI-Fragen zum Thema, bei denen ihr nicht verlinkt werdet';
               expContent.appendChild(pHead);
               var pList = document.createElement('ul');
@@ -15978,7 +15978,7 @@
               expContent.appendChild(pList);
               if (sd.questions_total) {
                 var pNote = document.createElement('p');
-                pNote.style.cssText = 'margin:6px 0 0;padding:0 8px;font-size:11px;color:var(--cvz-text-muted,#8FAFAB);';
+                pNote.style.cssText = 'margin:6px 0 0;padding:0 8px;font-size:11px;color:var(--cvz-text-muted,#B7CAC6);';
                 pNote.textContent = 'Insgesamt verlinkt bei ' + (sd.questions_cited || 0) + ' von ' + sd.questions_total + ' Fragen. Alle Fragen mit Ergebnis seht ihr im Tab „Daten“.';
                 expContent.appendChild(pNote);
               }
@@ -15988,7 +15988,7 @@
             // Domains-Liste (competitor_citation, ai_visible_competitor_dominates)
             var domains = sd.cited_domains || sd.competitor_domains_cited;
             var domLabel = document.createElement('p');
-            domLabel.style.cssText = 'margin:0 0 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#8FAFAB);';
+            domLabel.style.cssText = 'margin:0 0 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#B7CAC6);';
             domLabel.textContent = 'Verlinkte Domains';
             expContent.appendChild(domLabel);
             var domList = document.createElement('div');
@@ -15996,14 +15996,14 @@
             domains.forEach(function (d) {
               var pill = document.createElement('span');
               pill.textContent = d;
-              pill.style.cssText = 'display:inline-block;padding:3px 10px;border-radius:0;font-size:11px;background:rgba(143,175,171,.1);border:1px solid rgba(143,175,171,.25);color:var(--cvz-text-muted,#8FAFAB);';
+              pill.style.cssText = 'display:inline-block;padding:3px 10px;border-radius:0;font-size:11px;background:rgba(143,175,171,.1);border:1px solid rgba(143,175,171,.25);color:var(--cvz-text-muted,#B7CAC6);';
               domList.appendChild(pill);
             });
             expContent.appendChild(domList);
 
           } else {
             var noData = document.createElement('p');
-            noData.style.cssText = 'margin:0;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);';
+            noData.style.cssText = 'margin:0;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);';
             noData.textContent = 'Keine Detail-Daten verfügbar.';
             expContent.appendChild(noData);
           }
@@ -17308,7 +17308,7 @@
       btn.className = 'cvz-chart-legend-item';
       btn.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12px;background:none;border:none;padding:0;margin:0;cursor:pointer;font-family:inherit;' +
         (hidden ? 'opacity:.4;text-decoration:line-through;' : '') +
-        (e.own ? 'color:var(--cvz-text,#EDF3F1);font-weight:600;' : 'color:var(--cvz-text-muted,#8FAFAB);');
+        (e.own ? 'color:var(--cvz-text,#EDF3F1);font-weight:600;' : 'color:var(--cvz-text-muted,#B7CAC6);');
       btn.setAttribute('data-cvz-chart-domain-toggle', e.id);
       btn.setAttribute('data-cvz-chart-domain-topic', key);
       btn.title = hidden ? 'Klicken zum Einblenden' : 'Klicken zum Ausblenden';
@@ -17553,7 +17553,7 @@
     wrapper.style.cssText = 'margin-top:4px;';
 
     var lbl = document.createElement('p');
-    lbl.style.cssText = 'margin:0 0 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#8FAFAB);';
+    lbl.style.cssText = 'margin:0 0 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#B7CAC6);';
     lbl.textContent = 'Zugrunde liegende Daten';
     wrapper.appendChild(lbl);
     if (intro) {
@@ -17572,7 +17572,7 @@
     var trh = document.createElement('tr');
     headers.forEach(function (h, hi) {
       var th = document.createElement('th');
-      th.style.cssText = 'text-align:' + ((hi === 0 || catKey === 'wettbewerb') ? 'left' : 'right') + ';padding:4px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#8FAFAB);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;';
+      th.style.cssText = 'text-align:' + ((hi === 0 || catKey === 'wettbewerb') ? 'left' : 'right') + ';padding:4px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#B7CAC6);border-bottom:1px solid var(--cvz-border,#35565C);white-space:nowrap;';
       th.textContent = h;
       trh.appendChild(th);
     });
@@ -17593,7 +17593,7 @@
       }
       row.forEach(function (cell, ci) {
         var td = document.createElement('td');
-        var base = 'padding:5px 8px;color:var(--cvz-text-muted,#8FAFAB);vertical-align:top;';
+        var base = 'padding:5px 8px;color:var(--cvz-text-muted,#B7CAC6);vertical-align:top;';
         if (ci === 0) {
           // GEÄNDERT (14.11.2026): lange Fragen höchstens zwei Zeilen, ganzer Text im Tooltip.
           td.style.cssText = base + 'text-align:left;word-break:break-word;max-width:220px;';
@@ -18393,7 +18393,7 @@
           hdr.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--cvz-border,#35565C);background:var(--cvz-navy,#0B1F22);flex-wrap:wrap;';
 
           var numSp = document.createElement('span');
-          numSp.style.cssText = 'font-size:11px;font-weight:700;color:var(--cvz-text-muted,#8FAFAB);min-width:24px;flex-shrink:0;';
+          numSp.style.cssText = 'font-size:11px;font-weight:700;color:var(--cvz-text-muted,#B7CAC6);min-width:24px;flex-shrink:0;';
           numSp.textContent = '#' + (item.priority || (cardIdx + 1));
           hdr.appendChild(numSp);
 
@@ -18403,7 +18403,7 @@
           hdr.appendChild(impBadge);
 
           var catSp = document.createElement('span');
-          catSp.style.cssText = 'font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#8FAFAB);';
+          catSp.style.cssText = 'font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--cvz-text-muted,#B7CAC6);';
           catSp.textContent = catLabel;
           hdr.appendChild(catSp);
 
@@ -18430,7 +18430,7 @@
           // Title. NEU (17.09.2026): durchgestrichen wenn erledigt
           if (item.title && !useList) {
             var titleEl = document.createElement('p');
-            titleEl.style.cssText = 'margin:0;font-size:15px;font-weight:700;line-height:1.4;color:var(--cvz-text-muted,#8FAFAB);' + (isCompleted ? 'text-decoration:line-through;' : '');
+            titleEl.style.cssText = 'margin:0;font-size:15px;font-weight:700;line-height:1.4;color:var(--cvz-text-muted,#B7CAC6);' + (isCompleted ? 'text-decoration:line-through;' : '');
             titleEl.textContent = item.title;
             body.appendChild(titleEl);
           }
@@ -18440,7 +18440,7 @@
             var srcWrap = document.createElement('div');
             srcWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:-6px;';
             var srcLbl = document.createElement('span');
-            srcLbl.style.cssText = 'font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#8FAFAB);';
+            srcLbl.style.cssText = 'font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#B7CAC6);';
             srcLbl.textContent = 'Grundlage';
             srcWrap.appendChild(srcLbl);
             item.sources.forEach(function (src) {
@@ -18457,10 +18457,10 @@
           if (item.situation) {
             var sitDiv = document.createElement('div');
             var sitLbl = document.createElement('p');
-            sitLbl.style.cssText = 'margin:0 0 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#8FAFAB);';
+            sitLbl.style.cssText = 'margin:0 0 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#B7CAC6);';
             sitLbl.textContent = 'Situation';
             var sitTxt = document.createElement('p');
-            sitTxt.style.cssText = 'margin:0;font-size:13px;color:var(--cvz-text-muted,#8FAFAB);line-height:1.55;';
+            sitTxt.style.cssText = 'margin:0;font-size:13px;color:var(--cvz-text-muted,#B7CAC6);line-height:1.55;';
             sitTxt.textContent = item.situation;
             sitDiv.appendChild(sitLbl);
             sitDiv.appendChild(sitTxt);
@@ -18471,7 +18471,7 @@
           if (Object.keys(ev).length > 0) {
             var evDiv = document.createElement('div');
             var evSectionLbl = document.createElement('p');
-            evSectionLbl.style.cssText = 'margin:0 0 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#8FAFAB);';
+            evSectionLbl.style.cssText = 'margin:0 0 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--cvz-text-muted,#B7CAC6);';
             evSectionLbl.textContent =
               catKey === 'google_ranking' ? 'Ranking-Daten' :
               catKey === 'content_luecke' ? (ev.example_prompt || !ev.keyword ? 'Beispiel-Frage' : 'Suchanfrage') :
@@ -18497,7 +18497,7 @@
               evDiv.appendChild(rateRow);
               if (ev.example_prompt) {
                 var epBox = document.createElement('div');
-                epBox.style.cssText = 'background:var(--cvz-navy,#0B1F22);border:1px solid var(--cvz-border,#35565C);border-radius:0;padding:8px 10px;font-size:12px;color:var(--cvz-text-muted,#8FAFAB);font-style:italic;line-height:1.5;';
+                epBox.style.cssText = 'background:var(--cvz-navy,#0B1F22);border:1px solid var(--cvz-border,#35565C);border-radius:0;padding:8px 10px;font-size:12px;color:var(--cvz-text-muted,#B7CAC6);font-style:italic;line-height:1.5;';
                 epBox.innerHTML = '„' + promptLinkHtml(null, ev.example_prompt) + '“';
                 evDiv.appendChild(epBox);
               }
@@ -18514,7 +18514,7 @@
               if (ev.impressions != null) {
                 var impStat = document.createElement('div');
                 impStat.style.cssText = 'background:var(--cvz-navy,#0B1F22);border:1px solid var(--cvz-border,#35565C);border-radius:0;padding:6px 12px;';
-                impStat.innerHTML = '<div style="font-size:10px;font-weight:700;color:var(--cvz-text-muted,#8FAFAB);text-transform:uppercase;margin-bottom:2px;">Impressionen</div><div style="font-size:22px;font-weight:800;color:var(--cvz-text,#EDF3F1);">' + Number(ev.impressions).toLocaleString('de-DE') + '</div>';
+                impStat.innerHTML = '<div style="font-size:10px;font-weight:700;color:var(--cvz-text-muted,#B7CAC6);text-transform:uppercase;margin-bottom:2px;">Impressionen</div><div style="font-size:22px;font-weight:800;color:var(--cvz-text,#EDF3F1);">' + Number(ev.impressions).toLocaleString('de-DE') + '</div>';
                 statsRow.appendChild(impStat);
               }
               evDiv.appendChild(statsRow);
@@ -18522,7 +18522,7 @@
                 var pgUrlRow = document.createElement('div');
                 pgUrlRow.style.cssText = 'display:flex;align-items:baseline;gap:6px;margin-bottom:8px;flex-wrap:wrap;';
                 var pgUrlLbl = document.createElement('span');
-                pgUrlLbl.style.cssText = 'font-size:11px;font-weight:600;color:var(--cvz-text-muted,#8FAFAB);flex-shrink:0;';
+                pgUrlLbl.style.cssText = 'font-size:11px;font-weight:600;color:var(--cvz-text-muted,#B7CAC6);flex-shrink:0;';
                 pgUrlLbl.textContent = 'Rankende Seite:';
                 var pgUrlVal = document.createElement('span');
                 pgUrlVal.style.cssText = 'font-size:12px;font-family:monospace;color:#5aacd2;word-break:break-all;';
@@ -18539,14 +18539,14 @@
               });
               if (serpTop.length > 0) {
                 var serpRowLbl = document.createElement('p');
-                serpRowLbl.style.cssText = 'margin:0 0 5px;font-size:11px;font-weight:600;color:var(--cvz-text-muted,#8FAFAB);';
+                serpRowLbl.style.cssText = 'margin:0 0 5px;font-size:11px;font-weight:600;color:var(--cvz-text-muted,#B7CAC6);';
                 serpRowLbl.textContent = 'Top-Ergebnisse auf der SERP:';
                 evDiv.appendChild(serpRowLbl);
                 var serpChips = document.createElement('div');
                 serpChips.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;';
                 serpTop.forEach(function (dom) {
                   var chip = document.createElement('span');
-                  chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 8px;background:var(--cvz-navy,#0B1F22);border:1px solid var(--cvz-border,#35565C);border-radius:0;color:var(--cvz-text-muted,#8FAFAB);';
+                  chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 8px;background:var(--cvz-navy,#0B1F22);border:1px solid var(--cvz-border,#35565C);border-radius:0;color:var(--cvz-text-muted,#B7CAC6);';
                   chip.innerHTML = '<img src="https://www.google.com/s2/favicons?sz=12&domain=' + encodeURIComponent(dom) + '" style="width:12px;height:12px;flex-shrink:0;" onerror="this.style.display=\'none\'">' + escapeHtml(dom);
                   serpChips.appendChild(chip);
                 });
@@ -18848,7 +18848,7 @@
     changesHint.className = 'cvz-card';
     changesHint.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:20px;';
     var changesHintTxt = document.createElement('span');
-    changesHintTxt.style.cssText = 'flex:1;min-width:220px;font-size:13px;color:var(--cvz-text-muted,#8FAFAB);';
+    changesHintTxt.style.cssText = 'flex:1;min-width:220px;font-size:13px;color:var(--cvz-text-muted,#B7CAC6);';
     changesHintTxt.textContent = 'Maßnahmen tragt ihr im Maßnahmenplan ein, hier seht ihr die Wirkung.';
     var changesHintBtn = document.createElement('button');
     changesHintBtn.type = 'button';
@@ -18929,7 +18929,7 @@
     [0, maxY / 2, maxY].forEach(function (tick) {
       var y = yAt(tick);
       p.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--cvz-border)" stroke-width="1" opacity="' + (tick === 0 ? '0.9' : '0.45') + '"/>');
-      p.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="11" fill="var(--cvz-text-muted, #8FAFAB)">' +
+      p.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="11" fill="var(--cvz-text-muted, #B7CAC6)">' +
         String(Math.round(tick * 10) / 10).replace('.', ',') + ' %</text>');
     });
 
@@ -18937,7 +18937,7 @@
     for (var xi = 0; xi < n; xi++) {
       if (xi % every !== 0 && xi !== n - 1) continue;
       if (xi !== n - 1 && n - 1 - xi < every / 2) continue;
-      p.push('<text x="' + xAt(xi) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--cvz-text-muted, #8FAFAB)">' + escapeHtml(String(xLabels[xi])) + '</text>');
+      p.push('<text x="' + xAt(xi) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--cvz-text-muted, #B7CAC6)">' + escapeHtml(String(xLabels[xi])) + '</text>');
     }
 
     // Aufbauphase hinterlegen
@@ -18945,7 +18945,7 @@
     for (var ci = 0; ci < n; ci++) if (!complete[ci]) lastIncomplete = ci;
     if (lastIncomplete >= 0 && n > 1) {
       var xEnd = lastIncomplete === n - 1 ? W - padR : (xAt(lastIncomplete) + xAt(lastIncomplete + 1)) / 2;
-      p.push('<rect x="' + padL + '" y="' + padT + '" width="' + Math.max(0, xEnd - padL) + '" height="' + plotH + '" fill="var(--cvz-text-muted, #8FAFAB)" opacity="0.06"/>');
+      p.push('<rect x="' + padL + '" y="' + padT + '" width="' + Math.max(0, xEnd - padL) + '" height="' + plotH + '" fill="var(--cvz-text-muted, #B7CAC6)" opacity="0.06"/>');
     }
 
     if (window.CvzPeriodFilter) p.push(CvzPeriodFilter.endMark(xAt(n - 1), padT, padT + plotH));
@@ -19041,13 +19041,13 @@
     [minY, (minY + maxY) / 2, maxY].forEach(function (tick) {
       var y = yAt(tick);
       p.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--cvz-border)" stroke-width="1" opacity="0.45"/>');
-      p.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="11" fill="var(--cvz-text-muted, #8FAFAB)">' + escapeHtml(fmt(tick)) + '</text>');
+      p.push('<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="11" fill="var(--cvz-text-muted, #B7CAC6)">' + escapeHtml(fmt(tick)) + '</text>');
     });
     var every = Math.max(1, Math.ceil(n / 8));
     for (var xi = 0; xi < n; xi++) {
       if (xi % every !== 0 && xi !== n - 1) continue;
       if (xi !== n - 1 && n - 1 - xi < every / 2) continue;
-      p.push('<text x="' + xAt(xi) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--cvz-text-muted, #8FAFAB)">' + escapeHtml(String(xLabels[xi])) + '</text>');
+      p.push('<text x="' + xAt(xi) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--cvz-text-muted, #B7CAC6)">' + escapeHtml(String(xLabels[xi])) + '</text>');
     }
     if (window.CvzPeriodFilter) p.push(CvzPeriodFilter.endMark(xAt(n - 1), padT, padT + plotH));
     (opts.markers || []).forEach(function (mk) {

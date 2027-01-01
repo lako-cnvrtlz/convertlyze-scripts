@@ -275,7 +275,7 @@
 
       var p = document.createElement('p');
       p.textContent = cfg.text || '';
-      p.style.cssText = 'color:#8FAFAB;font-size:14px;line-height:1.6;margin:0 0 24px';
+      p.style.cssText = 'color:#B7CAC6;font-size:14px;line-height:1.6;margin:0 0 24px';
 
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:10px;justify-content:center';
@@ -490,23 +490,6 @@
 
   async function handlePlanClick(btn, memberstackId, priceId, plan, billingKey) {
     setBtnLoading(btn);
-
-    // Direkt über Stripe (stripe-checkout.js). Ob Portal oder Checkout, entscheidet der Server.
-    if (window.cvzKasse && window.cvzKasse.aktivFuer(priceId)) {
-      try {
-        await window.cvzKasse.kaufen(priceId);
-        resetBtn(btn);
-      } catch (e) {
-        console.error('[CVZ] Checkout error:', e);
-        resetBtn(btn);
-        Modal.show({
-          title: 'Checkout nicht möglich',
-          text:  window.cvzKasse.fehlerText(e),
-        });
-      }
-      return;
-    }
-
     try {
       var currentPriceId = await fetchCurrentPriceId();
       var isPPU          = CONFIG.ppuPriceIds.indexOf(priceId) !== -1;

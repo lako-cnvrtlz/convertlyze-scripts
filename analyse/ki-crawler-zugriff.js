@@ -35,7 +35,7 @@
 
   var CSS =
     '.cvz-crawler-group{margin:12px 0 0}' +
-    '.cvz-crawler-group-title{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#8FAFAB;margin:0 0 6px}' +
+    '.cvz-crawler-group-title{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#B7CAC6;margin:0 0 6px}' +
     '.cvz-crawler-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 16px}' +
     '.cvz-crawler-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;min-width:0;' +
     'padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}' +
@@ -44,11 +44,11 @@
     '.cvz-crawler-state::before{content:"";width:6px;height:6px;border-radius:0;background:currentColor}' +
     '.cvz-crawler-erlaubt{color:#A9C9C4}' +
     '.cvz-crawler-gesperrt{color:#F47C88}' +
-    '.cvz-crawler-nicht_pruefbar{color:#8FAFAB}' +
+    '.cvz-crawler-nicht_pruefbar{color:#B7CAC6}' +
     '.cvz-crawler-note{margin:10px 0 0;color:#B9CDC9}' +
     '.cvz-crawler-note strong{color:#EDF3F1}' +
     '.cvz-crawler-cap{margin:0 0 4px;padding:8px 12px;border-left:3px solid #E8CB6A;background:rgba(232,203,106,.06);color:#EDF3F1}' +
-    '.cvz-crawler-source{margin:10px 0 0;font-size:12px;color:#8FAFAB;overflow-wrap:anywhere}';
+    '.cvz-crawler-source{margin:10px 0 0;font-size:12px;color:#B7CAC6;overflow-wrap:anywhere}';
 
   // ── Hilfen ─────────────────────────────────────────────────────────────────
   function el(tag, cls, text) {

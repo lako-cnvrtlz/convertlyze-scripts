@@ -1,5 +1,5 @@
 /* Convertlyze Analyse-Formular in Schritten. Alles unter .cvz-an gescoped. */
-.cvz-an{--bg:#0B1F22;--el:#17343A;--bd:#35565C;--teal:#A9C9C4;--text:#EDF3F1;--mut:#8FAFAB;--err:#F47C88;
+.cvz-an{--bg:#0B1F22;--el:#17343A;--bd:#35565C;--teal:#A9C9C4;--text:#EDF3F1;--mut:#B7CAC6;--err:#F47C88;
   font-family:'Geist',ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif;color:var(--text);width:100%;max-width:640px;margin:0 auto}
 .cvz-an,.cvz-an *{box-sizing:border-box}
 .cvz-an-card{background:var(--el);border:1px solid var(--bd);padding:28px}

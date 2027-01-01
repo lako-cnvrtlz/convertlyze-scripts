@@ -79,7 +79,7 @@
   function ensureStyle() {
     if (document.getElementById(STYLE_ID)) return;
     var css = [
-      '.cvz-pl{--cvz-pl-bg:#0B1F22;--cvz-pl-accent:#A9C9C4;--cvz-pl-muted:#8FAFAB;--cvz-pl-text:#EDF3F1;--cvz-pl-red:#F47C88;',
+      '.cvz-pl{--cvz-pl-bg:#0B1F22;--cvz-pl-accent:#A9C9C4;--cvz-pl-muted:#B7CAC6;--cvz-pl-text:#EDF3F1;--cvz-pl-red:#F47C88;',
       'background:var(--cvz-pl-bg);color:var(--cvz-pl-text);padding:16px;font-size:15px;line-height:1.55;border-radius:0;overflow-wrap:anywhere;}',
       '.cvz-pl *{box-sizing:border-box;border-radius:0;}',
       '.cvz-pl h2,.cvz-pl h3,.cvz-pl h4{font-family:"Syne",sans-serif;margin:0 0 8px;}',
