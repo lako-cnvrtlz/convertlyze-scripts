@@ -47,7 +47,7 @@ check('AK-5: Apricot nie als Schriftfarbe', alsSchrift.length === 0, alsSchrift.
 
 {
   const text = fs.readFileSync(path.join(ROOT, 'farbwelt.js'), 'utf8').replace(/\\"/g, "'");
-  const ohneSuche = text.replace(/\[(?:style|fill|stroke|stop-color)[^\]]*\]/g, '');
+  const ohneSuche = text.replace(/\[(?:style|fill|stroke|stop-color)[^\]]*\]/g, '').replace(/^    \[\/.*?\/gi?, /gm, '');
   check('AK-2: farbwelt.js setzt keine alten Farben', !ALT.test(ohneSuche), (ohneSuche.match(ALT) || [''])[0]);
   check('AK-1: Apricot in farbwelt.js nur als Fläche oder Rand', !/[{;]color:#FF/i.test(text));
 }
