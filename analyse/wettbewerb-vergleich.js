@@ -39,24 +39,24 @@
     grundlage: 'Verglichen wurden nur die eingetragenen Seiten, nicht die Produkte dahinter. Was wir auf einer Seite nicht gefunden haben, kann es trotzdem geben.'
   };
   var CSS =
-    '.cvz-vgl{padding:18px 20px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:#c4cdd6;font-size:14px;line-height:1.6;overflow-wrap:anywhere}' +
-    '.cvz-vgl h3{margin:0 0 12px;font-size:16px;line-height:1.3;color:#e8edf5}' +
-    '.cvz-vgl h4{margin:0 0 6px;font-size:14px;line-height:1.4;color:#4fd1c5}' +
+    '.cvz-vgl{padding:18px 20px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:#EDF3F1;font-size:14px;line-height:1.6;overflow-wrap:anywhere}' +
+    '.cvz-vgl h3{margin:0 0 12px;font-size:16px;line-height:1.3;color:#EDF3F1}' +
+    '.cvz-vgl h4{margin:0 0 6px;font-size:14px;line-height:1.4;color:#A9C9C4}' +
     '.cvz-vgl p{margin:0}' +
     '.cvz-vgl-gruppe{margin:0 0 16px}' +
     '.cvz-vgl-punkt{padding:0 0 0 12px;border-left:3px solid rgba(255,255,255,.12)}' +
     '.cvz-vgl-punkt + .cvz-vgl-punkt{margin-top:10px}' +
-    '.cvz-vgl-vorschlag{margin-top:4px;color:#e8edf5}' +
+    '.cvz-vgl-vorschlag{margin-top:4px;color:#EDF3F1}' +
     '.cvz-vgl-vorschlag b{font-weight:600}' +
-    '.cvz-vgl-tabelle > summary{color:#e8edf5;font-weight:600}' +
+    '.cvz-vgl-tabelle > summary{color:#EDF3F1;font-weight:600}' +
     '.cvz-vgl table{width:100%;margin-top:12px;border-collapse:collapse;table-layout:fixed}' +
     '.cvz-vgl th,.cvz-vgl td{padding:10px;border:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:top}' +
-    '.cvz-vgl th{color:#e8edf5;font-weight:600}' +
-    '.cvz-vgl th a{color:#4fd1c5}' +
-    '.cvz-vgl-klein{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#a3b5c4}' +
-    '.cvz-vgl-leer{color:#a3b5c4}' +
-    '.cvz-vgl td details{margin-top:6px;font-size:12px;color:#a3b5c4}' +
-    '.cvz-vgl-grundlage{margin-top:12px!important;font-size:12px;color:#a3b5c4}' +
+    '.cvz-vgl th{color:#EDF3F1;font-weight:600}' +
+    '.cvz-vgl th a{color:#A9C9C4}' +
+    '.cvz-vgl-klein{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#B7CAC6}' +
+    '.cvz-vgl-leer{color:#B7CAC6}' +
+    '.cvz-vgl td details{margin-top:6px;font-size:12px;color:#B7CAC6}' +
+    '.cvz-vgl-grundlage{margin-top:12px!important;font-size:12px;color:#B7CAC6}' +
     // Am Smartphone ein Block je Kriterium, damit niemand seitlich scrollen muss
     '@media(max-width:767px){' +
     '.cvz-vgl{padding:14px}' +
@@ -64,7 +64,7 @@
     '.cvz-vgl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}' +
     '.cvz-vgl tr{margin-top:12px;border:1px solid rgba(255,255,255,.08)}' +
     '.cvz-vgl tbody th,.cvz-vgl td{border:0;border-bottom:1px solid rgba(255,255,255,.08)}' +
-    '.cvz-vgl td::before{content:attr(data-seite);display:block;font-size:12px;color:#4fd1c5}' +
+    '.cvz-vgl td::before{content:attr(data-seite);display:block;font-size:12px;color:#A9C9C4}' +
     '}';
 
   function el(tag, klasse, text) {
