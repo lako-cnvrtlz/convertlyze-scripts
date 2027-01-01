@@ -1,6 +1,5 @@
 /* Pixel-Ecken: Jede sichtbare Box (Karte, Button, Feld, Label) bekommt gestufte Ecken.
  * Einbindung: Website, Fußbereich, als registriertes Skript. Benötigte Webflow-Elemente: keine.
- * Läuft vorerst nur auf der Testadresse (webflow.io).
  * Es werden nur die vier Eckquadrate ausgeschnitten. Alles, was über eine Box hinausragt
  * (Menüs, Hinweise, Marken, Fokusrahmen), bleibt sichtbar.
  */
@@ -8,7 +7,6 @@
   'use strict';
   if (window._cvzPixelInit) return;
   window._cvzPixelInit = true;
-  if (!/\.webflow\.io$/.test(window.location.hostname)) return;
 
   var AUSSEN = '-999px';
   var NIE = /^(HTML|BODY|TABLE|THEAD|TBODY|TFOOT|TR|TD|TH|BR|HR|SCRIPT|STYLE|SVG|IFRAME|VIDEO|CANVAS|OPTION)$/;
