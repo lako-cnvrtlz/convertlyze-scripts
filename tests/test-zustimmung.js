@@ -1,4 +1,4 @@
-// Prueft die Zustimmungsseite fuer KI-Apps (SPEC-100, AK-2, AK-3, AK-35).
+// Prueft die Zustimmungsseite fuer KI-Apps (SPEC-100, AK-2, AK-3, AK-35 und SPEC-103, AK-1 bis AK-4).
 // Start: NODE_PATH=/pfad/zu/node_modules node tests/test-zustimmung.js
 'use strict';
 const fs = require('fs');
@@ -14,7 +14,7 @@ const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
 const DETAILS = { authorization_id: 'anfrage-1', redirect_uri: CLAUDE, client: { id: 'app-1', name: 'Claude' }, user: { email: 'anna@example.com' }, scope: 'openid email' };
 
 async function oeffne(o) {
-  o = Object.assign({ details: { data: DETAILS }, angemeldetVor: 3600, suche: '?authorization_id=anfrage-1' }, o);
+  o = Object.assign({ ziel: { data: true, error: null }, details: { data: DETAILS }, angemeldetVor: 3600, suche: '?authorization_id=anfrage-1' }, o);
   const dom = new JSDOM('<main id="cvz-zustimmung"></main>', { url: 'https://www.convertlyze.com/member/app-verbinden' + o.suche, runScripts: 'outside-only' });
   const w = dom.window;
   const log = { aufrufe: [], ziel: null, neuGeladen: 0, abgemeldet: 0 };
@@ -24,7 +24,12 @@ async function oeffne(o) {
     approveAuthorization: async (id, opt) => { log.aufrufe.push('erlauben ' + id + ' ' + opt.skipBrowserRedirect); return o.antwort || { data: { redirect_url: CLAUDE + '?code=abc' } }; },
     denyAuthorization: async (id, opt) => { log.aufrufe.push('ablehnen ' + id + ' ' + opt.skipBrowserRedirect); return { data: { redirect_url: CLAUDE + '?error=access_denied' } }; },
   };
-  w.cvzAuth = { client: async () => ({ auth: { oauth, getSession: async () => ({ data: { session: sitzung } }) } }), abmelden: async () => { log.abgemeldet++; } };
+  const rpc = async (name, werte) => {
+    log.aufrufe.push('ziel ' + name + ' ' + werte.p_anfrage + ' ' + werte.p_adresse);
+    if (o.ziel instanceof Error) throw o.ziel;
+    return o.ziel;
+  };
+  w.cvzAuth = { client: async () => ({ rpc, auth: { oauth, getSession: async () => ({ data: { session: sitzung } }) } }), abmelden: async () => { log.abgemeldet++; } };
   // jsdom laesst sich nicht weiterleiten, deshalb ersetzt der Test nur den letzten Schritt.
   w.cvzZustimmungTest = { gehe: (z) => { log.ziel = z; }, neuLaden: () => { log.neuGeladen++; } };
   if (o.imRahmen) w.cvzZustimmungTest.imRahmen = true;
@@ -97,6 +102,22 @@ async function oeffne(o) {
   check('Abgelaufene Anfrage: verständlicher Hinweis', /abgelaufen/.test(s.text()) && /Claude/.test(s.text()) && !/authorization/.test(s.text()), s.text());
   s = await oeffne({ angemeldetVor: 5, details: { data: null, error: { status: 500, message: 'kaputt' } } });
   check('Störung: neuer Versuch möglich', Boolean(s.knopf('Erneut versuchen')) && !/kaputt/.test(s.text()), s.text());
+
+  // SPEC-103: Der Zugang darf nur für unseren Server gedacht sein.
+  s = await oeffne({ angemeldetVor: 5 });
+  check('SPEC-103 AK-4: richtige Zieladresse, Zustimmung wie bisher', Boolean(s.knopf('Erlauben')), s.text());
+  check('SPEC-103 AK-1: fragt nach genau unserer Adresse, bevor die Anfrage geladen wird',
+    s.log.aufrufe[0] === 'ziel mcp_ziel_passt anfrage-1 https://mcp.convertlyze.com/mcp' && s.log.aufrufe[1] === 'details anfrage-1', s.log.aufrufe.join());
+  s = await oeffne({ angemeldetVor: 5, ziel: { data: false, error: null }, details: { data: { redirect_url: CLAUDE + '?code=neu' } } });
+  check('SPEC-103 AK-1, AK-2: fremde oder fehlende Zieladresse wird nie geladen und nie weitergeleitet',
+    !s.log.aufrufe.some((a) => a.startsWith('details')) && s.log.ziel === null && s.d.querySelectorAll('button').length === 0, JSON.stringify(s.log));
+  check('SPEC-103 AK-1: verständliche Erklärung', /gehört nicht zu Convertlyze/.test(s.text()) && /anderen Server/.test(s.text()), s.text());
+  for (const [name, ziel] of [['Fehler', { data: null, error: { status: 500, message: 'kaputt' } }], ['Abbruch', new Error('kaputt')], ['unklare Antwort', { data: 'ja', error: null }]]) {
+    s = await oeffne({ angemeldetVor: 5, ziel });
+    check('SPEC-103 AK-3: nicht prüfbar (' + name + '), kein Erlauben, neuer Versuch', !s.knopf('Erlauben') && Boolean(s.knopf('Erneut versuchen')) && !s.log.aufrufe.some((a) => a.startsWith('details')) && !/kaputt/.test(s.text()), s.text());
+  }
+  s = await oeffne({ angemeldetVor: 5, ziel: { data: null, error: null } });
+  check('SPEC-103 AK-3: unbekannte Anfrage gilt als abgelaufen', /abgelaufen/.test(s.text()) && !s.knopf('Erlauben') && !s.log.aufrufe.some((a) => a.startsWith('details')), s.text());
 
   s = await oeffne({ suche: '' });
   check('Ohne Anfrage: Hinweis statt Fehler', /Claude/.test(s.text()) && s.log.aufrufe.length === 0 && !s.knopf('Weiter mit diesem Konto'), s.text());
