@@ -14,8 +14,12 @@
 
   // Ein Zugang ist nur für diesen Dienst gedacht, Zeichen für Zeichen gleich.
   var UNSER_DIENST = 'https://mcp.convertlyze.com/mcp';
-  // Nur an diese Adressen wird zurückgeleitet, Zeichen für Zeichen gleich.
-  var ERLAUBTE_ZIELE = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback'];
+  // Nur an diese Adressen wird zurückgeleitet. Sie bestimmen auch, welche App auf der Seite steht,
+  // denn den Namen in der Anfrage gibt die App selbst an. ChatGPT hängt je Verbindung eine Kennung an.
+  var APPS = [
+    { name: 'Claude', anbieter: 'Anthropic', ziele: /^https:\/\/claude\.(ai|com)\/api\/mcp\/auth_callback$/ },
+    { name: 'ChatGPT', anbieter: 'OpenAI', ziele: /^https:\/\/chatgpt\.com\/(connector_platform_oauth_redirect|connector\/oauth\/[A-Za-z0-9_-]{1,128})$/ },
+  ];
   // Programme wie Claude Code nehmen die Antwort auf dem eigenen Rechner entgegen, mit wechselndem Port.
   var LOKALE_RECHNER = ['localhost', '127.0.0.1'];
   var LOKALER_PFAD = '/callback';
@@ -86,7 +90,7 @@
   }
 
   function nichtMoeglich() {
-    zeige('Verbindung nicht möglich', ['Diese App ist für Convertlyze nicht freigegeben. Zurzeit kannst du Claude verbinden.']);
+    zeige('Verbindung nicht möglich', ['Diese App ist für Convertlyze nicht freigegeben. Zurzeit kannst du Claude und ChatGPT verbinden.']);
   }
   function fremdesZiel() {
     zeige('Diese Anfrage gehört nicht zu Convertlyze', [
@@ -95,11 +99,11 @@
     ]);
   }
   function abgelaufen() {
-    zeige('Die Anfrage ist abgelaufen', ['Eine Anfrage gilt nur wenige Minuten und nur für ein Konto. Starte die Verbindung in Claude noch einmal.']);
+    zeige('Die Anfrage ist abgelaufen', ['Eine Anfrage gilt nur wenige Minuten und nur für ein Konto. Starte die Verbindung in deiner KI-App noch einmal.']);
   }
   function stoerung(e) {
     window.console.error('[CVZ] Zustimmung:', e);
-    zeige('Das hat nicht geklappt', ['Bitte versuche es in einem Moment erneut. Klappt es dann nicht, starte die Verbindung in Claude noch einmal.'],
+    zeige('Das hat nicht geklappt', ['Bitte versuche es in einem Moment erneut. Klappt es dann nicht, starte die Verbindung in deiner KI-App noch einmal.'],
       [{ text: 'Erneut versuchen', haupt: true, tun: neuLaden }]);
   }
 
@@ -109,10 +113,14 @@
     return u.protocol === 'http:' && LOKALE_RECHNER.indexOf(u.hostname) !== -1 && Boolean(u.port) && u.pathname === LOKALER_PFAD;
   }
   function ohneAngaben(adresse) { var u = new URL(adresse); return u.origin + u.pathname; }
+  function bekannteApp(adresse) {
+    var ziel = ohneAngaben(adresse);
+    return APPS.filter(function (a) { return a.ziele.test(ziel); })[0] || null;
+  }
   function zielErlaubt(adresse) {
     try {
       var u = new URL(adresse);
-      return !u.username && !u.password && (ERLAUBTE_ZIELE.indexOf(ohneAngaben(adresse)) !== -1 || istLokal(adresse));
+      return !u.username && !u.password && Boolean(bekannteApp(adresse) || istLokal(adresse));
     } catch (e) { return false; }
   }
   function weiterleiten(ziel) {
@@ -155,10 +163,11 @@
   }
 
   function zeigeFrage(d) {
-    var app = (d.client && d.client.name) || 'Unbekannte App';
-    var lokal = istLokal(d.redirect_uri);
+    var bekannt = bekannteApp(d.redirect_uri);
+    var lokal = !bekannt;
+    var app = bekannt ? bekannt.name : (d.client && d.client.name) || 'Unbekannte App';
     gezeigtesZiel = ohneAngaben(d.redirect_uri);
-    var hinweis = absatz('Die gelesenen Inhalte gehen an den Anbieter ' + (lokal ? 'dieser App. ' : 'von Claude. '));
+    var hinweis = absatz('Die gelesenen Inhalte gehen an ' + (lokal ? 'den Anbieter dieser App. ' : bekannt.anbieter + ', den Anbieter von ' + bekannt.name + '. '));
     hinweis.appendChild(link('Datenschutz', DATENSCHUTZ));
     var trennen = absatz('Du kannst die Verbindung jederzeit trennen: ');
     trennen.appendChild(link('Einstellungen, Verbundene Apps', EINSTELLUNGEN));
@@ -172,7 +181,7 @@
       'Nach deiner Bestätigung in der App kann sie Analysen starten. Jede Analyse verbraucht dein Kontingent. Kaufen, kündigen oder löschen kann sie nichts.',
       lokal
         ? 'Die Anfrage kommt von einem Programm auf diesem Rechner, zum Beispiel Claude Code. Den Namen gibt das Programm selbst an, wir können ihn nicht prüfen. Erlaube den Zugriff nur, wenn du die Verbindung gerade selbst gestartet hast.'
-        : 'Verbunden wird das Claude-Konto, das gerade in diesem Browser angemeldet ist.',
+        : 'Verbunden wird das ' + bekannt.name + '-Konto, das gerade in diesem Browser angemeldet ist.',
       hinweis,
       trennen,
     ], [
@@ -193,10 +202,10 @@
       DUNKELBLAU + ';color:' + SCHRIFT + ';border:1px solid ' + TEAL + ';';
     // Die Zustimmung gibt es nur im eigenen Fenster, nicht eingebettet in eine andere Seite.
     if (test.imRahmen || window.top !== window.self) {
-      return zeige('Bitte öffne die Seite direkt', ['Starte die Verbindung in Claude noch einmal.']);
+      return zeige('Bitte öffne die Seite direkt', ['Starte die Verbindung in deiner KI-App noch einmal.']);
     }
     if (!anfrage) {
-      return zeige('Convertlyze mit Claude verbinden', ['Starte die Verbindung in Claude. Du kommst dann automatisch hierher.']);
+      return zeige('Convertlyze mit deiner KI-App verbinden', ['Starte die Verbindung in deiner KI-App. Du kommst dann automatisch hierher.']);
     }
     zeige('Einen Moment', ['Die Seite wird geladen.']);
     try {
