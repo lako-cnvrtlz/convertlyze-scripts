@@ -1,6 +1,7 @@
 /*
  * Rundgang "Seiten-Aufbau" in vier Schritten (statisch, Beispieldaten).
  * Einbindung: Webflow-Embed mit <div id="cvz-aufbau-demo"></div> und diesem Skript.
+ * Mit data-typ="pillar" am Container zeigt der Rundgang den Weg zur Pillar Page.
  */
 (function () {
   'use strict';
@@ -100,20 +101,61 @@
     }
   ];
 
+  var PILLAR_STEPS = [
+    {
+      tab: STEPS[0].tab,
+      title: STEPS[0].title,
+      body: '<div class="cvad-grid">' +
+        box('Landingpage', 'Eine Seite mit einem Conversion-Ziel, etwa Demo oder Angebot.') +
+        box('Pillar Page', 'Die zentrale Ratgeberseite zu einem Thema.', 'on') +
+        box('Ratgeber oder Wissensartikel', 'Ein Artikel zu genau einer Frage.') +
+        box('Vergleichsseite', 'Vergleicht nüchtern, was sich objektiv bewerten lässt.') +
+        '</div>',
+      note: STEPS[0].note
+    },
+    {
+      tab: '2 · Briefing',
+      title: 'Was weiß nur dein Team?',
+      body: '<div class="cvad-grid">' +
+        field('Thema / Ziel-Keyword', 'Intelligente Dokumentenverarbeitung', 'cvad-wide') +
+        field('Bereits vorhandene Unterseiten', 'Belege automatisch erfassen | beispielfirma.example/belege<br>E-Rechnung prüfen | beispielfirma.example/e-rechnung', 'cvad-wide') +
+        '</div>',
+      note: 'Die Pillar Page verlinkt nur Seiten, die es schon gibt.'
+    },
+    {
+      tab: '3 · Interview',
+      title: 'Fragen an deine Fachleute',
+      body: '<div class="cvad-chat">' +
+        '<div class="cvad-msg"><span class="cvad-label">Assistent fragt nach</span>Woran scheitert die Einführung in euren Projekten am häufigsten?</div>' +
+        '<div class="cvad-msg me"><span class="cvad-label">Du</span>An uneinheitlichen Lieferantenrechnungen. Deshalb starten wir mit den zehn größten Lieferanten.</div></div>',
+      note: 'Die Fragen kannst du als Liste exportieren und im Team weitergeben.'
+    },
+    {
+      tab: '4 · Seite',
+      title: 'Vorschau',
+      body: '<div class="cvad-page"><strong>Intelligente Dokumentenverarbeitung: der Überblick</strong>' +
+        '<p>Woran die Einführung oft scheitert: uneinheitliche Lieferantenrechnungen. Wir starten deshalb mit den zehn größten Lieferanten.</p>' +
+        '<span class="cvad-cta">Antworten in die Seite einarbeiten</span>' +
+        '<div class="cvad-gap">Offene Frage: Wie lange dauert die Einführung bei euren Kunden?</div></div>',
+      note: 'Deine Antworten werden Teil der Seite.'
+    }
+  ];
+
   function init() {
     var root = document.getElementById(ROOT_ID);
     if (!root) return;
+    var steps = root.getAttribute('data-typ') === 'pillar' ? PILLAR_STEPS : STEPS;
 
     var style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
 
     root.innerHTML = '<div class="cvad"><div class="cvad-tabs" role="tablist" aria-label="Seiten-Aufbau in vier Schritten">' +
-      STEPS.map(function (s, i) {
+      steps.map(function (s, i) {
         return '<button type="button" class="cvad-tab" role="tab" id="cvad-t' + i + '" aria-controls="cvad-p' + i + '">' + s.tab + '</button>';
       }).join('') +
       '</div><div class="cvad-win"><div class="cvad-bar"><span>Seiten-Aufbau</span><span>Beispieldaten</span></div>' +
-      STEPS.map(function (s, i) {
+      steps.map(function (s, i) {
         return '<div class="cvad-panel" role="tabpanel" id="cvad-p' + i + '" aria-labelledby="cvad-t' + i + '"><h3>' + s.title + '</h3>' + s.body + '<p class="cvad-note">' + s.note + '</p></div>';
       }).join('') +
       '</div></div>';
