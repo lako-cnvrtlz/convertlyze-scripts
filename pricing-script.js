@@ -490,23 +490,6 @@
 
   async function handlePlanClick(btn, memberstackId, priceId, plan, billingKey) {
     setBtnLoading(btn);
-
-    // Direkt über Stripe (stripe-checkout.js). Ob Portal oder Checkout, entscheidet der Server.
-    if (window.cvzKasse && window.cvzKasse.aktivFuer(priceId)) {
-      try {
-        await window.cvzKasse.kaufen(priceId);
-        resetBtn(btn);
-      } catch (e) {
-        console.error('[CVZ] Checkout error:', e);
-        resetBtn(btn);
-        Modal.show({
-          title: 'Checkout nicht möglich',
-          text:  window.cvzKasse.fehlerText(e),
-        });
-      }
-      return;
-    }
-
     try {
       var currentPriceId = await fetchCurrentPriceId();
       var isPPU          = CONFIG.ppuPriceIds.indexOf(priceId) !== -1;
