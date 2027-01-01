@@ -1,0 +1,84 @@
+/* Gestaltung des ICP-Generators (/content-hub/icp-generator). Gehört zu icp-generator.js. */
+#icp-tool * { box-sizing: border-box; }
+#icp-tool {
+  --bg: #0B1F22; --card: #17343A; --border: #35565C; --border2: #35565C;
+  --teal: #A9C9C4; --text: #EDF3F1; --muted: #B7CAC6; --error: #F47C88;
+  background: var(--bg); color: var(--text);
+  font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 24px;px; max-width: 720px; margin: 0 auto;
+}
+#icp-tool .icp-label { font-size: 11px; letter-spacing: 2px; color: var(--teal); font-weight: 700; margin-bottom: 6px; }
+#icp-tool h3 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: var(--text); }
+#icp-tool .icp-sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+#icp-tool .icp-card { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--teal);px; padding: 20px; }
+#icp-tool .icp-field { margin-bottom: 16px; }
+#icp-tool .icp-field.icp-hidden { display: none; }
+#icp-tool label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+#icp-tool select, #icp-tool textarea, #icp-tool .icp-custom {
+  width: 100%; padding: 10px 12px; background: var(--bg);
+  border: 1px solid var(--border2);px; color: var(--text);
+  font-size: 14px; outline: none; font-family: inherit; box-sizing: border-box;
+}
+#icp-tool textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
+#icp-tool .icp-custom { margin-top: 8px; }
+#icp-tool .icp-checkgroup { display: flex; flex-direction: column; gap: 8px; }
+#icp-tool .icp-check {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: var(--bg); border: 1px solid var(--border2);px;
+  font-size: 14px; font-weight: 400; cursor: pointer; margin: 0;
+}
+#icp-tool .icp-check input { accent-color: var(--teal); width: 16px; height: 16px; cursor: pointer; }
+/* Solo-Eintrag optisch abgesetzt (eigener exklusiver Schalter) */
+#icp-tool .icp-check.icp-solo { border-color: var(--teal); border-style: dashed; margin-bottom: 4px; }
+/* Deaktivierte (ausgegraute) Checkbox-Zeilen, wenn Solo aktiv ist */
+#icp-tool .icp-check.icp-disabled { opacity: 0.4; cursor: not-allowed; }
+#icp-tool .icp-check.icp-disabled input { cursor: not-allowed; }
+/* Hinweistext unter der Größengruppe (max. 3 Stufen) */
+#icp-tool .icp-groesse-hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+#icp-tool .icp-groesse-hint.icp-warn { color: var(--teal); font-weight: 600; }
+#icp-tool select:focus, #icp-tool textarea:focus, #icp-tool .icp-custom:focus { border-color: var(--teal); }
+#icp-tool button.icp-btn {
+  width: 100%; padding: 12px 16px; background: var(--cvz-cta,#FF8A5C); color: var(--bg);
+  border: none;px; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+#icp-tool button.icp-btn:disabled { opacity: 0.6; cursor: default; }
+#icp-tool button.icp-reset {
+  width: 100%; padding: 12px 16px; background: transparent; color: var(--teal);
+  border: 1px solid var(--teal);px; font-size: 15px; font-weight: 700;
+  cursor: pointer; margin-top: 16px;
+}
+#icp-tool button.icp-pdf-btn {
+  width: 100%; padding: 12px 16px; background: var(--cvz-cta,#FF8A5C); color: var(--bg);
+  border: none;px; font-size: 15px; font-weight: 700;
+  cursor: pointer; margin-top: 24px;
+}
+#icp-tool button.icp-pdf-btn:disabled { opacity: 0.6; cursor: default; }
+#icp-tool .icp-error { color: var(--error); font-size: 14px; margin-bottom: 12px; }
+#icp-tool .icp-result-card { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--border2);px; padding: 16px; margin-bottom: 12px; }
+#icp-tool .icp-result-card.icp-highlight { border-left-color: var(--teal); }
+#icp-tool .icp-result-label { font-size: 11px; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; color: var(--muted); }
+#icp-tool .icp-result-card.icp-highlight .icp-result-label { color: var(--teal); }
+#icp-tool .icp-result-wert { font-size: 15px; margin-bottom: 6px; font-weight: 600; }
+#icp-tool .icp-result-begr { font-size: 14px; color: var(--muted); line-height: 1.5; }
+#icp-tool .icp-satz-card { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--teal);px; padding: 20px; margin-bottom: 16px; }
+#icp-tool .icp-satz { margin: 0; font-size: 16px; line-height: 1.5; }
+#icp-tool .icp-bc-header { font-size: 11px; letter-spacing: 2px; color: var(--muted); font-weight: 700; margin: 24px 0 10px; }
+#icp-tool .icp-bc-card { background: var(--card); border: 1px solid var(--border);px; padding: 14px 16px; margin-bottom: 10px; }
+#icp-tool .icp-bc-rolle { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+#icp-tool .icp-bc-zeile { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 4px; }
+#icp-tool .icp-bc-tag { display: inline-block; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--teal); font-weight: 700; margin-right: 6px; }
+#icp-tool .icp-cv-card { background: rgba(169,201,196,0.06); border: 1px solid var(--teal);px; padding: 18px; margin-top: 24px; }
+#icp-tool .icp-cv-label { font-size: 11px; letter-spacing: 2px; color: var(--teal); font-weight: 700; margin-bottom: 8px; }
+#icp-tool .icp-cv-text { font-size: 14px; color: var(--text); margin: 0 0 10px; }
+#icp-tool .icp-cv-text strong { font-weight: 700; }
+#icp-tool .icp-cv-wert { font-size: 15px; font-weight: 600; color: var(--teal); background: var(--bg); border: 1px solid var(--border2);px; padding: 10px 12px; }
+#icp-tool .icp-honeypot { position: absolute; left: -9999px; opacity: 0; height: 0; overflow: hidden; }
+#icp-tool .icp-note { margin-top: 20px; font-size: 11px; color: #B7CAC6; line-height: 1.5; }
+#icp-tool .icp-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 20px; text-align: center; }
+#icp-tool .icp-spinner {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 4px solid var(--border2); border-top-color: var(--teal);
+  animation: icp-spin 0.9s linear infinite; margin-bottom: 18px;
+}
+#icp-tool .icp-loading-text { font-size: 14px; color: var(--muted); font-weight: 500; }
+@keyframes icp-spin { to { transform: rotate(360deg); } }
