@@ -48,3 +48,4 @@
 .cvz-an-vor-name,.cvz-an-vor-adresse{display:block;overflow-wrap:anywhere}
 .cvz-an-vor-name{font-size:.95rem;font-weight:600}
 .cvz-an-vor-adresse{margin-top:2px;font-size:.8rem;color:var(--mut)}
+.cvz-an .cvz-an-start:not(:empty){padding-left:10px;border-left:3px solid var(--teal);color:var(--text)}

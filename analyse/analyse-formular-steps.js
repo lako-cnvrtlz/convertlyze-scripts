@@ -50,6 +50,7 @@
   var TEXTE = {
     anmelden: 'Deine Anmeldung wurde nicht angenommen. Bitte melde dich neu an.',
     voll: 'Gerade sind sehr viele Analysen in Arbeit. Bitte versuche es in ein paar Minuten erneut.',
+    startseite: 'Das ist eine Startseite. Gibt es eine Seite zum gleichen Angebot wie deinem, wird der Vergleich genauer.',
     start: 'Die Analyse wurde nicht gestartet. Bitte versuche es in ein paar Minuten erneut.'
   };
 
@@ -166,6 +167,13 @@
     return { bad: bad, msg: msg };
   }
 
+  // Hält niemanden auf: Bei manchen Anbietern ist die Startseite die richtige Vergleichsseite
+  function startseitenHinweis() {
+    var adresse = normalizeUrl(state.competitor);
+    return adresse && new URL(adresse).pathname === '/' ? TEXTE.startseite : '';
+  }
+  function zeigeStartseitenHinweis(text) { var h = root.querySelector('.cvz-an-start'); if (h) h.textContent = text; }
+
   // ── Render ─────────────────────────────────────────────────────────────────
   function field(id, label, input, hint) { return '<label for="cvz-an-' + id + '">' + label + '</label>' + input + (hint ? '<p class="cvz-an-hint">' + hint + '</p>' : ''); }
   function textInput(id, ph, val, type) { return '<input id="cvz-an-' + id + '" data-k="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(ph) + '" value="' + esc(val) + '" autocomplete="off">'; }
@@ -184,7 +192,8 @@
       field('goal', 'Primäres Conversion-Ziel', goalSelect()) +
       field('audience', 'Hauptzielgruppe (Persona), optional', textInput('audience', 'z. B. Marketing-Leiter in KMUs', state.audience), '<a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:#4fd1c5">Unsicher? Kostenloser ICP- und Persona-Assistent</a>');
     if (state.step === 2) return '<h2>Wer ist dein wichtigster Wettbewerber?</h2><p class="cvz-an-sub">Für die Differenzierungsanalyse.</p><div class="cvz-an-vor" aria-live="polite"></div>' +
-      field('competitor', 'Wettbewerber-URL' + (CONFIG.required.competitor ? '' : ', optional'), textInput('competitor', 'https://dein-wichtigster-wettbewerber.de', state.competitor), 'Die Seite des Wettbewerbers wird mit deiner verglichen.');
+      field('competitor', 'Landingpage des Wettbewerbers' + (CONFIG.required.competitor ? '' : ', optional'), textInput('competitor', 'https://wettbewerber.de/gleiches-angebot', state.competitor), 'Trage die genaue Seite zum gleichen Angebot ein, nicht die Startseite. Nur diese eine Seite wird mit deiner verglichen.') +
+      '<p class="cvz-an-hint cvz-an-start" role="status">' + startseitenHinweis() + '</p>';
     return '<h2>Alles bereit?</h2><p class="cvz-an-sub">Die Analyse dauert 8 bis 10 Minuten. Du kannst den Tab schließen.</p><div class="cvz-an-sum">' +
       row('URL', normalizeUrl(state.url)) + row('Thema', state.keyword) + row('Conversion-Ziel', state.goal) + row('Zielgruppe', state.audience) + row('Wettbewerber', normalizeUrl(state.competitor)) + '</div>';
   }
@@ -226,12 +235,22 @@
       var feld = document.getElementById('cvz-an-competitor');
       if (feld) { feld.value = adresse; feld.classList.remove('cvz-an-bad'); }
       root.querySelector('.cvz-an-err').textContent = '';
+      zeigeStartseitenHinweis(startseitenHinweis());
     });
     // Nach dem Neuladen der Seite fehlt das Ergebnis, sonst ist es schon da
     sucheVorschlaege();
   }
 
-  function onInput(e) { var k = e.target && e.target.getAttribute('data-k'); if (!k) return; state[k] = e.target.value; e.target.classList.remove('cvz-an-bad'); if (k === 'competitor' && vorschlaege) vorschlaege.markiere(state.competitor); saveDraft(); }
+  function onInput(e) {
+    var k = e.target && e.target.getAttribute('data-k'); if (!k) return;
+    state[k] = e.target.value; e.target.classList.remove('cvz-an-bad');
+    if (k === 'competitor') {
+      if (vorschlaege) vorschlaege.markiere(state.competitor);
+      // Beim Tippen wäre jede Adresse kurz eine Startseite, deshalb erst beim Verlassen des Feldes
+      zeigeStartseitenHinweis(e.type === 'change' ? startseitenHinweis() : '');
+    }
+    saveDraft();
+  }
   function onClick(e) {
     var act = e.target && e.target.getAttribute && e.target.getAttribute('data-act'); if (!act || state.busy) return;
     if (act === 'reload') { window.location.reload(); return; }

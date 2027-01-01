@@ -126,6 +126,26 @@ async function oeffne(opt) {
   s = await oeffne({ ohneToken: true }); await s.weiter();
   check('Ohne Anmeldung keine Suche', s.suchen.length === 0);
 
+  // Genaue Landingpage statt Startseite
+  const startseite = (x) => /Das ist eine Startseite/.test(x.text());
+  const verlasse = (x) => x.feld().dispatchEvent(new x.w.Event('change', { bubbles: true }));
+  s = await oeffne(); await s.weiter(); await s.weiter();
+  check('Das Feld verlangt die genaue Seite', /genaue Seite/.test(s.text()) && /nicht die Startseite/.test(s.text()) && !startseite(s), s.text());
+  s.tippe('competitor', 'https://andere.test');
+  check('Startseite: beim Tippen noch kein Hinweis', !startseite(s));
+  verlasse(s);
+  check('Startseite: Hinweis nach dem Eintragen', startseite(s), s.text());
+  s.tippe('competitor', 'https://andere.test/loesung/x'); verlasse(s);
+  check('Genaue Seite: Hinweis verschwindet', !startseite(s));
+  s.knoepfe()[1].click();
+  check('Vorschlag mit Startseite: derselbe Hinweis', startseite(s));
+  await s.weiter();
+  check('Der Hinweis hält niemanden auf', /Alles bereit/.test(s.text()));
+  await s.zurueck();
+  check('Zurück: der Hinweis ist wieder da', startseite(s));
+  s.tippe('competitor', ''); verlasse(s);
+  check('Leeres Feld: kein Hinweis', !startseite(s));
+
   // Ohne Modul
   s = await oeffne({ ohneModul: true }); await s.weiter(); await s.weiter();
   check('Ohne das Modul läuft das Formular wie bisher', s.suchen.length === 0 && !!s.feld() && !/ranken/.test(s.text()));
