@@ -24,10 +24,10 @@
       width: 220px;
       background: #ffffff;
       border-radius: 12px;
-      border: 1.5px solid rgba(15,158,148,0.40);
+      border: 1.5px solid rgba(31,90,94,0.40);
       box-shadow:
-        0 0 0 1px rgba(15,158,148,0.10),
-        0 0 32px rgba(15,158,148,0.18),
+        0 0 0 1px rgba(31,90,94,0.10),
+        0 0 32px rgba(31,90,94,0.18),
         0 8px 32px rgba(0,0,0,0.10);
       overflow: hidden;
       position: relative;
@@ -37,7 +37,7 @@
     .cvly-wf-topbar {
       height: 20px;
       background: #f0faf9;
-      border-bottom: 1px solid rgba(15,158,148,0.15);
+      border-bottom: 1px solid rgba(31,90,94,0.15);
       display: flex;
       align-items: center;
       gap: 4px;
@@ -54,7 +54,7 @@
     .cvly-wf-urlbar {
       flex: 1;
       height: 8px;
-      background: rgba(15,158,148,0.15);
+      background: rgba(31,90,94,0.15);
       border-radius: 3px;
       margin: 0 5px;
     }
@@ -82,13 +82,13 @@
     .cvly-wf-block.h    { height: 9px; }
     .cvly-wf-block.btn  { height: 12px; width: 50px; border-radius: 4px; }
     .cvly-wf-block.red   { background: rgba(232,93,74,0.28); }
-    .cvly-wf-block.amber { background: rgba(227,160,8,0.28); }
-    .cvly-wf-block.green { background: rgba(15,158,148,0.28); }
-    .cvly-wf-block.btn   { background: rgba(15,158,148,0.30); }
+    .cvly-wf-block.amber { background: rgba(232,203,106,0.28); }
+    .cvly-wf-block.green { background: rgba(31,90,94,0.28); }
+    .cvly-wf-block.btn   { background: rgba(31,90,94,0.30); }
 
     .cvly-wf-divider {
       height: 1px;
-      background: rgba(15,158,148,0.10);
+      background: rgba(31,90,94,0.10);
       margin: 4px 0;
     }
 
@@ -100,12 +100,12 @@
       background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(15,158,148,0.15) 15%,
-        rgba(15,158,148,0.75) 50%,
-        rgba(15,158,148,0.15) 85%,
+        rgba(31,90,94,0.15) 15%,
+        rgba(31,90,94,0.75) 50%,
+        rgba(31,90,94,0.15) 85%,
         transparent 100%
       );
-      box-shadow: 0 0 10px rgba(15,158,148,0.50);
+      box-shadow: 0 0 10px rgba(31,90,94,0.50);
       pointer-events: none;
     }
 
@@ -138,9 +138,9 @@
       pointer-events: none;
     }
 
-    .cvly-wf-finding.f-critical { border-color: #e85d4a; color: #e85d4a; }
-    .cvly-wf-finding.f-warning  { border-color: #e3a008; color: #c47f00; }
-    .cvly-wf-finding.f-good     { border-color: #0f9e94; color: #0f9e94; }
+    .cvly-wf-finding.f-critical { border-color: #F47C88; color: #F47C88; }
+    .cvly-wf-finding.f-warning  { border-color: #E8CB6A; color: #c47f00; }
+    .cvly-wf-finding.f-good     { border-color: #1F5A5E; color: #1F5A5E; }
 
     .cvly-wf-finding.visible {
       opacity: 1;
@@ -206,9 +206,9 @@
         <div class="cvly-wf-highlight" id="cvly-h1"
           style="background:rgba(232,93,74,0.07);border:1px solid rgba(232,93,74,0.20)"></div>
         <div class="cvly-wf-highlight" id="cvly-h2"
-          style="background:rgba(227,160,8,0.07);border:1px solid rgba(227,160,8,0.20)"></div>
+          style="background:rgba(232,203,106,0.07);border:1px solid rgba(232,203,106,0.20)"></div>
         <div class="cvly-wf-highlight" id="cvly-h3"
-          style="background:rgba(15,158,148,0.07);border:1px solid rgba(15,158,148,0.20)"></div>
+          style="background:rgba(31,90,94,0.07);border:1px solid rgba(31,90,94,0.20)"></div>
 
         <!-- Finding labels -->
         <div class="cvly-wf-finding f-critical" id="cvly-f1">Critical: Kein Outcome</div>

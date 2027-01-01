@@ -1,19 +1,19 @@
 /* contentStrategyWhiteLabel.style.css
  * Widget für Logo-/Akzentfarben-Einstellungen des White-Label-PDF-Exports (Content-Strategie).
- * Gleiches Dark-Theme-Farbschema wie contentStrategySettings.style.css (#0d1117/#1a2133/#4fd1c5),
+ * Gleiches Dark-Theme-Farbschema wie contentStrategySettings.style.css (#0B1F22/#17343A/#A9C9C4),
  * aber eigener Klassen-Präfix "cvly-wl-" und eigener Wurzel-Container #cvly-white-label, damit
  * dieses Widget neben den anderen Einstellungen-Widgets (Plan, Integrationen) auf derselben Seite
  * laufen kann, ohne Klassennamen-Kollisionen.
  */
 
 #cvly-white-label {
-  --wl-bg:        #0d1117;
-  --wl-card:      #1a2133;
-  --wl-border:    #2a3550;
-  --wl-text:      #e8edf5;
-  --wl-muted:     #7a8ba8;
-  --wl-teal:      #4fd1c5;
-  --wl-teal-dk:   #38b2a8;
+  --wl-bg:        #0B1F22;
+  --wl-card:      #17343A;
+  --wl-border:    #35565C;
+  --wl-text:      #EDF3F1;
+  --wl-muted:     #8FAFAB;
+  --wl-teal:      #A9C9C4;
+  --wl-teal-dk:   #8FB5AF;
   --wl-orange:    #fbbf24;
   --wl-orange-bg: #1f1a0e;
   --wl-orange-bdr:#4a3a10;
@@ -65,8 +65,8 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
-#cvly-white-label .cvly-wl-badge.active { background: rgba(79,209,197,0.12); color: #4fd1c5; border: 1px solid rgba(79,209,197,0.25); }
-#cvly-white-label .cvly-wl-badge.active .cvly-wl-badge-dot { background: #4fd1c5; }
+#cvly-white-label .cvly-wl-badge.active { background: rgba(169,201,196,0.12); color: #A9C9C4; border: 1px solid rgba(169,201,196,0.25); }
+#cvly-white-label .cvly-wl-badge.active .cvly-wl-badge-dot { background: #A9C9C4; }
 #cvly-white-label .cvly-wl-badge.pending { background: var(--wl-orange-bg); color: #fbbf24; border: 1px solid var(--wl-orange-bdr); }
 #cvly-white-label .cvly-wl-badge.pending .cvly-wl-badge-dot { background: var(--wl-orange); }
 
@@ -95,7 +95,7 @@
   width: 88px;
   height: 88px;
   border-radius: var(--radius-sm);
-  background: #161b27;
+  background: #17343A;
   border: 1px solid var(--wl-border);
   display: flex;
   align-items: center;
@@ -168,7 +168,7 @@
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--wl-border);
-  background: #161b27;
+  background: #17343A;
   color: var(--wl-text);
   font-size: 14px;
   font-family: monospace;
@@ -194,20 +194,20 @@
   text-decoration: none;
   transition: background 0.15s, border-color 0.15s;
   border: 1px solid var(--wl-border);
-  background: #252d3d;
+  background: #35565C;
   color: var(--wl-text);
 }
-#cvly-white-label .cvly-wl-action-btn:hover { background: #2e3850; border-color: #3a4a6a; }
+#cvly-white-label .cvly-wl-action-btn:hover { background: #35565C; border-color: #35565C; }
 #cvly-white-label .cvly-wl-action-btn:disabled { opacity: 0.7; cursor: default; }
-#cvly-white-label .cvly-wl-action-btn.primary { background: var(--wl-teal); border-color: var(--wl-teal); color: #0d1117; font-weight: 600; }
-#cvly-white-label .cvly-wl-action-btn.primary:hover { background: var(--wl-teal-dk); border-color: var(--wl-teal-dk); }
-#cvly-white-label .cvly-wl-action-btn.upgrade { background: rgba(79,209,197,0.12); border-color: rgba(79,209,197,0.3); color: #4fd1c5; }
-#cvly-white-label .cvly-wl-action-btn.upgrade:hover { background: rgba(79,209,197,0.2); border-color: rgba(79,209,197,0.5); }
+#cvly-white-label .cvly-wl-action-btn.primary { background: var(--cvz-cta,#FF8A5C); border-color: var(--cvz-cta,#FF8A5C); color: #0B1F22; font-weight: 600; }
+#cvly-white-label .cvly-wl-action-btn.primary:hover { background: var(--cvz-cta-hover,#FFA27E); border-color: var(--cvz-cta-hover,#FFA27E); }
+#cvly-white-label .cvly-wl-action-btn.upgrade { background: rgba(169,201,196,0.12); border-color: rgba(169,201,196,0.3); color: #A9C9C4; }
+#cvly-white-label .cvly-wl-action-btn.upgrade:hover { background: rgba(169,201,196,0.2); border-color: rgba(169,201,196,0.5); }
 
 /* Skeleton */
 @keyframes cvly-wl-shimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } }
 #cvly-white-label .cvly-wl-skeleton-line {
-  background: linear-gradient(90deg, #1a2133 25%, #252d3d 50%, #1a2133 75%);
+  background: linear-gradient(90deg, #17343A 25%, #35565C 50%, #17343A 75%);
   background-size: 600px 100%;
   animation: cvly-wl-shimmer 1.4s infinite;
   border-radius: 6px;

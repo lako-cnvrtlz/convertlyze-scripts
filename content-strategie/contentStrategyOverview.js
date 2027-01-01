@@ -20,7 +20,7 @@
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
-    var line = 'var(--cvz-border, rgba(148,163,184,.25))';
+    var line = 'var(--cvz-border, rgba(143,175,171,.25))';
     var css = [
       '.cvz-ov-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;}',
       // Knöpfe und Auswahl wie die Knöpfe des Diagramms (dunkle Fläche, Rahmen), gedrückt in Teal
@@ -102,9 +102,9 @@
       '.cvz-ov-questions ul{margin:6px 0 0;padding:0 0 0 18px;}',
       '.cvz-ov-free-questions{margin:16px 0;}',
       '.cvz-ov-mark{font-size:11px;font-weight:700;fill:currentColor;pointer-events:none;}',
-      '.cvz-ov-mark.is-gap{fill:rgb(245,158,11);}',
+      '.cvz-ov-mark.is-gap{fill:rgb(232,203,106);}',
       '.cvz-ov-dim{opacity:.25;}',
-      '.cvz-ov-path-node .cvz-flow-node-box{stroke:rgb(79,209,197) !important;stroke-width:3;}',
+      '.cvz-ov-path-node .cvz-flow-node-box{stroke:rgb(169,201,196) !important;stroke-width:3;}',
       '.cvz-ov-diagram[hidden]{display:none;}',
     ].join('');
     var style = document.createElement('style');

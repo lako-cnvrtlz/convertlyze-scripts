@@ -49,7 +49,7 @@
     unknown: 'Unbekannter Fehler',
   };
 
-  var VARS = '--cvz-navy:#0d1117;--cvz-teal:#4fd1c5;--cvz-red:#de5b50;--cvz-text:#e6edf3;--cvz-text-muted:#8b98a5;--cvz-border:#232b36;';
+  var VARS = '--cvz-navy:#0B1F22;--cvz-teal:#A9C9C4;--cvz-red:#F47C88;--cvz-text:#EDF3F1;--cvz-text-muted:#8FAFAB;--cvz-border:#35565C;';
   var CSS = [
     '.cvz-oe-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }',
     '.cvz-oe-link { min-height: 32px; padding: 0; font: inherit; font-size: 12px; color: var(--cvz-text-muted); background: none; border: 0; text-decoration: underline; cursor: pointer; }',

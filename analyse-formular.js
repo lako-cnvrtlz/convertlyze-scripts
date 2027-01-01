@@ -174,7 +174,7 @@
     var el = document.querySelector('[data-field="credits_remaining"]');
     if (el) {
       el.textContent = total;
-      el.style.color = total === 0 ? '#f87171' : total <= 3 ? '#fbbf24' : '#34d399';
+      el.style.color = total === 0 ? '#F47C88' : total <= 3 ? '#fbbf24' : '#34d399';
     }
     var box = document.getElementById('credits-info');
     if (box) box.style.opacity = '1';
@@ -191,7 +191,7 @@
   function showUrlError() {
     var urlInput = document.querySelector('input[name="landing_page_url"]');
     if (urlInput) {
-      urlInput.style.borderColor = '#f87171';
+      urlInput.style.borderColor = '#F47C88';
       urlInput.placeholder = 'Bitte URL eingeben';
       urlInput.focus();
     }

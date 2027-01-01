@@ -7,18 +7,18 @@
 <style>
   /* ── Variablen ── */
   :root {
-    --cvl-bg:        #0d1117;
-    --cvl-surface:   #161b27;
-    --cvl-border:    #252d3d;
-    --cvl-border2:   #1e2738;
-    --cvl-text:      #e8edf5;
-    --cvl-muted:     #6b7a99;
-    --cvl-accent:    #4fd1c5;
-    --cvl-accent2:   #38b2ac;
+    --cvl-bg:        #0B1F22;
+    --cvl-surface:   #17343A;
+    --cvl-border:    #35565C;
+    --cvl-border2:   #24454B;
+    --cvl-text:      #EDF3F1;
+    --cvl-muted:     #8FAFAB;
+    --cvl-accent:    #A9C9C4;
+    --cvl-accent2:   #8FB5AF;
     --cvl-danger:    #fc8181;
     --cvl-danger-bg: rgba(252,129,129,0.08);
     --cvl-success:   #68d391;
-    --cvl-tag-bg:    rgba(79,209,197,0.1);
+    --cvl-tag-bg:    rgba(169,201,196,0.1);
     --cvl-radius:    0px;
     --cvl-radius-sm: 0px;
   }
@@ -27,7 +27,7 @@
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(5,8,15,0.75);
+    background: rgba(3,12,14,0.75);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     z-index: 9999;
@@ -202,7 +202,7 @@
     letter-spacing: 0.02em;
     text-transform: uppercase;
   }
-  .cvl-tag-owner  { background: rgba(246,173,85,0.12); color: #f6ad55; }
+  .cvl-tag-owner  { background: rgba(232,203,106,0.12); color: #f6ad55; }
   .cvl-tag-member { background: var(--cvl-border2); color: var(--cvl-muted); }
 
   .cvl-btn-icon {
@@ -221,14 +221,14 @@
     padding: 9px 18px;
     border-radius: var(--cvl-radius-sm);
     border: none;
-    background: var(--cvl-accent);
-    color: var(--cvl-bg);
+    background: var(--cvz-cta,#FF8A5C);
+    color: #0B1F22;
     font-size: 14px; font-weight: 600;
     cursor: pointer;
     transition: background 0.15s, transform 0.1s;
     display: inline-flex; align-items: center; gap: 7px;
   }
-  .cvl-btn-primary:hover { background: var(--cvl-accent2); }
+  .cvl-btn-primary:hover { background: var(--cvz-cta-hover,#FFA27E); }
   .cvl-btn-primary:active { transform: scale(0.98); }
   .cvl-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
   .cvl-btn-primary.is-loading { pointer-events: none; opacity: 0.7; }
@@ -284,8 +284,8 @@
   }
   .cvl-invite-icon {
     width: 36px; height: 36px; border-radius: 50%;
-    background: rgba(246,173,85,0.1);
-    border: 1px solid rgba(246,173,85,0.3);
+    background: rgba(232,203,106,0.1);
+    border: 1px solid rgba(232,203,106,0.3);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .cvl-invite-info { flex: 1; min-width: 120px; }
@@ -332,9 +332,9 @@
 
   <!-- Bestätigungs-Modal -->
   <div id="cvl-confirm-modal" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.6);z-index:100;border-radius:20px;align-items:center;justify-content:center;">
-    <div style="background:#1a2035;border:1px solid var(--cvl-border);border-radius:16px;padding:28px;max-width:340px;width:90%;box-shadow:0 16px 48px rgba(0,0,0,0.5);">
-      <div style="width:44px;height:44px;border-radius:12px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div style="background:#17343A;border:1px solid var(--cvl-border);border-radius:16px;padding:28px;max-width:340px;width:90%;box-shadow:0 16px 48px rgba(0,0,0,0.5);">
+      <div style="width:44px;height:44px;border-radius:12px;background:rgba(244,124,136,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F47C88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
           <circle cx="9" cy="7" r="4"/>
           <line x1="17" y1="8" x2="23" y2="8"/></svg>
@@ -343,7 +343,7 @@
       <p style="font-size:13px;color:var(--cvl-muted);margin:0 0 20px;line-height:1.6" id="cvl-confirm-text">Das Mitglied verliert den Zugang zum Team.</p>
       <div style="display:flex;gap:10px;">
         <button id="cvl-confirm-cancel" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--cvl-border);background:transparent;color:var(--cvl-muted);font-size:14px;font-weight:500;cursor:pointer;">Abbrechen</button>
-        <button id="cvl-confirm-ok" style="flex:1;padding:10px;border-radius:10px;border:none;background:#ef4444;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Bestätigen</button>
+        <button id="cvl-confirm-ok" style="flex:1;padding:10px;border-radius:10px;border:none;background:#C23B4C;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Bestätigen</button>
       </div>
     </div>
   </div>

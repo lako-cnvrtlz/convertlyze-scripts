@@ -114,7 +114,7 @@
 
   var STYLE_ID = 'cvz-game-style';
   var CSS = [
-    '.cvz-game{--g-bg:var(--cvz-bg,#0d1117);--g-card:var(--cvz-bg-elevated,#161b22);--g-border:var(--cvz-border,#30363d);--g-text:var(--cvz-text,#e6edf3);--g-muted:var(--cvz-text-muted,#8b949e);--g-accent:var(--cvz-teal,#4fd1c5);--g-accent-dim:var(--cvz-teal-dim,rgba(79,209,197,.12));--g-bad:var(--cvz-danger,#f87171);',
+    '.cvz-game{--g-bg:var(--cvz-bg,#0B1F22);--g-card:var(--cvz-bg-elevated,#17343A);--g-border:var(--cvz-border,#35565C);--g-text:var(--cvz-text,#EDF3F1);--g-muted:var(--cvz-text-muted,#8FAFAB);--g-accent:var(--cvz-teal,#A9C9C4);--g-accent-dim:var(--cvz-teal-dim,rgba(169,201,196,.12));--g-bad:var(--cvz-danger,#F47C88);',
     'box-sizing:border-box;text-align:left;margin:28px auto 0;max-width:720px;color:var(--g-text);font-family:inherit;}',
     '.cvz-game *,.cvz-game *::before,.cvz-game *::after{box-sizing:border-box;}',
     '.cvz-game .cvz-game-panel{background:var(--g-card);border:1px solid var(--g-border);padding:18px 20px;}',

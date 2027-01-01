@@ -56,9 +56,9 @@
         '<filter id="cvz-df2"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
         '</defs>' +
         '<g filter="url(#cvz-df2)">' +
-          '<circle class="cvzd1" cx="10" cy="10" r="5" fill="#4fd1c5"/>' +
-          '<circle class="cvzd2" cx="30" cy="10" r="5" fill="#4fd1c5"/>' +
-          '<circle class="cvzd3" cx="50" cy="10" r="5" fill="#4fd1c5"/>' +
+          '<circle class="cvzd1" cx="10" cy="10" r="5" fill="#A9C9C4"/>' +
+          '<circle class="cvzd2" cx="30" cy="10" r="5" fill="#A9C9C4"/>' +
+          '<circle class="cvzd3" cx="50" cy="10" r="5" fill="#A9C9C4"/>' +
         '</g>' +
       '</svg>';
 
@@ -199,11 +199,11 @@
           textColor = '#f0a0a0'; bgColor = 'rgba(226,75,74,0.12)'; borderColor = 'rgba(226,75,74,0.35)';
         } else if (rounded <= 8) {
           label = rounded + ' Nachrichten übrig';
-          textColor = '#e8b87a'; bgColor = 'rgba(239,159,39,0.12)'; borderColor = 'rgba(239,159,39,0.35)';
+          textColor = '#e8b87a'; bgColor = 'rgba(232,203,106,0.12)'; borderColor = 'rgba(232,203,106,0.35)';
         } else {
           // Viel uebrig: sichtbar, aber ruhig (teal, kein Stress)
           label = rounded + ' Nachrichten übrig';
-          textColor = '#7ee0d4'; bgColor = 'rgba(79,209,197,0.10)'; borderColor = 'rgba(79,209,197,0.28)';
+          textColor = '#C4DDD9'; bgColor = 'rgba(169,201,196,0.10)'; borderColor = 'rgba(169,201,196,0.28)';
         }
 
         // Badge-Optik (kleines Pill mit Punkt)
@@ -601,13 +601,14 @@
           const CW = PW - ML - MR;
 
           const C = {
-            dark:      [31,  41,  55],
-            blue:      [59,  130, 246],
+            dark:      [11,  31,  34],
+            akzent:    [31,  90,  94],
+            salbei:    [169, 201, 196],
             white:     [255, 255, 255],
-            textDark:  [17,  24,  39],
-            textMid:   [75,  85,  99],
-            textLight: [156, 163, 175],
-            border:    [229, 231, 235]
+            textDark:  [11,  31,  34],
+            textMid:   [74,  98,  102],
+            textLight: [74,  98,  102],
+            border:    [195, 213, 209]
           };
 
           let y = 0;
@@ -624,7 +625,7 @@
             const RH = 18;
             doc.setFillColor.apply(doc, C.dark);
             doc.rect(0, 0, PW, RH, 'F');
-            doc.setFillColor.apply(doc, C.blue);
+            doc.setFillColor.apply(doc, C.akzent);
             doc.rect(0, RH, PW, 0.5, 'F');
             if (logoBase64) {
               doc.addImage(logoBase64, 'PNG', ML, 3, 40, 11, undefined, 'FAST');
@@ -644,9 +645,9 @@
           const HEADER_H = 56;
           doc.setFillColor.apply(doc, C.dark);
           doc.rect(0, 0, PW, HEADER_H, 'F');
-          doc.setFillColor.apply(doc, C.blue);
+          doc.setFillColor.apply(doc, C.akzent);
           doc.rect(0, HEADER_H - 1, PW, 1, 'F');
-          doc.setFillColor.apply(doc, C.blue);
+          doc.setFillColor.apply(doc, C.akzent);
           doc.setGState(new doc.GState({ opacity: 0.08 }));
           doc.rect(PW - 55, 0, 55, HEADER_H, 'F');
           doc.setGState(new doc.GState({ opacity: 0.15 }));
@@ -670,7 +671,7 @@
 
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(7);
-          doc.setTextColor.apply(doc, C.blue);
+          doc.setTextColor.apply(doc, C.salbei);
           doc.text('DATUM', ML + 4, y);
           y += 4;
           doc.setFont('helvetica', 'normal');
@@ -679,7 +680,7 @@
           doc.text(dateStr + ', ' + timeStr + ' Uhr', ML + 4, y);
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(7);
-          doc.setTextColor.apply(doc, C.blue);
+          doc.setTextColor.apply(doc, C.salbei);
           doc.text('UMFANG', ML + 90, y - 4);
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(9.5);
@@ -698,7 +699,7 @@
 
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(7.5);
-            doc.setTextColor.apply(doc, C.blue);
+            doc.setTextColor.apply(doc, C.akzent);
             doc.text(isAgent ? 'EMPFEHLUNG' : 'FRAGE', ML, y);
             y += 7;
 
@@ -714,7 +715,7 @@
               } else if (seg.type === 'arrow') {
                 ensureSpace(7);
                 y += 1;
-                doc.setFillColor.apply(doc, C.blue);
+                doc.setFillColor.apply(doc, C.akzent);
                 const ax = textX + 5;
                 const ay = y;
                 doc.triangle(ax - 2.5, ay - 3, ax + 2.5, ay - 3, ax, ay, 'F');
@@ -729,7 +730,7 @@
                 y += 3;
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(10.5);
-                doc.setTextColor.apply(doc, C.blue);
+                doc.setTextColor.apply(doc, C.akzent);
                 const h2Lines = doc.splitTextToSize(sanitize(seg.text), textW);
                 h2Lines.forEach(line => { ensureSpace(7); doc.text(line, textX, y); y += 6; });
                 y += 2;
@@ -748,7 +749,7 @@
                 const bLines = doc.splitTextToSize(sanitize(seg.text), textW - 10);
                 bLines.forEach(line => {
                   ensureSpace(5);
-                  doc.setFillColor.apply(doc, C.blue);
+                  doc.setFillColor.apply(doc, C.akzent);
                   doc.circle(textX + 5.5, y - 1.5, 0.7, 'F');
                   doc.setFont('helvetica', 'normal');
                   doc.setFontSize(9);
@@ -761,7 +762,7 @@
                 y += 1;
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(9);
-                doc.setTextColor.apply(doc, C.blue);
+                doc.setTextColor.apply(doc, C.akzent);
                 doc.text(seg.num + '.', textX, y);
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(9);

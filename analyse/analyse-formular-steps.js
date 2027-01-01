@@ -162,7 +162,7 @@
     GOALS.forEach(function (g) { o += '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (x) { return '<option value="' + esc(x) + '"' + (state.goal === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</optgroup>'; });
     return '<select id="cvz-an-goal" data-k="goal">' + o + '</select>';
   }
-  function row(k, v) { return '<div class="cvz-an-row"><div class="cvz-an-k">' + k + '</div><div class="cvz-an-v">' + (v ? esc(v) : '<span style="color:#8b949e">nicht angegeben</span>') + '</div></div>'; }
+  function row(k, v) { return '<div class="cvz-an-row"><div class="cvz-an-k">' + k + '</div><div class="cvz-an-v">' + (v ? esc(v) : '<span style="color:#8FAFAB">nicht angegeben</span>') + '</div></div>'; }
 
   function body() {
     if (state.step === 0) return '<h2>Welche Seite soll geprüft werden?</h2><p class="cvz-an-sub">Öffentlich erreichbare Seiten, keine Installation nötig.</p>' +
@@ -170,7 +170,7 @@
       field('keyword', 'Thema oder primäres Keyword', textInput('keyword', 'z. B. B2B Marketing Automation', state.keyword), 'Daran misst die Analyse den Search Intent.');
     if (state.step === 1) return '<h2>Was soll ein Besucher tun?</h2><p class="cvz-an-sub">Ziel und Zielgruppe bestimmen den Maßstab der Analyse.</p>' +
       field('goal', 'Primäres Conversion-Ziel', goalSelect()) +
-      field('audience', 'Hauptzielgruppe (Persona), optional', textInput('audience', 'z. B. Marketing-Leiter in KMUs', state.audience), '<a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:#4fd1c5">Unsicher? Kostenloser ICP- und Persona-Assistent</a>');
+      field('audience', 'Hauptzielgruppe (Persona), optional', textInput('audience', 'z. B. Marketing-Leiter in KMUs', state.audience), '<a href="https://www.convertlyze.com/content-hub/icp-generator" target="_blank" rel="noopener" style="color:#A9C9C4">Unsicher? Kostenloser ICP- und Persona-Assistent</a>');
     if (state.step === 2) return '<h2>Wer ist dein wichtigster Wettbewerber?</h2><p class="cvz-an-sub">Für die Differenzierungsanalyse.</p>' +
       field('competitor', 'Wettbewerber-URL' + (CONFIG.required.competitor ? '' : ', optional'), textInput('competitor', 'https://dein-wichtigster-wettbewerber.de', state.competitor), 'Die Seite des Wettbewerbers wird mit deiner verglichen.');
     return '<h2>Alles bereit?</h2><p class="cvz-an-sub">Die Analyse dauert 8 bis 10 Minuten. Du kannst den Tab schließen.</p><div class="cvz-an-sum">' +
@@ -180,7 +180,7 @@
   function creditsBar() {
     var c = state.credits;
     if (c == null) return '';
-    var col = c === 0 ? '#f87171' : c <= 3 ? '#fbbf24' : '#34d399';
+    var col = c === 0 ? '#F47C88' : c <= 3 ? '#fbbf24' : '#34d399';
     return '<div class="cvz-an-bar">Verfügbare Analysen: <b style="color:' + col + '">' + c + '</b></div>';
   }
   function lockedHtml() {
@@ -188,7 +188,7 @@
     return '<div class="cvz-an"><div class="cvz-an-card cvz-an-lock"><h2>' + (failed ? 'Analysen konnten nicht geladen werden' : 'Keine Analysen mehr verfügbar') + '</h2>' +
       '<p class="cvz-an-sub">' + (failed ? 'Bitte lade die Seite neu. Falls das Problem bleibt, melde dich bei uns.' : 'Dein Kontingent ist aufgebraucht. Mit weiteren Analysen kannst du direkt weitermachen. Deine Eingaben bleiben erhalten.') + '</p>' +
       (failed ? '<button type="button" class="cvz-an-primary" data-act="reload">Seite neu laden</button>'
-              : '<a class="cvz-an-primary cvz-an-link" href="' + CONFIG.buyUrl + '">Weitere Analysen kaufen</a><p class="cvz-an-hint"><a href="' + CONFIG.dashboardUrl + '" style="color:#4fd1c5">Zum Dashboard</a></p>') +
+              : '<a class="cvz-an-primary cvz-an-link" href="' + CONFIG.buyUrl + '">Weitere Analysen kaufen</a><p class="cvz-an-hint"><a href="' + CONFIG.dashboardUrl + '" style="color:#A9C9C4">Zum Dashboard</a></p>') +
       '</div></div>';
   }
 

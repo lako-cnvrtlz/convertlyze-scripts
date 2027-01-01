@@ -33,11 +33,11 @@
     '.cvz-arc-list{list-style:none;padding:0;margin:0}' +
     '.cvz-arc-item{margin:0;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}' +
     '.cvz-arc-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}' +
-    '.cvz-arc-name{color:#e8edf5;font-weight:600;overflow-wrap:anywhere}' +
-    '.cvz-arc-value{color:#4fd1c5;white-space:nowrap;font-variant-numeric:tabular-nums}' +
-    '.cvz-arc-reason{margin:4px 0 0;color:#c4cdd6;font-size:14px;overflow-wrap:anywhere}' +
-    '.cvz-arc-cap{margin:0 0 8px;padding:8px 12px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.06);color:#e8edf5}' +
-    '.cvz-arc-explain{margin:12px 0 0;font-size:13px;color:#718096}';
+    '.cvz-arc-name{color:#EDF3F1;font-weight:600;overflow-wrap:anywhere}' +
+    '.cvz-arc-value{color:#A9C9C4;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '.cvz-arc-reason{margin:4px 0 0;color:#B9CDC9;font-size:14px;overflow-wrap:anywhere}' +
+    '.cvz-arc-cap{margin:0 0 8px;padding:8px 12px;border-left:3px solid #E8CB6A;background:rgba(232,203,106,.06);color:#EDF3F1}' +
+    '.cvz-arc-explain{margin:12px 0 0;font-size:13px;color:#8FAFAB}';
 
   // ── Hilfen ─────────────────────────────────────────────────────────────────
   // Alle Texte gehen über textContent in die Seite, nie über innerHTML.

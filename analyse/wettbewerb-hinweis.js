@@ -19,7 +19,7 @@
   // ── Konfiguration ──────────────────────────────────────────────────────────
   var TARGET = '.section-deep-dive-differenzierung .cvz-cards';
   var CSS =
-    '.cvz-comp-note{margin:0;padding:8px 12px;border-left:3px solid #4fd1c5;color:#c4cdd6;' +
+    '.cvz-comp-note{margin:0;padding:8px 12px;border-left:3px solid #A9C9C4;color:#B9CDC9;' +
     'font-size:14px;line-height:1.6;overflow-wrap:anywhere}';
 
   function injectCss() {

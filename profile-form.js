@@ -131,7 +131,7 @@
     if (emailField) {
       emailField.value    = email;
       emailField.readOnly = true;
-      emailField.style.cssText += ';opacity:1!important;cursor:not-allowed;background-color:#1a2234;color:#e8edf5';
+      emailField.style.cssText += ';opacity:1!important;cursor:not-allowed;background-color:#17343A;color:#EDF3F1';
     }
 
     // Save-Button registrieren

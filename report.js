@@ -176,7 +176,7 @@
       /* ── Design System ── */
       .cvz-section{
         max-width:1200px;margin:0 auto;padding:0 24px 32px;
-        font-family:'Geist','DM Sans','Segoe UI',sans-serif;color:#e2e8f0;
+        font-family:'Geist','DM Sans','Segoe UI',sans-serif;color:#EDF3F1;
       }
 
       /* Overflow-Schutz: nichts darf breiter als der Screen werden */
@@ -235,7 +235,7 @@
       }
 
       .cvz-anchor-nav{
-        background:#0d1117;
+        background:#0B1F22;
         border-top:1px solid rgba(255,255,255,.06);
         border-bottom:1px solid rgba(255,255,255,.06);
         position:relative;z-index:100;
@@ -258,19 +258,19 @@
         display:inline-flex;align-items:center;flex-shrink:0;
         padding:14px 22px;
         font-family:'Geist','DM Sans',sans-serif;font-size:13px;font-weight:500;
-        color:#6e7681;text-decoration:none;white-space:nowrap;
+        color:#8FAFAB;text-decoration:none;white-space:nowrap;
         border-bottom:2px solid transparent;
         transition:color .15s ease,border-color .15s ease;
         position:relative;
       }
-      .cvz-anchor-nav a:hover{color:#e6edf3;border-bottom-color:rgba(79,209,197,.4);}
+      .cvz-anchor-nav a:hover{color:#EDF3F1;border-bottom-color:rgba(169,201,196,.4);}
       /* v10: aktiver Abschnitt sichtbar (vorher identisch mit inaktiv) */
-      .cvz-anchor-nav a.cvz-nav-active{color:#4fd1c5;border-bottom-color:#4fd1c5;}
+      .cvz-anchor-nav a.cvz-nav-active{color:#A9C9C4;border-bottom-color:#A9C9C4;}
       .cvz-anchor-nav a+a::before{
         content:'';position:absolute;left:0;top:25%;
         height:50%;width:1px;background:rgba(255,255,255,.06);
       }
-      .cvz-anchor-nav a:focus-visible{outline:2px solid #4fd1c5;outline-offset:2px;border-radius:0;}
+      .cvz-anchor-nav a:focus-visible{outline:2px solid #A9C9C4;outline-offset:2px;border-radius:0;}
       @media(max-width:600px){
         .cvz-anchor-nav-inner{justify-content:flex-start;padding:0;}
         .cvz-anchor-nav a{font-size:12px;padding:12px 16px;}
@@ -282,8 +282,8 @@
         display:flex;align-items:center;justify-content:space-between;
         padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:20px;
       }
-      .cvz-cat-name{font-size:18px;font-weight:700;color:#f0f4f8;letter-spacing:-.01em;font-family:'Syne',sans-serif;}
-      .cvz-cat-score{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;color:#e8edf5!important;}
+      .cvz-cat-name{font-size:18px;font-weight:700;color:#EDF3F1;letter-spacing:-.01em;font-family:'Syne',sans-serif;}
+      .cvz-cat-score{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;color:#EDF3F1!important;}
 
       /* Karten */
       .cvz-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:8px;}
@@ -291,35 +291,35 @@
         background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
         border-radius:0;padding:18px 20px;transition:border-color .2s,background .2s;
       }
-      .cvz-card:hover{border-color:rgba(79,209,197,.2);background:rgba(79,209,197,.02);}
+      .cvz-card:hover{border-color:rgba(169,201,196,.2);background:rgba(169,201,196,.02);}
       .cvz-card-label{
         font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
         margin-bottom:10px;display:flex;align-items:center;gap:7px;
       }
       .cvz-card-label-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
-      .cvz-card-body{font-size:14px;color:#c4cdd6;line-height:1.65;}
-      .cvz-card-empfehlungen .cvz-card-body{font-size:14px;color:#e8edf5;}
-      .cvz-card-empfehlungen .cvz-card-body li{color:#e8edf5;font-size:14px;}
+      .cvz-card-body{font-size:14px;color:#B9CDC9;line-height:1.65;}
+      .cvz-card-empfehlungen .cvz-card-body{font-size:14px;color:#EDF3F1;}
+      .cvz-card-empfehlungen .cvz-card-body li{color:#EDF3F1;font-size:14px;}
       .cvz-card-empfehlungen .cvz-card-body li li,
       .cvz-card-empfehlungen .cvz-card-body ul ul li,
-      .cvz-card-empfehlungen .cvz-card-body ol ol li{color:#e8edf5!important;font-size:14px!important;}
-      .cvz-card-body li{color:#e8edf5;font-size:14px;}
+      .cvz-card-empfehlungen .cvz-card-body ol ol li{color:#EDF3F1!important;font-size:14px!important;}
+      .cvz-card-body li{color:#EDF3F1;font-size:14px;}
       .cvz-card-body *{color:inherit;}
       .cvz-card-empfehlungen .cvz-card-body,
-      .cvz-card-empfehlungen .cvz-card-body *{color:#e8edf5!important;font-size:14px!important;}
+      .cvz-card-empfehlungen .cvz-card-body *{color:#EDF3F1!important;font-size:14px!important;}
       .cvz-card-empfehlungen .cvz-card-body strong{color:#ffffff!important;}
       .cvz-card-body p{margin:0 0 6px}.cvz-card-body p:last-child{margin-bottom:0}
       .cvz-card-body ul,.cvz-card-body ol{padding-left:18px;margin:0}
       .cvz-card-body li{margin-bottom:6px}
-      .cvz-card-body strong{color:#e2e8f0}
-      .cvz-card-summary    .cvz-card-label{color:#718096}
-      .cvz-card-summary    .cvz-card-label-dot{background:#718096}
-      .cvz-card-staerken   .cvz-card-label{color:#4fd1c5}
-      .cvz-card-staerken   .cvz-card-label-dot{background:#4fd1c5}
-      .cvz-card-schwaechen .cvz-card-label{color:#ef4444}
-      .cvz-card-schwaechen .cvz-card-label-dot{background:#ef4444}
-      .cvz-card-empfehlungen .cvz-card-label{color:#718096}
-      .cvz-card-empfehlungen .cvz-card-label-dot{background:#718096}
+      .cvz-card-body strong{color:#EDF3F1}
+      .cvz-card-summary    .cvz-card-label{color:#8FAFAB}
+      .cvz-card-summary    .cvz-card-label-dot{background:#8FAFAB}
+      .cvz-card-staerken   .cvz-card-label{color:#5FBF95}
+      .cvz-card-staerken   .cvz-card-label-dot{background:#5FBF95}
+      .cvz-card-schwaechen .cvz-card-label{color:#F47C88}
+      .cvz-card-schwaechen .cvz-card-label-dot{background:#F47C88}
+      .cvz-card-empfehlungen .cvz-card-label{color:#8FAFAB}
+      .cvz-card-empfehlungen .cvz-card-label-dot{background:#8FAFAB}
 
       /* Executive Summary: Score Panel */
       .cvz-exec-panel{
@@ -333,18 +333,18 @@
         display:flex;flex-direction:column;align-items:center;justify-content:center;
       }
       .cvz-ring-n{font-size:30px;font-weight:700;line-height:1;}
-      .cvz-ring-d{font-size:11px;color:#718096;margin-top:2px;}
-      .cvz-ring-l{font-size:10px;color:#4a5568;margin-top:8px;letter-spacing:.08em;text-transform:uppercase;}
+      .cvz-ring-d{font-size:11px;color:#8FAFAB;margin-top:2px;}
+      .cvz-ring-l{font-size:10px;color:#8FAFAB;margin-top:8px;letter-spacing:.08em;text-transform:uppercase;}
       .cvz-bars{flex:1;min-width:200px;}
       .cvz-br{display:flex;align-items:center;gap:8px;margin-bottom:7px;cursor:default;}
       .cvz-br:last-child{margin-bottom:0}
-      .cvz-bl{font-size:13px;color:#718096;width:100px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s;}
-      .cvz-br:hover .cvz-bl{color:#e2e8f0}
+      .cvz-bl{font-size:13px;color:#8FAFAB;width:100px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s;}
+      .cvz-br:hover .cvz-bl{color:#EDF3F1}
       .cvz-bt{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:0;overflow:hidden;}
-      .cvz-bf{height:100%;border-radius:0;width:0;background:#4fd1c5;opacity:.75;
+      .cvz-bf{height:100%;border-radius:0;width:0;background:#A9C9C4;opacity:.75;
               animation:cvzBar 1s cubic-bezier(.4,0,.2,1) .65s forwards;transition:opacity .15s,filter .15s;}
       .cvz-br:hover .cvz-bf{opacity:1;filter:brightness(1.15)}
-      .cvz-bv{font-size:14px;font-family:'DM Mono',monospace;width:32px;text-align:right;flex-shrink:0;color:#4fd1c5;}
+      .cvz-bv{font-size:14px;font-family:'DM Mono',monospace;width:32px;text-align:right;flex-shrink:0;color:#A9C9C4;}
 
       /* Kategorien außerhalb des Gesamt-Scores (Performance, AI Sichtbarkeit) */
       .cvz-bars-divider{
@@ -356,13 +356,13 @@
       }
       .cvz-bars-divider-t{
         font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
-        color:#4a5568;white-space:nowrap;
+        color:#8FAFAB;white-space:nowrap;
       }
-      .cvz-br-extra .cvz-bl{color:#5a6675;}
-      .cvz-br-extra:hover .cvz-bl{color:#c4cdd6;}
-      .cvz-br-extra .cvz-bf{background:#718096;opacity:.55;}
+      .cvz-br-extra .cvz-bl{color:#8FAFAB;}
+      .cvz-br-extra:hover .cvz-bl{color:#B9CDC9;}
+      .cvz-br-extra .cvz-bf{background:#8FAFAB;opacity:.55;}
       .cvz-br-extra:hover .cvz-bf{opacity:.8;}
-      .cvz-br-extra .cvz-bv{color:#8b98a8;}
+      .cvz-br-extra .cvz-bv{color:#8FAFAB;}
       @media(max-width:768px){
         .cvz-bars-divider-t{font-size:8px;letter-spacing:.06em;}
       }
@@ -371,15 +371,15 @@
       .cvz-badges{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
       .cvz-badge{
         flex:1;min-width:150px;
-        background:rgba(79,209,197,.05);border:1px solid rgba(79,209,197,.18);
+        background:rgba(169,201,196,.05);border:1px solid rgba(169,201,196,.18);
         border-radius:0;padding:13px 15px;
         transition:border-color .2s,background .2s,transform .2s;cursor:default;
       }
-      .cvz-badge:hover{border-color:rgba(79,209,197,.32);background:rgba(79,209,197,.08);transform:translateY(-1px)}
+      .cvz-badge:hover{border-color:rgba(169,201,196,.32);background:rgba(169,201,196,.08);transform:translateY(-1px)}
       .cvz-badge-h{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
-      .cvz-badge-dot{width:6px;height:6px;border-radius:50%;background:#4fd1c5;flex-shrink:0;}
-      .cvz-badge-t{font-size:11px;font-weight:600;color:#4fd1c5;letter-spacing:.05em;text-transform:uppercase;}
-      .cvz-badge-tx{font-size:14px;color:#718096;line-height:1.55;}
+      .cvz-badge-dot{width:6px;height:6px;border-radius:50%;background:#A9C9C4;flex-shrink:0;}
+      .cvz-badge-t{font-size:11px;font-weight:600;color:#A9C9C4;letter-spacing:.05em;text-transform:uppercase;}
+      .cvz-badge-tx{font-size:14px;color:#8FAFAB;line-height:1.55;}
 
       /* Sektions-Überschriften */
       .cvz-heading-wrap{max-width:1200px;margin:0 auto;padding:40px 24px 24px;text-align:center;}
@@ -391,7 +391,7 @@
            Auf Desktop greift weiterhin 6vw, weil das dort kleiner ist. */
         font-size:clamp(20px,min(6vw,calc((100vw - 56px) / 14)),60px);
         font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere;
-        color:rgba(148,163,184,.25);text-transform:uppercase;line-height:1!important;margin-bottom:12px;
+        color:rgba(143,175,171,.25);text-transform:uppercase;line-height:1!important;margin-bottom:12px;
       }
       .cvz-heading-wrap,.cvz-heading-wrap *{line-height:1.2!important;}
 
@@ -418,18 +418,18 @@
         justify-content: unset !important;
         gap: unset !important;
       }
-      .cvz-heading-sub{font-size:14px;color:#718096;line-height:1.6;max-width:640px;margin:8px auto 0;}
+      .cvz-heading-sub{font-size:14px;color:#8FAFAB;line-height:1.6;max-width:640px;margin:8px auto 0;}
 
       /* Info Grid (Hero Block) */
       .cvz-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
       .section-hero-analyse .cvz-card{border-bottom:none!important;}
       .section-hero-analyse .cvz-card{
-        background:#0d1117!important;
+        background:#0B1F22!important;
         border:1px solid rgba(255,255,255,.07)!important;
-        color:#e2e8f0!important;
+        color:#EDF3F1!important;
       }
-      .cvz-info-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#4a5568!important;}
-      .cvz-info-value{font-size:14px;color:#c4cdd6!important;line-height:1.5;word-break:normal;overflow-wrap:anywhere;}
+      .cvz-info-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8FAFAB!important;}
+      .cvz-info-value{font-size:14px;color:#B9CDC9!important;line-height:1.5;word-break:normal;overflow-wrap:anywhere;}
       .cvz-info-row{
         padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);
         display:flex;flex-direction:column;gap:4px;padding-right:24px;
@@ -444,16 +444,16 @@
       }
       .cvz-ki-btn{
         display:inline-flex;align-items:center;gap:8px;
-        background:#4fd1c5;color:#0d1117;
+        background:var(--cvz-cta,#FF8A5C);color:#0B1F22;
         font-family:'Syne','Geist',sans-serif;
         font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
         text-decoration:none;padding:14px 32px;border-radius:0;
         transition:background .2s,transform .2s,box-shadow .2s;cursor:pointer;border:none;
       }
-      .cvz-ki-btn:hover{background:#38b2ac;transform:translateY(-2px);box-shadow:0 8px 24px rgba(79,209,197,.25);}
+      .cvz-ki-btn:hover{background:#8FB5AF;transform:translateY(-2px);box-shadow:0 8px 24px rgba(169,201,196,.25);}
       .cvz-pdf-btn{
         display:inline-flex;align-items:center;gap:8px;
-        background:transparent;color:#e2e8f0;
+        background:transparent;color:#EDF3F1;
         font-family:'Syne','Geist',sans-serif;
         font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
         text-decoration:none;padding:14px 32px;border-radius:0;
@@ -465,7 +465,7 @@
       .cvz-pdf-btn svg{flex-shrink:0;}
       .cvz-click-hint{
         position:fixed;z-index:10000;max-width:220px;
-        background:#161b22;border:1px solid rgba(255,255,255,.12);color:#e2e8f0;
+        background:#17343A;border:1px solid rgba(255,255,255,.12);color:#EDF3F1;
         font-family:'Geist','DM Sans',sans-serif;font-size:12px;line-height:1.4;
         padding:8px 12px;border-radius:0;box-shadow:0 4px 16px rgba(0,0,0,.4);
         pointer-events:none;opacity:0;transform:translateY(4px);
@@ -474,7 +474,7 @@
       .cvz-click-hint.cvz-click-hint-visible{opacity:1;transform:translateY(0);}
       .cvz-agent-hint{
         max-width:1200px;margin:0 auto;padding:0 24px 12px;text-align:center;
-        font-size:12px;color:#4a5568;line-height:1.6;font-family:'Geist','DM Sans',sans-serif;
+        font-size:12px;color:#8FAFAB;line-height:1.6;font-family:'Geist','DM Sans',sans-serif;
       }
       @media(max-width:480px){
         .cvz-ki-btn-wrap{flex-direction:column;}
@@ -493,44 +493,44 @@
         letter-spacing:.08em;text-transform:uppercase;
         border-bottom:1px solid rgba(255,255,255,.06);
       }
-      .cvz-rm-sofort    .cvz-rm-head{color:#ef4444;background:rgba(239,68,68,.06);}
-      .cvz-rm-naechstes .cvz-rm-head{color:#f59e0b;background:rgba(245,158,11,.06);}
+      .cvz-rm-sofort    .cvz-rm-head{color:#F47C88;background:rgba(244,124,136,.06);}
+      .cvz-rm-naechstes .cvz-rm-head{color:#E8CB6A;background:rgba(232,203,106,.06);}
       .cvz-rm-quickwins .cvz-rm-head{color:#10b981;background:rgba(16,185,129,.06);}
-      .cvz-rm-spaeter   .cvz-rm-head{color:#718096;background:rgba(113,128,150,.06);}
+      .cvz-rm-spaeter   .cvz-rm-head{color:#8FAFAB;background:rgba(143,175,171,.06);}
       .cvz-rm-item{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.05);}
       .cvz-rm-item:last-child{border-bottom:none;}
       .cvz-rm-item-cat{
         font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
-        color:#4a5568;margin-bottom:4px;
+        color:#8FAFAB;margin-bottom:4px;
       }
-      .cvz-rm-item-title{font-size:14px;font-weight:600;color:#e8edf5;line-height:1.5;font-family:'Syne',sans-serif;}
-      .cvz-rm-rea{font-size:13px;color:#c4cdd6;line-height:1.6;margin-top:6px;}
+      .cvz-rm-item-title{font-size:14px;font-weight:600;color:#EDF3F1;line-height:1.5;font-family:'Syne',sans-serif;}
+      .cvz-rm-rea{font-size:13px;color:#B9CDC9;line-height:1.6;margin-top:6px;}
       .cvz-rm-meta{
-      font-size:11px;font-weight:600;color:#718096;
+      font-size:11px;font-weight:600;color:#8FAFAB;
       margin-top:4px;letter-spacing:.02em;
       }
       .cvz-prio{display:flex;flex-direction:column;gap:14px;}
-      .cvz-pr-item{padding-left:14px;border-left:3px solid #718096;}
-      .cvz-pr-crit{border-left-color:#ef4444;}
-      .cvz-pr-high{border-left-color:#f59e0b;}
+      .cvz-pr-item{padding-left:14px;border-left:3px solid #8FAFAB;}
+      .cvz-pr-crit{border-left-color:#F47C88;}
+      .cvz-pr-high{border-left-color:#E8CB6A;}
       .cvz-pr-med{border-left-color:#10b981;}
       .cvz-pr-badge{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;}
-      .cvz-pr-item .cvz-pr-badge{color:#a3b5c4;}
-      .cvz-pr-problem{font-size:14px;font-weight:600;color:#e8edf5;line-height:1.5;}
-      .cvz-pr-loesung{font-size:13px;color:#c4cdd6;line-height:1.6;margin-top:6px;}
-      .cvz-pr-aufwand{color:#718096;font-weight:600;}
+      .cvz-pr-item .cvz-pr-badge{color:#B9CDC9;}
+      .cvz-pr-problem{font-size:14px;font-weight:600;color:#EDF3F1;line-height:1.5;}
+      .cvz-pr-loesung{font-size:13px;color:#B9CDC9;line-height:1.6;margin-top:6px;}
+      .cvz-pr-aufwand{color:#8FAFAB;font-weight:600;}
       .cvz-pr-loesung-label{
         display:inline-block;margin-right:6px;font-size:10px;font-weight:700;
-        letter-spacing:.1em;text-transform:uppercase;color:#4fd1c5;
+        letter-spacing:.1em;text-transform:uppercase;color:#A9C9C4;
       }
 
       /* === NEU: Cross-Reference-Verweis und Cross-Category-Badge === */
       .cvz-pr-crossref{
         display:flex;align-items:center;gap:8px;
-        padding:10px 14px;font-size:13px;color:#718096;
+        padding:10px 14px;font-size:13px;color:#8FAFAB;
         background:rgba(255,255,255,.02);border-radius:0;
       }
-      .cvz-pr-crossref-icon{color:#4a5568;flex-shrink:0;}
+      .cvz-pr-crossref-icon{color:#8FAFAB;flex-shrink:0;}
       .cvz-pr-crossbadge{
         display:inline-block;margin-left:8px;
         font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:none;
@@ -560,7 +560,7 @@
       /* KI-Disclaimer */
       .cvz-ki-disclaimer{
         max-width:1200px;margin:0 auto;padding:20px 24px 40px;
-        color:#4a5568;font-size:12px;line-height:1.6;text-align:center;
+        color:#8FAFAB;font-size:12px;line-height:1.6;text-align:center;
         border-top:1px solid rgba(255,255,255,.06);
       }
       @media(max-width:768px){
@@ -579,10 +579,10 @@
       .cvz-fold > summary::-webkit-details-marker{display:none;}
       .cvz-fold > summary::before{
         content:'▸';display:inline-block;width:16px;flex-shrink:0;
-        color:#4fd1c5;font-size:14px;font-weight:700;line-height:1;
+        color:#A9C9C4;font-size:14px;font-weight:700;line-height:1;
       }
       .cvz-fold[open] > summary::before{content:'▾';}
-      .cvz-fold > summary:focus-visible{outline:2px solid #4fd1c5;outline-offset:2px;}
+      .cvz-fold > summary:focus-visible{outline:2px solid #A9C9C4;outline-offset:2px;}
 
       /* Ebene 1: Kategorie */
       .cvz-acc{
@@ -593,15 +593,15 @@
         padding:16px 20px;border-left:3px solid rgba(255,255,255,.12);
         transition:background .15s;
       }
-      .cvz-acc > summary.cvz-acc-head:hover{background:rgba(79,209,197,.06);}
-      .cvz-acc[open] > summary.cvz-acc-head{border-bottom:1px solid rgba(255,255,255,.08);border-left-color:#4fd1c5;}
+      .cvz-acc > summary.cvz-acc-head:hover{background:rgba(169,201,196,.06);}
+      .cvz-acc[open] > summary.cvz-acc-head{border-bottom:1px solid rgba(255,255,255,.08);border-left-color:#A9C9C4;}
       .cvz-acc-teaser{
-        order:3;flex:1 1 100%;padding-left:26px;font-size:13px;color:#a3b5c4;line-height:1.5;
+        order:3;flex:1 1 100%;padding-left:26px;font-size:13px;color:#B9CDC9;line-height:1.5;
         display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
       }
       .cvz-acc[open] .cvz-acc-teaser{display:none;}
       .cvz-acc-head .cvz-cat-name{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;}
-      .cvz-acc-meta{flex:1 1 auto;min-width:0;font-size:12px;color:#718096;}
+      .cvz-acc-meta{flex:1 1 auto;min-width:0;font-size:12px;color:#8FAFAB;}
       .cvz-acc-head .cvz-cat-score{margin-left:auto;flex-shrink:0;}
       .cvz-acc-body{padding:20px;}
       .cvz-acc-body .cvz-cards{margin-bottom:0;}
@@ -637,11 +637,11 @@
       }
       .cvz-expand-btn{
         font-family:'Geist','DM Sans',sans-serif;font-size:12px;padding:7px 14px;
-        background:none;color:#4fd1c5;border:1px solid #4fd1c5;border-radius:0;cursor:pointer;
+        background:none;color:#A9C9C4;border:1px solid #A9C9C4;border-radius:0;cursor:pointer;
         transition:background .15s;
       }
-      .cvz-expand-btn:hover{background:rgba(79,209,197,.1);}
-      .cvz-expand-btn:focus-visible{outline:2px solid #4fd1c5;outline-offset:2px;}
+      .cvz-expand-btn:hover{background:rgba(169,201,196,.1);}
+      .cvz-expand-btn:focus-visible{outline:2px solid #A9C9C4;outline-offset:2px;}
 
       @media(max-width:768px){
         .cvz-acc > summary.cvz-acc-head{padding:14px 14px;gap:8px 10px;}
@@ -655,18 +655,18 @@
 
   // ── Design System Helpers ───────────────────────────────────────────────────
   function getRingColor(s) {
-    if (s === null) return '#4a5568';
-    if (s >= 8)    return '#10b981';
-    if (s >= 6)    return '#3b82f6';
-    if (s >= 4)    return '#f59e0b';
-    return '#ef4444';
+    if (s === null) return '#8FAFAB';
+    if (s >= 8)    return '#5FBF95';
+    if (s >= 6)    return '#A8D08D';
+    if (s >= 4)    return '#E8CB6A';
+    return '#F47C88';
   }
   function getRingBg(s) {
-    if (s === null) return 'rgba(74,85,104,0.08)';
-    if (s >= 8)    return 'rgba(16,185,129,0.08)';
-    if (s >= 6)    return 'rgba(59,130,246,0.08)';
-    if (s >= 4)    return 'rgba(245,158,11,0.08)';
-    return 'rgba(239,68,68,0.08)';
+    if (s === null) return 'rgba(143,175,171,0.08)';
+    if (s >= 8)    return 'rgba(95,191,149,0.08)';
+    if (s >= 6)    return 'rgba(168,208,141,0.08)';
+    if (s >= 4)    return 'rgba(232,203,106,0.08)';
+    return 'rgba(244,124,136,0.08)';
   }
   function sc(v) { const n = parseFloat(v); return isNaN(n) ? null : n; }
 
@@ -1308,12 +1308,12 @@
         '<feGaussianBlur stdDeviation="3.5" result="blur"/>' +
         '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
       '</filter></defs>' +
-      '<circle class="cvz-c-glow" cx="50" cy="50" r="44" stroke="#4fd1c5" stroke-width="1.5" stroke-dasharray="180 96" stroke-linecap="round" opacity="0.25"/>' +
+      '<circle class="cvz-c-glow" cx="50" cy="50" r="44" stroke="#A9C9C4" stroke-width="1.5" stroke-dasharray="180 96" stroke-linecap="round" opacity="0.25"/>' +
       '<g class="cvz-c-group" filter="url(#cvz-glow)">' +
-        '<path d="M 78 28 A 36 36 0 1 0 78 72" stroke="#4fd1c5" stroke-width="10" stroke-linecap="butt" fill="none" opacity="0.9"/>' +
-        '<polygon points="76,20 85,28 76,28" fill="#4fd1c5" opacity="0.95"/>' +
-        '<polygon points="76,80 85,72 76,72" fill="#38b2a8" opacity="0.85"/>' +
-        '<path d="M 74 31 A 30 30 0 1 0 74 69" stroke="#7ee8e0" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.35"/>' +
+        '<path d="M 78 28 A 36 36 0 1 0 78 72" stroke="#A9C9C4" stroke-width="10" stroke-linecap="butt" fill="none" opacity="0.9"/>' +
+        '<polygon points="76,20 85,28 76,28" fill="#A9C9C4" opacity="0.95"/>' +
+        '<polygon points="76,80 85,72 76,72" fill="#8FB5AF" opacity="0.85"/>' +
+        '<path d="M 74 31 A 30 30 0 1 0 74 69" stroke="#C4DDD9" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.35"/>' +
       '</g>' +
     '</svg>';
 
@@ -1331,7 +1331,7 @@
     var loader = document.createElement('div');
     loader.id = 'cvz-report-loader';
     loader.innerHTML = CVZ_SPINNER_SVG +
-      '<p style="margin-top:16px;color:#7a8ba8;font-size:14px;font-family:Geist,sans-serif;">Report wird geladen...</p>';
+      '<p style="margin-top:16px;color:#8FAFAB;font-size:14px;font-family:Geist,sans-serif;">Report wird geladen...</p>';
 
     // Loader an die Stelle des CTA setzen (direkt davor im selben Container).
     var cta = document.querySelector(CTA_SELECTOR);
@@ -1430,15 +1430,15 @@
     }
     function execSection(type, items) {
       const isS     = type === 'staerken';
-      const color   = isS ? '#4fd1c5' : '#ef4444';
-      const iconBg  = isS ? 'rgba(79,209,197,.14)' : 'rgba(239,68,68,.14)';
+      const color   = isS ? '#A9C9C4' : '#F47C88';
+      const iconBg  = isS ? 'rgba(169,201,196,.14)' : 'rgba(244,124,136,.14)';
       const icon    = isS ? '✓' : '▲';
       const title   = isS ? 'Stärken' : 'Größte Hebel';
       const cardCls = isS ? 'cvz-card-staerken' : 'cvz-card-schwaechen';
       const fadeCls = isS ? 'cvz-fi-4' : 'cvz-fi-5';
       const cards   = items.length > 0
         ? items.map(h => `<div class="cvz-card ${cardCls}"><div class="cvz-card-body">${h}</div></div>`).join('')
-        : `<div style="font-size:12px;color:#4a5568;font-style:italic;">Keine Daten geladen.</div>`;
+        : `<div style="font-size:12px;color:#8FAFAB;font-style:italic;">Keine Daten geladen.</div>`;
       return `<div class="cvz-fi ${fadeCls}" style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:11px;">
           <div style="width:22px;height:22px;border-radius:0;background:${iconBg};color:${color};display:flex;align-items:center;justify-content:center;font-size:11px;">${icon}</div>
@@ -1849,7 +1849,7 @@
             <a href="https://www.convertlyze.com/analyse/optimization-agent?analysis_id=${analysisId}"
                class="cvz-ki-btn"
                aria-label="Mit KI-Agent optimieren">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="8" width="12" height="10" rx="2" fill="currentColor" opacity=".9"/><circle cx="9" cy="12" r="1.5" fill="#0d1117"/><circle cx="15" cy="12" r="1.5" fill="#0d1117"/><rect x="10" y="15" width="4" height="1.5" rx=".75" fill="#0d1117"/><rect x="11" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".9"/><circle cx="12" cy="5" r="2" fill="currentColor" opacity=".9"/></svg> Mit KI-Agent optimieren
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="8" width="12" height="10" rx="2" fill="currentColor" opacity=".9"/><circle cx="9" cy="12" r="1.5" fill="#0B1F22"/><circle cx="15" cy="12" r="1.5" fill="#0B1F22"/><rect x="10" y="15" width="4" height="1.5" rx=".75" fill="#0B1F22"/><rect x="11" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".9"/><circle cx="12" cy="5" r="2" fill="currentColor" opacity=".9"/></svg> Mit KI-Agent optimieren
             </a>
             ${pdfBtnHtml}
           </div>`;
@@ -2032,27 +2032,27 @@
     overlay.id = 'cvz-status-notice';
     overlay.setAttribute('role', running ? 'status' : 'alert');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;' +
-      'padding:16px;background:rgba(13,17,23,0.94);font-family:Geist,"DM Sans","Segoe UI",sans-serif;box-sizing:border-box;';
+      'padding:16px;background:rgba(11,31,34,0.94);font-family:Geist,"DM Sans","Segoe UI",sans-serif;box-sizing:border-box;';
 
     const box = document.createElement('div');
-    box.style.cssText = 'background:#161b22;border:1px solid ' + (running ? '#30363d' : 'rgba(239,68,68,0.5)') +
+    box.style.cssText = 'background:#17343A;border:1px solid ' + (running ? '#35565C' : 'rgba(244,124,136,0.5)') +
       ';max-width:520px;width:100%;padding:32px;text-align:center;box-sizing:border-box;';
 
     const label = document.createElement('div');
     label.style.cssText = 'font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px;color:' +
-      (running ? '#f59e0b' : '#ef4444') + ';';
+      (running ? '#E8CB6A' : '#F47C88') + ';';
     label.textContent = running ? 'Analyse läuft' : 'Fehlgeschlagen';
 
     const title = document.createElement('h2');
-    title.style.cssText = 'margin:0 0 12px;font-size:22px;line-height:1.3;color:#e6edf3;';
+    title.style.cssText = 'margin:0 0 12px;font-size:22px;line-height:1.3;color:#EDF3F1;';
     title.textContent = running ? 'Dein Report ist noch nicht fertig' : 'Diese Analyse konnte nicht abgeschlossen werden';
 
     const url = document.createElement('p');
-    url.style.cssText = 'margin:0 0 12px;font-size:13px;color:#8b98a5;word-break:break-all;';
+    url.style.cssText = 'margin:0 0 12px;font-size:13px;color:#8FAFAB;word-break:break-all;';
     url.textContent = analysis.landing_page_url || '';
 
     const text = document.createElement('p');
-    text.style.cssText = 'margin:0 0 24px;font-size:14px;line-height:1.6;color:#8b98a5;';
+    text.style.cssText = 'margin:0 0 24px;font-size:14px;line-height:1.6;color:#8FAFAB;';
     text.textContent = running
       ? 'Der Report erscheint hier automatisch, sobald die Analyse fertig ist. Das dauert meist ein paar Minuten. Du kannst die Seite offen lassen.'
       : (window.CVZAnalyseFehler && window.CVZAnalyseFehler.report(analysis.error_message)) || 'Bei der Analyse ist ein technischer Fehler aufgetreten, deshalb gibt es keinen Report. Bitte starte die Analyse neu. Tritt der Fehler erneut auf, melde dich beim Support.';
@@ -2064,7 +2064,7 @@
       a.href = href;
       a.textContent = labelText;
       a.style.cssText = 'font-family:inherit;font-size:14px;font-weight:600;padding:12px 22px;text-decoration:none;display:inline-flex;' +
-        (primary ? 'background:#4fd1c5;color:#0d1117;border:1px solid #4fd1c5;' : 'background:transparent;color:#e6edf3;border:1px solid #30363d;');
+        (primary ? 'background:var(--cvz-cta,#FF8A5C);color:#0B1F22;border:1px solid var(--cvz-cta,#FF8A5C);' : 'background:transparent;color:#EDF3F1;border:1px solid #35565C;');
       return a;
     };
     if (!running) actions.appendChild(btn('/analyse/formular', 'Neue Analyse starten', true));

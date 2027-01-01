@@ -387,7 +387,7 @@
 
   // ---------------------------------------------------------------- Spiel
   var Game = (function () {
-    var C = { t: "#4fd1c5", gr: "#4ec68a", rd: "#de5b50", mu: "#71879a", bg: "#0d1117" };
+    var C = { t: "#A9C9C4", gr: "#4ec68a", rd: "#F47C88", mu: "#8FAFAB", bg: "#0B1F22" };
     var TYPES = [
       { kind: "cite", label: "Zitat", color: C.t, points: 1, weight: 62 },
       { kind: "link", label: "Link", color: C.gr, points: 3, weight: 12 },
@@ -448,7 +448,7 @@
     }
     function grid() {
       ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = "rgba(150,180,200,.06)"; ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(143,175,171,.06)"; ctx.lineWidth = 1;
       for (var x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
     }
     function draw() {

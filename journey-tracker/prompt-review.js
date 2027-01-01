@@ -42,7 +42,7 @@
     'Prüfe nur, ob die Formulierung mit Kontext zu deiner Rolle passt, und passe sie sonst an.';
   var FRAME_FIELD_LABEL = 'Formulierung mit Kontext (optional)';
   var COLOR_WARN = 'var(--cvz-amber,#c98e2a)';
-  var COLOR_BLOCKED = 'var(--cvz-red,#de5b50)';
+  var COLOR_BLOCKED = 'var(--cvz-red,#F47C88)';
   var COMPANY_NAME_NOTE = 'Nenne in Prompts keine Unternehmensnamen. Wer die Marke schon in der Frage nennt, ' +
     'belegt damit kaum, dass die KI sie von sich aus empfiehlt.';
   var STATUS_INFO = {

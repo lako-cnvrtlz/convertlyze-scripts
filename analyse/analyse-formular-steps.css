@@ -1,5 +1,5 @@
 /* Convertlyze Analyse-Formular in Schritten. Alles unter .cvz-an gescoped. */
-.cvz-an{--bg:#0d1117;--el:#161b22;--bd:#30363d;--teal:#4fd1c5;--text:#e6edf3;--mut:#8b949e;--err:#f87171;
+.cvz-an{--bg:#0B1F22;--el:#17343A;--bd:#35565C;--teal:#A9C9C4;--text:#EDF3F1;--mut:#8FAFAB;--err:#F47C88;
   font-family:'Geist',ui-sans-serif,-apple-system,BlinkMacSystemFont,sans-serif;color:var(--text);width:100%;max-width:640px;margin:0 auto}
 .cvz-an,.cvz-an *{box-sizing:border-box}
 .cvz-an-card{background:var(--el);border:1px solid var(--bd);padding:28px}
@@ -19,7 +19,7 @@
 .cvz-an-err{margin:14px 0 0;min-height:1.2em;font-size:.85rem;color:var(--err)}
 .cvz-an-nav{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px}
 .cvz-an button{font-family:inherit;font-size:1rem;cursor:pointer;border-radius:0;min-height:48px}
-.cvz-an-primary{background:var(--teal);color:var(--bg);border:0;font-weight:700;padding:0 28px}
+.cvz-an-primary{background:var(--cvz-cta,#FF8A5C);color:#0B1F22;border:0;font-weight:700;padding:0 28px}
 .cvz-an-primary:disabled{opacity:.5;cursor:not-allowed}
 .cvz-an-back{background:transparent;color:var(--text);border:0;padding:0 8px}
 .cvz-an-back:hover{color:var(--teal)}

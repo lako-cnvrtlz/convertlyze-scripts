@@ -11,7 +11,7 @@
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
-    var line = 'var(--cvz-border, rgba(148,163,184,.25))';
+    var line = 'var(--cvz-border, rgba(143,175,171,.25))';
     var css = [
       '.cvz-cs-audience{margin:0 0 16px;}',
       '.cvz-cs-aud-role{margin:0 0 12px;border:1px solid ' + line + ';border-radius:0;}',
