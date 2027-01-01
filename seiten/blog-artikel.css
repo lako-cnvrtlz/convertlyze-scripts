@@ -1,0 +1,283 @@
+/* ==========================================================
+   BLOG-ARTIKEL-TEMPLATE – an das cvmk-Design angeglichen
+   Layout (Hero, 800px-Spalte, Karten) kommt aus dem Designer.
+   Hier nur das, was der Designer nicht abbilden kann:
+   Typografie innerhalb des Rich-Text-Felds, TOC-Links (per JS
+   erzeugt) und Schutz vor Überbreite.
+   Farben/Schriften kommen aus den Webflow-Variablen (--fg etc.).
+   ========================================================== */
+
+/* ---------- Schutz vor Überbreite (Hero + Artikel) ---------- */
+.cvmk-hero .cvmk-h1,
+.cvmk-blog-eyebrow,
+.cvmk-blog-crumbs a,
+.cvmk-blog-crumbs div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.cvmk-blog-rt {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.cvmk-blog-rt img,
+.cvmk-blog-rt video,
+.cvmk-blog-rt iframe,
+.cvmk-blog-rt figure,
+.cvmk-blog-rt .w-richtext-figure-type-image,
+.cvmk-blog-rt .w-richtext-figure-type-video,
+.cvmk-blog-rt .w-embed,
+.cvmk-blog-rt .w-embed-youtubevideo {
+  max-width: 100% !important;
+}
+
+.cvmk-blog-rt img {
+  height: auto;
+}
+
+.cvmk-blog-rt figure {
+  margin: 28px 0;
+  width: 100% !important;
+}
+
+.cvmk-blog-rt figcaption {
+  margin-top: 8px;
+  color: var(--fg-faint, #b7cac6);
+  font-size: 13px;
+  text-align: left;
+}
+
+/* Tabellen und Code scrollen in sich, statt die Seite zu verbreitern */
+.cvmk-blog-rt table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 24px 0;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cvmk-blog-rt th,
+.cvmk-blog-rt td {
+  padding: 10px 14px;
+  border: 1px solid var(--border-1, rgba(150, 180, 200, 0.14));
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.cvmk-blog-rt th {
+  background: var(--bg-raise, #10282c);
+  color: var(--fg, #edf3f1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cvmk-blog-rt td {
+  color: var(--fg-dim, #b7cac6);
+  min-width: 120px;
+}
+
+.cvmk-blog-rt pre,
+.cvmk-blog-rt .w-code-block,
+.cvmk-blog-rt .w-embed pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 16px 18px;
+  background: var(--surface, #17343a);
+  border: 1px solid var(--border-1, rgba(150, 180, 200, 0.14));
+  color: var(--fg, #edf3f1);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.cvmk-blog-rt code {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Typografie im Artikel ---------- */
+.cvmk-blog-rt > *:first-child {
+  margin-top: 0 !important;
+}
+
+.cvmk-blog-rt h2 {
+  margin: 52px 0 12px;
+  color: var(--fg, #edf3f1);
+  font-family: Syne, sans-serif;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-align: left;
+  scroll-margin-top: 120px;
+}
+
+.cvmk-blog-rt h3 {
+  margin: 36px 0 10px;
+  color: var(--fg, #edf3f1);
+  font-family: Syne, sans-serif;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  text-align: left;
+}
+
+.cvmk-blog-rt h4 {
+  margin: 28px 0 8px;
+  color: var(--fg, #edf3f1);
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.cvmk-blog-rt p {
+  margin: 0 0 18px;
+  color: var(--fg-dim, #b7cac6);
+  font-size: 17px;
+  line-height: 1.75;
+  font-weight: 400;
+}
+
+.cvmk-blog-rt ul,
+.cvmk-blog-rt ol {
+  margin: 0 0 20px;
+  padding-left: 24px;
+}
+
+.cvmk-blog-rt li {
+  margin: 0 0 8px;
+  color: var(--fg-dim, #b7cac6);
+  font-size: 17px;
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+.cvmk-blog-rt strong,
+.cvmk-blog-rt li strong {
+  color: var(--fg, #edf3f1);
+  font-weight: 700;
+}
+
+.cvmk-blog-rt blockquote {
+  margin: 28px 0;
+  padding: 4px 0 4px 22px;
+  border-left: 3px solid var(--teal, #a9c9c4);
+  background: transparent;
+  color: var(--fg, #edf3f1);
+  font-size: 18px;
+  line-height: 1.6;
+  font-style: normal;
+}
+
+.cvmk-blog-rt a {
+  color: var(--teal, #a9c9c4);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(169, 201, 196, 0.3);
+}
+
+.cvmk-blog-rt a:hover {
+  border-bottom-color: var(--teal, #a9c9c4);
+}
+
+.cvmk-blog-rt hr {
+  margin: 40px 0;
+  border: 0;
+  border-top: 1px solid var(--border-1, rgba(150, 180, 200, 0.14));
+}
+
+/* ---------- Inhaltsverzeichnis (Links werden per JS erzeugt) ---------- */
+#toc-list,
+.cvmk-blog-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#toc-list li,
+.cvmk-blog-toc ul li {
+  margin: 0 0 2px;
+  list-style: none;
+}
+
+#toc-list a,
+.cvmk-blog-toc ul a {
+  display: block;
+  padding: 6px 10px;
+  border-left: 2px solid transparent;
+  color: var(--fg-dim, #b7cac6);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+#toc-list a:hover,
+.cvmk-blog-toc ul a:hover {
+  color: var(--teal, #a9c9c4);
+  background-color: rgba(169, 201, 196, 0.08);
+}
+
+#toc-list a.active,
+.cvmk-blog-toc ul a.active {
+  color: var(--fg, #edf3f1);
+  font-weight: 600;
+  background-color: rgba(169, 201, 196, 0.12);
+  border-left-color: var(--teal, #a9c9c4);
+}
+
+#toc-list a.toc-h3 {
+  padding-left: 22px;
+  font-size: 13px;
+  color: var(--fg-faint, #b7cac6);
+}
+
+/* ---------- Autorenbox: Textfarben auf dunkler Karte ---------- */
+.cvmk-blog-authorbox p,
+.cvmk-blog-authorbox .text_md {
+  color: var(--fg-dim, #b7cac6);
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 767px) {
+  .cvmk-blog-rt h2 {
+    font-size: 23px;
+    margin-top: 40px;
+  }
+
+  .cvmk-blog-rt h3 {
+    font-size: 18px;
+    margin-top: 30px;
+  }
+
+  .cvmk-blog-rt p,
+  .cvmk-blog-rt li {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .cvmk-blog-rt blockquote {
+    font-size: 16.5px;
+    padding-left: 16px;
+  }
+
+  .cvmk-blog-rt ul,
+  .cvmk-blog-rt ol {
+    padding-left: 20px;
+  }
+}

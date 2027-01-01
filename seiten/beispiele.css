@@ -1,0 +1,68 @@
+/* Umschalter der Landingpage-Beispiele (.cvbt) auf /content-hub/b2b-landingpage-beispiele. */
+.cvbt {
+  margin-top: 24px;
+  position: relative;
+}
+.cvbt input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.cvbt-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 12px;
+}
+.cvbt-tabs label {
+  cursor: pointer;
+  font: 600 14px/1 inherit;
+  padding: 11px 18px;
+  border: 1px solid rgba(169, 201, 196, 0.55);
+  color: #b7cac6;
+  background: transparent;
+  user-select: none;
+}
+.cvbt-tabs label + label {
+  border-left: 0;
+}
+.cvbt .rv:checked ~ .cvbt-tabs .lv,
+.cvbt .rn:checked ~ .cvbt-tabs .ln {
+  background: #a9c9c4;
+  color: #0b1f22;
+  border-color: #a9c9c4;
+}
+.cvbt .rv:focus-visible ~ .cvbt-tabs .lv,
+.cvbt .rn:focus-visible ~ .cvbt-tabs .ln {
+  outline: 2px solid #a9c9c4;
+  outline-offset: 2px;
+}
+.cvbt figure {
+  margin: 0;
+}
+.cvbt .n {
+  display: none;
+}
+.cvbt .rn:checked ~ .v {
+  display: none;
+}
+.cvbt .rn:checked ~ .n {
+  display: block;
+}
+.cvbt img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 0;
+}
+.cvbt a {
+  display: block;
+  line-height: 0;
+}
+.cvbt figcaption {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #b7cac6;
+  margin-top: 8px;
+}
