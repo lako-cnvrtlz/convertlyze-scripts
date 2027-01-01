@@ -1,4 +1,4 @@
-// Prueft die Zustimmungsseite fuer KI-Apps (SPEC-100, AK-2, AK-3, AK-35 und SPEC-103, AK-1 bis AK-4).
+// Prueft die Zustimmungsseite fuer KI-Apps (SPEC-100, AK-2, AK-3, AK-35 und SPEC-103, AK-1 bis AK-8).
 // Start: NODE_PATH=/pfad/zu/node_modules node tests/test-zustimmung.js
 'use strict';
 const fs = require('fs');
@@ -11,6 +11,8 @@ function check(name, ok, detail) { console.log((ok ? 'OK ' : 'FEHLER ') + name +
 const warte = () => new Promise((r) => setTimeout(r, 40));
 
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
+const CHATGPT = 'https://chatgpt.com/connector/oauth/Ab3_x-9';
+const CHATGPT_FEST = 'https://chatgpt.com/connector_platform_oauth_redirect';
 const DETAILS = { authorization_id: 'anfrage-1', redirect_uri: CLAUDE, client: { id: 'app-1', name: 'Claude' }, user: { email: 'anna@example.com' }, scope: 'openid email' };
 
 async function oeffne(o) {
@@ -95,13 +97,13 @@ async function oeffne(o) {
   s = await oeffne({ angemeldetVor: 5, details: { data: { redirect_url: CLAUDE + '?code=neu' } } });
   check('Schon erteilte Zustimmung: direkt zurück', s.log.ziel === CLAUDE + '?code=neu', JSON.stringify(s.log));
 
-  s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, client: { name: '<img src=x onerror=alert(1)>' } } } });
+  s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: 'http://localhost:54321/callback', client: { name: '<img src=x onerror=alert(1)>' } } } });
   check('Name der App wird nie als HTML gelesen', !s.d.querySelector('img') && s.text().includes('<img'), s.text());
 
   s = await oeffne({ angemeldetVor: 5, details: { data: null, error: { status: 404, message: 'authorization not found' } } });
-  check('Abgelaufene Anfrage: verständlicher Hinweis', /abgelaufen/.test(s.text()) && /Claude/.test(s.text()) && !/authorization/.test(s.text()), s.text());
+  check('Abgelaufene Anfrage: verständlicher Hinweis', /abgelaufen/.test(s.text()) && /deiner KI-App/.test(s.text()) && !/Claude/.test(s.text()) && !/authorization/.test(s.text()), s.text());
   s = await oeffne({ angemeldetVor: 5, details: { data: null, error: { status: 500, message: 'kaputt' } } });
-  check('Störung: neuer Versuch möglich', Boolean(s.knopf('Erneut versuchen')) && !/kaputt/.test(s.text()), s.text());
+  check('Störung: neuer Versuch möglich', Boolean(s.knopf('Erneut versuchen')) && /deiner KI-App/.test(s.text()) && !/Claude/.test(s.text()) && !/kaputt/.test(s.text()), s.text());
 
   // SPEC-103: Der Zugang darf nur für unseren Server gedacht sein.
   s = await oeffne({ angemeldetVor: 5 });
@@ -119,9 +121,30 @@ async function oeffne(o) {
   s = await oeffne({ angemeldetVor: 5, ziel: { data: null, error: null } });
   check('SPEC-103 AK-3: unbekannte Anfrage gilt als abgelaufen', /abgelaufen/.test(s.text()) && !s.knopf('Erlauben') && !s.log.aufrufe.some((a) => a.startsWith('details')), s.text());
 
+  // SPEC-103: ChatGPT
+  for (const ziel of [CHATGPT, CHATGPT_FEST]) {
+    s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: ziel, client: { id: 'app-3', name: 'Claude' } } }, antwort: { data: { redirect_url: ziel + '?code=abc' } } });
+    check('SPEC-103 AK-5: ChatGPT ist erlaubt: ' + ziel, Boolean(s.knopf('Erlauben')) && /chatgpt\.com/.test(s.text()), s.text());
+    check('SPEC-103 AK-7: nennt ChatGPT und OpenAI, nie Claude, auch wenn sich die App so nennt',
+      /^ChatGPT möchte/.test(s.text()) && /Verbunden wird das ChatGPT-Konto, das gerade in diesem Browser angemeldet ist\./.test(s.text()) && /gehen an OpenAI, den Anbieter von ChatGPT\./.test(s.text()) && !/Claude|Anthropic/.test(s.text()), s.text());
+    await s.klick('Erlauben');
+    check('SPEC-103 AK-5: leitet zu ChatGPT zurück', s.log.ziel === ziel + '?code=abc', JSON.stringify(s.log));
+  }
+  s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, client: { id: 'app-1', name: 'ChatGPT' } } } });
+  check('SPEC-103 AK-7: Claude nennt nie ChatGPT oder OpenAI', /^Claude möchte/.test(s.text()) && /gehen an Anthropic, den Anbieter von Claude\./.test(s.text()) && !/ChatGPT|OpenAI/.test(s.text()), s.text());
+  for (const adresse of ['http://chatgpt.com/connector/oauth/abc', 'https://chatgpt.com/connector/oauth/', 'https://chatgpt.com/connector/oauth', 'https://chatgpt.com/connector/oauth/abc/def', 'https://chatgpt.com/connector/oauth/abc/', 'https://chatgpt.com/connector/oauth/abc%2Fdef', 'https://chatgpt.com/connector/oauth/../../boese', 'https://chatgpt.com/connector/oauth/' + 'a'.repeat(129), 'https://chatgpt.com/x/connector/oauth/abc', 'https://chatgpt.com/connector_platform_oauth_redirect/abc', 'https://chatgpt.com:8443/connector/oauth/abc', 'https://chatgpt.com.boese.test/connector/oauth/abc', 'https://boese.chatgpt.com/connector/oauth/abc', 'https://chatgpt.com@boese.test/connector/oauth/abc', 'https://anna@chatgpt.com/connector/oauth/abc', 'https://chat.openai.com/connector/oauth/abc', 'https://claude.ai/connector/oauth/abc', 'https://chatgpt.com/api/mcp/auth_callback']) {
+    s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: adresse } } });
+    check('SPEC-103 AK-6: Rückadresse abgelehnt: ' + adresse.slice(0, 70), !s.knopf('Erlauben') && /nicht möglich/.test(s.text()), s.text());
+  }
+  s = await oeffne({ angemeldetVor: 5, details: { data: { ...DETAILS, redirect_uri: CHATGPT } }, antwort: { data: { redirect_url: 'https://chatgpt.com/connector/oauth/andere?code=abc' } } });
+  await s.klick('Erlauben');
+  check('SPEC-103 AK-6: Rückleitung nur an dieselbe Kennung', s.log.ziel === null && /nicht möglich/.test(s.text()), JSON.stringify(s.log));
+  s = await oeffne({ angemeldetVor: 5, details: { data: { redirect_url: CHATGPT + '?code=neu' } } });
+  check('SPEC-103 AK-5: schon erteilte Zustimmung führt direkt zu ChatGPT zurück', s.log.ziel === CHATGPT + '?code=neu', JSON.stringify(s.log));
+
   s = await oeffne({ suche: '' });
-  check('Ohne Anfrage: Hinweis statt Fehler', /Claude/.test(s.text()) && s.log.aufrufe.length === 0 && !s.knopf('Weiter mit diesem Konto'), s.text());
+  check('Ohne Anfrage: Hinweis statt Fehler', /deiner KI-App/.test(s.text()) && !/Claude/.test(s.text()) && s.log.aufrufe.length === 0 && !s.knopf('Weiter mit diesem Konto'), s.text());
   s = await oeffne({ imRahmen: true });
-  check('In einer fremden Seite eingebettet: keine Knöpfe', s.d.querySelectorAll('button').length === 0 && s.log.aufrufe.length === 0, s.text());
+  check('In einer fremden Seite eingebettet: keine Knöpfe', s.d.querySelectorAll('button').length === 0 && s.log.aufrufe.length === 0 && /deiner KI-App/.test(s.text()) && !/Claude/.test(s.text()), s.text());
   process.exit(fehler ? 1 : 0);
 })().catch((e) => { console.log('FEHLER ' + e.message); process.exit(1); });
