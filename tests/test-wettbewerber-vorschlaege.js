@@ -36,7 +36,7 @@ async function oeffne(opt) {
     starts.push(JSON.parse(o.body));
     return antwort(200, { success: true });
   };
-  if (opt.zeitgrenze) { const echt = w.setTimeout.bind(w); w.setTimeout = (f, ms) => echt(f, ms === 10000 ? 40 : ms); }
+  if (opt.zeitgrenze) { const echt = w.setTimeout.bind(w); w.setTimeout = (f, ms) => echt(f, ms === 15000 ? 40 : ms); }
   if (!opt.ohneModul) w.eval(MODUL);
   w.eval(FORMULAR);
   await warte();
@@ -120,7 +120,7 @@ async function oeffne(opt) {
   }
   s = await oeffne({ zeitgrenze: true, vorschlaege: (n, o) => new Promise((_, rej) => { o.signal.addEventListener('abort', () => rej(new Error('abgebrochen'))); }) });
   await s.weiter(); await s.weiter(); await warte(60);
-  check('AK-15: nach 10 Sekunden bricht die Suche ab, nur das Feld bleibt', s.suchen[0].signal.aborted && s.knoepfe().length === 0 && !/Wir suchen/.test(s.text()));
+  check('AK-15: nach 15 Sekunden bricht die Suche ab, nur das Feld bleibt', s.suchen[0].signal.aborted && s.knoepfe().length === 0 && !/Wir suchen/.test(s.text()));
   s = await oeffne({ vorschlaege: DREI.concat(DREI.map((v) => ({ name: v.name, adresse: v.adresse + 'x' }))) }); await s.weiter(); await s.weiter();
   check('AK-13: nie mehr als drei', s.knoepfe().length === 3);
   s = await oeffne({ ohneToken: true }); await s.weiter();

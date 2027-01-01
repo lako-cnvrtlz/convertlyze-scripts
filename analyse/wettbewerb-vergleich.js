@@ -34,6 +34,7 @@
     kriterium: 'Kriterium',
     eigene: 'Deine Seite',
     leer: 'Auf der Seite nicht gefunden',
+    unbelegt: 'Nicht eindeutig erkannt',
     beleg: 'Textstelle',
     anderes: 'Anderes Angebot: ',
     grundlage: 'Verglichen wurden nur die eingetragenen Seiten, nicht die Produkte dahinter. Was wir auf einer Seite nicht gefunden haben, kann es trotzdem geben.'
@@ -116,7 +117,7 @@
   function datenzelle(z, s) {
     var td = el('td');
     td.setAttribute('data-seite', seitenName(s) + (!s.eigene && s.vergleichbar === false ? ' (anderes Angebot)' : ''));
-    if (!z || !z.text) { td.appendChild(el('span', 'cvz-vgl-leer', TEXTE.leer)); return td; }
+    if (!z || !z.text) { td.appendChild(el('span', 'cvz-vgl-leer', z === 'unbelegt' ? TEXTE.unbelegt : TEXTE.leer)); return td; }
     td.appendChild(el('span', '', z.text));
     if (z.beleg) {
       var d = klappe('', TEXTE.beleg);

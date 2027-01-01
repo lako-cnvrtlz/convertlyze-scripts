@@ -17,7 +17,7 @@
 
   // ── Konfiguration ──────────────────────────────────────────────────────────
   var PFAD = '/api/analyse/wettbewerber-vorschlaege';
-  var ZEITGRENZE_MS = 10000;
+  var ZEITGRENZE_MS = 15000;
   var HOECHSTZAHL = 3;
   var TEXTE = {
     titel: 'Diese Seiten ranken zu deinem Thema',
