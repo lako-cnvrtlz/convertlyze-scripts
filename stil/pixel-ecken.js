@@ -51,6 +51,12 @@
   var w = 'var(--pix-w)';
   var css =
     '*:not([type="radio"]){border-radius:0!important}' +
+    /* Zusammenhängende Tab-Leisten werden zu einzelnen Buttons, sonst stoßen gerade und gestufte Kanten aufeinander. */
+    '.cvad .cvad-tabs{border:0!important;gap:6px!important;margin-bottom:6px!important}' +
+    '.cvad .cvad-tab{border:1px solid #35565C!important}' +
+    '.cvad .cvad-tab[aria-selected="true"]{border-color:#A9C9C4!important}' +
+    '.cvbt-tabs{gap:6px!important}' +
+    '.cvbt-tabs label+label{border-left-width:1px!important;border-left-style:solid!important}' +
     '[data-pix="gross"]{clip-path:' + form([[0, 0], [12, 0], [12, 4], [4, 4], [4, 12], [0, 12]]) + '}' +
     '[data-pix="klein"]{clip-path:' + form([[0, 0], [3, 0], [3, 3], [0, 3]]) + '}' +
     '[data-pix="gross"][data-pix-rand]{' + rahmen([
@@ -89,7 +95,7 @@
     var bild = el.tagName === 'IMG' && breite >= 200;
     if (!umrandet && !flaeche && !bild) return null;
     return {
-      art: hoehe >= 90 && breite >= 160 ? 'gross' : 'klein',
+      art: hoehe >= 160 && breite >= 240 ? 'gross' : 'klein',
       rand: umrandet && s.backgroundImage === 'none' ? [s.borderTopColor, dicke[0] + 'px'] : null
     };
   }
@@ -152,7 +158,11 @@
       });
     }).observe(document.body, {
       childList: true, subtree: true, attributes: true, attributeOldValue: true,
-      attributeFilter: ['class', 'style', 'open', 'hidden']
+      attributeFilter: ['class', 'style', 'open', 'hidden', 'aria-selected', 'aria-expanded']
+    });
+    /* Manche Rundgänge schalten nur per Auswahlknopf und CSS um, ohne dass sich im Aufbau etwas ändert. */
+    document.addEventListener('change', function (e) {
+      if (e.target.parentElement) planen(e.target.parentElement);
     });
     var neu = function () { planen(document.body); };
     window.addEventListener('load', neu);
