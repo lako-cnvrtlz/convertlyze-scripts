@@ -1,0 +1,81 @@
+/* Videoblock auf Startseite und Lösungsseiten. Gehört zu video.js. */
+
+.cz-video-head {
+  margin-bottom: 24px;
+}
+.cz-video-head .cvmk-h2 {
+  overflow-wrap: break-word;
+}
+.cz-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b1f22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cz-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0b1f22;
+}
+.cz-video__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease;
+  padding: 0;
+}
+.cz-video__play svg {
+  margin-left: 4px;
+}
+.cz-video__play:hover,
+.cz-video__play:focus-visible {
+  transform: translate(-50%, -50%) scale(1.07);
+}
+.cz-video__play:focus-visible {
+  outline: 2px solid #a9c9c4;
+  outline-offset: 4px;
+}
+.cz-video__dur {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(11, 31, 34, 0.8);
+  color: #fff;
+  font:
+    500 12px/1 'Geist Mono',
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.cz-video.is-playing .cz-video__play,
+.cz-video.is-playing .cz-video__dur {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 479px) {
+  .cz-video__play {
+    width: 60px;
+    height: 60px;
+  }
+  .cz-video {
+    border-radius: 10px;
+  }
+}
