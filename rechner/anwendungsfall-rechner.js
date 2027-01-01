@@ -269,7 +269,7 @@
         "                    <span class=\"comparison-value savings\"><span id=\"str-total-savings\">–</span> €/Jahr</span>",
         "                </div>",
         "            </div>",
-        "            <p class=\"calc-disclaimer\">Formular ausfüllen und Report im Chat gegenprüfen (2 Stunden pro Content-Strategie) sind bereits in der Convertlyze-Zeit enthalten. Gerechnet wird mit 99 € je einzelner Strategie und 395 € je 5er-Paket (79 € pro Strategie), je nachdem, was günstiger ist.</p>",
+        "            <p class=\"calc-disclaimer\">Formular ausfüllen und Report im Chat gegenprüfen (30 Minuten pro Content-Strategie) sind bereits in der Convertlyze-Zeit enthalten. Gerechnet wird mit 99 € je einzelner Strategie und 395 € je 5er-Paket (79 € pro Strategie), je nachdem, was günstiger ist.</p>",
         "        </div>",
         "    </div>",
         "</div>"
@@ -421,7 +421,7 @@
         function strategieKosten(menge) {
             return paketKosten(menge, 99, 395);
         }
-        const CONVERTLYZE_TIME_HOURS = 2; // Formular ausfüllen + Report im Chat gegenprüfen, bestätigt
+        const CONVERTLYZE_TIME_HOURS = 0.5; // Formular ausfüllen + Report im Chat gegenprüfen, bestätigt
 
         const hourlyRateSlider = document.getElementById('str-hourly-rate');
         const sessionsSlider   = document.getElementById('str-sessions');
